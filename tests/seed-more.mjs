@@ -30,7 +30,7 @@ for (const [index, [name, lat, lng, radiusKm, count]] of areas.entries()) {
     const km = rand(radiusKm * 0.8), angle = rand(Math.PI * 2);
     const at = { lat: lat + (km / 111) * Math.sin(angle), lng: lng + (km / (111 * Math.cos((lat * Math.PI) / 180))) * Math.cos(angle) };
     await db.doc(`stores/${id}`).set({
-      name: title, status: "approved", canPublish: true, commissionRate: 0.15, balance: 0, categoryIds: ["food"], tags: [],
+      name: title, status: "approved", canPublish: true, commissionRate: 0.15, balance: n % 3 ? Math.round(rand(40000)) : 0, categoryIds: ["food"], tags: [],
       logoUrl: `https://picsum.photos/seed/${id}/200`, createdAt: Timestamp.now(),
     });
     await db.doc(`stores/${id}/locations/l1`).set({
