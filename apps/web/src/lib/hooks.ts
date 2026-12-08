@@ -1,7 +1,7 @@
 "use client";
 
 import {
-  collection, doc, onSnapshot, query, type DocumentData, type QueryConstraint,
+  collection, collectionGroup, doc, onSnapshot, query, type DocumentData, type QueryConstraint,
 } from "firebase/firestore";
 import { useEffect, useState } from "react";
 import { fb } from "./firebase";
@@ -49,5 +49,19 @@ export function useDoc<T = DocumentData>(path: string | null) {
       setLoading(false);
     });
   }, [path]);
+  return { data, loading };
+}
+
+/** Live collection-group query, e.g. every `locations` subcollection. */
+export function useCollectionGroup<T = DocumentData>(groupId: string | null) {
+  const [data, setData] = useState<(WithId<T> & { parentId: string })[]>([]);
+  const [loading, setLoading] = useState(true);
+  useEffect(() => {
+    if (!groupId) return;
+    return onSnapshot(collectionGroup(fb().db, groupId), (snap) => {
+      setData(snap.docs.map((d) => ({ id: d.id, parentId: d.ref.parent.parent?.id ?? "", ...(d.data() as T) })));
+      setLoading(false);
+    });
+  }, [groupId]);
   return { data, loading };
 }

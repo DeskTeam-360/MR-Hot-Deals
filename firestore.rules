@@ -28,6 +28,11 @@ service cloud.firestore {
       }
     }
 
+    // Collection-group reads of all store locations (maps). Locations are public.
+    match /{path=**}/locations/{locId} {
+      allow read: if true;
+    }
+
     match /coupons/{id} {
       allow read: if resource.data.status == 'published' || isAdmin()
                   || (isMerchant() && resource.data.storeId == myStore());
