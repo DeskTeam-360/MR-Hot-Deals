@@ -11,15 +11,20 @@ import { useCollection } from "@/lib/hooks";
 
 export default function CouponsPage() {
   const [filter, setFilter] = useState("review");
+  const [storeId, setStoreId] = useState("all");
   const { data } = useCollection<CouponDoc>(Col.coupons, [orderBy("createdAt", "desc")]);
   const { data: stores } = useCollection<{ name: string }>(Col.stores);
   const storeName = (id: string) => stores.find((s) => s.id === id)?.name ?? id;
-  const rows = data.filter((c) =>
+  const rows = data.filter((c) => storeId === "all" || c.storeId === storeId).filter((c) =>
     filter === "review" ? c.status === "pendingReview" || c.hasPendingChanges : filter === "all" || c.status === filter);
 
   return (
     <>
       <PageTitle actions={<>
+        <Select value={storeId} onChange={(e) => setStoreId(e.target.value)} style={{ width: "auto" }} aria-label="Store">
+          <option value="all">All stores</option>
+          {[...stores].sort((x, y) => x.name.localeCompare(y.name)).map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+        </Select>
         <Select value={filter} onChange={(e) => setFilter(e.target.value)} style={{ width: "auto" }}>
           <option value="review">Needs review</option><option value="published">Published</option>
           <option value="draft">Draft</option><option value="rejected">Rejected</option>
