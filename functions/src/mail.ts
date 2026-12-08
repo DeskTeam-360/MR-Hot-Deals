@@ -36,7 +36,7 @@ async function ownerEmail(storeId: string): Promise<string> {
 
 export const mailOnApplication = onDocumentCreated("merchantApplications/{id}", async (e) => {
   const a = e.data?.data();
-  if (!a?.email) return;
+  if (!a?.email || e.params.id.startsWith("demo-")) return;
   await sendMail(a.email, "We received your application", [
     `Hi ${a.contactName ?? ""}, thanks for applying to list ${a.businessName} on Mr. Hot Deals.`,
     "Our team will review it and get back to you by email.",

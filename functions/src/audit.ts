@@ -44,6 +44,8 @@ async function logChange(event: FirestoreAuthEvent<Change<DocumentSnapshot> | un
   if (event.authType === "service_account" || event.authType === "system" || !event.data) return;
   const before = event.data.before.data(), after = event.data.after.data();
   const action = !before ? "create" : !after ? "delete" : "update";
+  // Bulk adding/removing demo data is not logged; edits to it are.
+  if (action !== "update" && event.data.after.id.startsWith("demo-")) return;
   const changes = diff(before, after);
   if (action === "update" && Object.keys(changes).length === 0) return;
   const params = event.params as Record<string, string>;
