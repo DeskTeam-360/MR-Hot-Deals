@@ -30,7 +30,7 @@ function Editor({ initial }: { initial: Section[] }) {
   const [sections, setSections] = useState<Section[]>(initial);
   const [saved, setSaved] = useState(false);
   const [addType, setAddType] = useState<SectionType>("featured");
-  const { data: campaigns } = useCollection<{ title: string }>(Col.campaigns, [orderBy("order")]);
+  const { data: campaigns } = useCollection<{ title: string; deletedAt?: unknown }>(Col.campaigns, [orderBy("order")]);
   const { data: coupons } = useCollection<{ title: string; storeId: string }>(Col.coupons, [where("status", "==", "published")]);
   const { busy, error, run } = useAction();
 
@@ -67,7 +67,7 @@ function Editor({ initial }: { initial: Section[] }) {
                 {s.type === "campaign" && (
                   <Field label="Campaign">
                     <Select value={s.campaignId ?? ""} onChange={(e) => patch(i, { campaignId: e.target.value })}>
-                      <option value="">— select —</option>{campaigns.map((c) => <option key={c.id} value={c.id}>{c.title}</option>)}
+                      <option value="">— select —</option>{campaigns.filter((c) => !c.deletedAt).map((c) => <option key={c.id} value={c.id}>{c.title}</option>)}
                     </Select>
                   </Field>
                 )}
