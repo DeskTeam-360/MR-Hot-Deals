@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from "react";
+import { Children, useState, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from "react";
 
 type Variant = "primary" | "secondary" | "ghost" | "danger";
 const variants: Record<Variant, string> = {
@@ -117,7 +117,14 @@ export const statusTone = (s?: string): Tone =>
   : s === "rejected" || s === "suspended" || s === "failed" ? "red"
   : s === "pendingReview" || s === "submitted" || s === "pending" ? "amber" : "neutral";
 
-export function Table({ head, children, empty }: { head: string[]; children: ReactNode; empty?: boolean }) {
+/** Long tables page themselves; pass pageSize={0} to always show every row (e.g. for printing). */
+export function Table({ head, children, empty, pageSize = 20 }: { head: string[]; children: ReactNode; empty?: boolean; pageSize?: number }) {
+  const [wanted, setWanted] = useState(0);
+  const rows = Children.toArray(children);
+  const pages = pageSize ? Math.max(1, Math.ceil(rows.length / pageSize)) : 1;
+  const page = Math.min(wanted, pages - 1); // filtering can leave fewer pages
+  const visible = pageSize ? rows.slice(page * pageSize, (page + 1) * pageSize) : rows;
+  const step = "rounded-lg px-3 py-1.5 font-semibold ring-1 ring-inset ring-zinc-300 hover:bg-zinc-50 disabled:pointer-events-none disabled:opacity-40";
   return (
     <div className="-mx-5 overflow-x-auto">
       <table className="min-w-full text-sm">
@@ -129,10 +136,20 @@ export function Table({ head, children, empty }: { head: string[]; children: Rea
           </tr>
         </thead>
         <tbody className="divide-y divide-zinc-100 [&>tr:hover]:bg-zinc-50/60 [&>tr>td]:px-5 [&>tr>td]:py-3 [&>tr>td]:align-middle text-zinc-700">
-          {children}
+          {visible}
         </tbody>
       </table>
       {empty && <p className="px-5 py-10 text-center text-sm text-zinc-500">Nothing here yet.</p>}
+      {pages > 1 && (
+        <nav aria-label="Pages" className="flex flex-wrap items-center justify-between gap-3 border-t border-zinc-100 px-5 pt-3 text-sm text-zinc-500">
+          <span>{page * pageSize + 1}–{page * pageSize + visible.length} of {rows.length}</span>
+          <span className="flex items-center gap-2">
+            <button type="button" className={step} disabled={page === 0} onClick={() => setWanted(page - 1)}>Previous</button>
+            <span>Page {page + 1} of {pages}</span>
+            <button type="button" className={step} disabled={page === pages - 1} onClick={() => setWanted(page + 1)}>Next</button>
+          </span>
+        </nav>
+      )}
     </div>
   );
 }

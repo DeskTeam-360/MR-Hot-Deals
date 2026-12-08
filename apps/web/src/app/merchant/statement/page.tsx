@@ -43,7 +43,7 @@ export default function StatementPage() {
         <Stat label="Current balance" value={money(store?.balance)} accent />
       </div>
       <Card>
-        <Table head={["Date", "Type", "Amount"]} empty={!data.length}>
+        <Table pageSize={0} head={["Date", "Type", "Amount"]} empty={!data.length}>
           {data.map((e) => <tr key={e.id}><td>{date(e.createdAt)}</td><td>{label(e.type)}</td><td>{money(e.amount)}</td></tr>)}
         </Table>
       </Card>
