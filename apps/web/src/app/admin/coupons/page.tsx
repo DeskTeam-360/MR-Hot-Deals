@@ -11,6 +11,7 @@ import { Badge, Card, LinkButton, PageTitle, Select, Table, statusTone } from "@
 import type { CouponDoc } from "@/components/CouponForm";
 import { Col } from "@/lib/collections";
 import { money } from "@/lib/format";
+import { isDeleted, notDeleted } from "@/lib/stores";
 import { useCollection } from "@/lib/hooks";
 
 export default function CouponsPage() {
@@ -21,7 +22,7 @@ export default function CouponsPage() {
   const { data } = useCollection<CouponDoc & { createdAt?: Timestamp }>(Col.coupons, [orderBy("createdAt", "desc")]);
   const { data: stores } = useCollection<{ name: string }>(Col.stores);
   const storeName = (id: string) => stores.find((s) => s.id === id)?.name ?? id;
-  const rows = data.filter((c) => (storeId === "all" || c.storeId === storeId) && inRange(c.createdAt, range)).filter((c) =>
+  const rows = data.filter((c) => !isDeleted(stores.find((s) => s.id === c.storeId)) && (storeId === "all" || c.storeId === storeId) && inRange(c.createdAt, range)).filter((c) =>
     filter === "review" ? c.status === "pendingReview" || c.hasPendingChanges : filter === "all" || c.status === filter);
 
   return (
@@ -29,7 +30,7 @@ export default function CouponsPage() {
       <PageTitle actions={<>
         <Select value={storeId} onChange={(e) => setStoreId(e.target.value)} style={{ width: "auto" }} aria-label="Store">
           <option value="all">All stores</option>
-          {[...stores].sort((x, y) => x.name.localeCompare(y.name)).map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+          {notDeleted(stores).sort((x, y) => x.name.localeCompare(y.name)).map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
         </Select>
         {tab === "deals" && <Select value={filter} onChange={(e) => setFilter(e.target.value)} style={{ width: "auto" }}>
           <option value="review">Needs review</option><option value="published">Published</option>

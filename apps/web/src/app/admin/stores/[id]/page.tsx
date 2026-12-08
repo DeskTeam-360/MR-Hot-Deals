@@ -9,11 +9,13 @@ import type { CouponDoc } from "@/components/CouponForm";
 import { Reports } from "@/components/Reports";
 import { LocationsManager } from "@/components/LocationsManager";
 import { Onboarding } from "@/components/Onboarding";
+import { StoreActions } from "@/components/StoreActions";
 import { StoreForm, type StoreDoc } from "@/components/StoreForm";
 import { setActingStore } from "@/lib/acting";
 import { Col } from "@/lib/collections";
 import { call } from "@/lib/firebase";
 import { money } from "@/lib/format";
+import { isDeleted } from "@/lib/stores";
 import { useCollection, useDoc } from "@/lib/hooks";
 
 export default function StoreDetailPage() {
@@ -28,7 +30,7 @@ export default function StoreDetailPage() {
   const [tab, setTab] = useState<"manage" | "reports">("manage");
 
   if (loading) return <p>Loading…</p>;
-  if (!store) return <p>Store not found.</p>;
+  if (!store || isDeleted(store)) return <p>Store not found.</p>;
 
   return (
     <>
@@ -44,7 +46,7 @@ export default function StoreDetailPage() {
       {tab === "reports" && <Reports storeId={id} embedded />}
       {tab === "manage" && <>
       <Onboarding store={store} admin />
-      <Card title="Profile"><StoreForm key={store.id} store={store} admin /></Card>
+      <Card title="Profile"><StoreForm key={`${store.id}-${store.status}`} store={store} admin /></Card>
 
       <Card title="Owner & team">
         <Table head={["Name / email", "Role"]} empty={!team.length}>
@@ -65,6 +67,7 @@ export default function StoreDetailPage() {
 
       <LocationsManager storeId={id} store={store} />
 
+
       <Card title={`Deals (${coupons.length})`} actions={<Link className="text-sm font-semibold text-brand-600 hover:text-brand-800" href={`/admin/coupons/new?storeId=${id}`}>+ New deal</Link>}>
         <Table head={["Title", "Status", "Price", "Used", ""]} empty={!coupons.length}>
           {coupons.map((c) => (
@@ -78,6 +81,7 @@ export default function StoreDetailPage() {
           ))}
         </Table>
       </Card>
+      <StoreActions store={store} />
       </>}
     </>
   );

@@ -13,7 +13,7 @@ export type StoreDoc = {
   name: string; ownerUid?: string; logoUrl?: string | null; coverImages?: string[];
   categoryIds?: string[]; tags?: string[]; phone?: string | null; website?: string | null;
   menuUrl?: string | null; instagram?: string | null; commissionRate?: number;
-  status?: "pending" | "approved" | "suspended"; timeZone?: string; balance?: number; canPublish?: boolean;
+  status?: "pending" | "approved" | "suspended" | "deleted"; timeZone?: string; balance?: number; canPublish?: boolean;
 };
 
 /** Store profile form. `admin` unlocks status & commission fields. */
@@ -41,7 +41,7 @@ export function StoreForm({ store, admin, onSaved }: { store?: WithId<StoreDoc>;
       phone: f.phone || null, website: f.website || null, menuUrl: f.menuUrl || null, instagram: f.instagram || null,
       timeZone: f.timeZone, updatedAt: serverTimestamp(),
     };
-    if (admin) Object.assign(data, { commissionRate: Number(f.commissionRate) / 100, status: f.status });
+    if (admin) Object.assign(data, { commissionRate: Number(f.commissionRate) / 100, ...(!store && { status: f.status }) });
     if (store) {
       await updateDoc(doc(fb().db, Col.stores, store.id), data);
       onSaved?.(store.id);
@@ -63,11 +63,13 @@ export function StoreForm({ store, admin, onSaved }: { store?: WithId<StoreDoc>;
       {admin && (
         <>
           <Field label="Commission %"><Input type="number" min="0" max="100" step="0.1" value={f.commissionRate} onChange={set("commissionRate")} /></Field>
-          <Field label="Status">
-            <Select value={f.status} onChange={set("status")}>
-              <option value="approved">approved</option><option value="pending">pending</option><option value="suspended">suspended</option>
-            </Select>
-          </Field>
+          {!store && (
+            <Field label="Status">
+              <Select value={f.status} onChange={set("status")}>
+                <option value="approved">Published</option><option value="suspended">Unpublished</option>
+              </Select>
+            </Field>
+          )}
         </>
       )}
       <Field group label="Categories">

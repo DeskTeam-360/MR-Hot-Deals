@@ -3,16 +3,18 @@
 import { useState } from "react";
 import { Input } from "./ui";
 import { Col } from "@/lib/collections";
+import { isDeleted } from "@/lib/stores";
 import { useCollection } from "@/lib/hooks";
 
 /** Searchable multi-select of deals, showing which store each one belongs to. */
 export function DealPicker({ label, deals, value, onChange }: {
   label: string; deals: { id: string; title: string; storeId: string }[]; value: string[]; onChange: (ids: string[]) => void;
 }) {
-  const { data: stores } = useCollection<{ name: string }>(Col.stores);
+  const { data: stores } = useCollection<{ name: string; status?: string }>(Col.stores);
   const [q, setQ] = useState("");
   const store = (id: string) => stores.find((s) => s.id === id)?.name ?? "";
-  const rows = deals.filter((d) => `${d.title} ${store(d.storeId)}`.toLowerCase().includes(q.toLowerCase()));
+  const gone = new Set(stores.filter(isDeleted).map((s) => s.id));
+  const rows = deals.filter((d) => !gone.has(d.storeId) && `${d.title} ${store(d.storeId)}`.toLowerCase().includes(q.toLowerCase()));
   const toggle = (id: string) => onChange(value.includes(id) ? value.filter((x) => x !== id) : [...value, id]);
 
   return (

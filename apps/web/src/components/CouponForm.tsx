@@ -9,6 +9,7 @@ import { PhonePreview } from "./PhonePreview";
 import { Col, type CouponStatus } from "@/lib/collections";
 import { fb } from "@/lib/firebase";
 import { fromCents, lines, splitList, toCents } from "@/lib/format";
+import { notDeleted } from "@/lib/stores";
 import { useCollection, type WithId } from "@/lib/hooks";
 
 export type CouponDoc = {
@@ -115,7 +116,7 @@ export function CouponForm({ coupon, storeId, mode, onSaved }: {
           <Field label="Store">
             <Select required value={f.storeId} onChange={set("storeId")}>
               <option value="">— select —</option>
-              {stores.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+              {notDeleted(stores).map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
             </Select>
           </Field>
           <Field label="Status">

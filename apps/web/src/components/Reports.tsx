@@ -12,6 +12,7 @@ import { downloadCsv } from "@/lib/csv";
 import { money } from "@/lib/format";
 import { peaks } from "@/lib/peaks";
 import { lastDays, rangeWhere, type Range } from "@/lib/range";
+import { notDeleted } from "@/lib/stores";
 import { useCollection } from "@/lib/hooks";
 
 type Day = { redemptions?: number; claims?: number; purchases?: number; orders?: number; revenue?: number; credited?: number; refunds?: number; refunded?: number; newUsers?: number };
@@ -97,7 +98,7 @@ export function Reports({ storeId: fixed, embedded }: { storeId?: string; embedd
   const storePicker = !fixed && (
     <Select value={picked} onChange={(e) => setPicked(e.target.value)} style={{ width: "auto" }} aria-label="Store">
       <option value="">All stores</option>
-      {[...stores].sort((a, b) => a.name.localeCompare(b.name)).map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
+      {notDeleted(stores).sort((a, b) => a.name.localeCompare(b.name)).map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
     </Select>
   );
 

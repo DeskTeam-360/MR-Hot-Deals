@@ -20,6 +20,9 @@ async function loadPublishedCoupon(couponId: string) {
   if (!coupon || coupon.status !== "published") {
     throw new HttpsError("not-found", "Deal not available.");
   }
+  // Unpublished or deleted stores sell nothing.
+  const store = (await db.collection(Col.stores).doc(coupon.storeId).get()).data();
+  if (store?.status !== "approved") throw new HttpsError("not-found", "Deal not available.");
   return coupon;
 }
 

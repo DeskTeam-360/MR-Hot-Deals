@@ -2,6 +2,7 @@
 
 import "leaflet/dist/leaflet.css";
 import L from "leaflet";
+import { visibility } from "@/lib/stores";
 import Link from "next/link";
 import { useEffect } from "react";
 import { MapContainer, Marker, Popup, TileLayer, useMap } from "react-leaflet";
@@ -24,7 +25,7 @@ export type StorePoint = {
   onAction?: { label: string; run: () => void };
 };
 
-const COLORS: Record<string, string> = { approved: "#DC1F3E", pending: "#D97706", suspended: "#6B7280" };
+const COLORS: Record<string, string> = { approved: "#DC1F3E", pending: "#6B7280", suspended: "#6B7280" };
 const icons = new Map<string, L.DivIcon>();
 function iconFor(status = "approved") {
   if (!icons.has(status)) {
@@ -80,7 +81,7 @@ export default function StoresMap({ points, height = 420 }: { points: StorePoint
                 <div>{p.address}</div>
                 {p.phone && <div>{p.phone}</div>}
                 <div>
-                  Status: <b style={{ color: COLORS[p.status ?? "approved"] }}>{p.status ?? "—"}</b>
+                  Status: <b style={{ color: COLORS[p.status ?? "approved"] }}>{visibility(p.status)}</b>
                   {p.liveDeals != null && <> · Live deals: <b>{p.liveDeals}</b></>}
                 </div>
                 <div className="text-zinc-500">{p.lat.toFixed(5)}, {p.lng.toFixed(5)}</div>

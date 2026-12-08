@@ -8,7 +8,8 @@ import { Button, Card, PageTitle, Select } from "./ui";
 import { AuthOverride, useAuth } from "@/lib/auth";
 import { Col } from "@/lib/collections";
 import { getActingStore, setActingStore } from "@/lib/acting";
-import { useCollection } from "@/lib/hooks";
+import { isDeleted, notDeleted } from "@/lib/stores";
+import { useCollection, useDoc } from "@/lib/hooks";
 
 /**
  * Merchant portal shell. Merchants see their own store. Admins pick a store and
@@ -17,8 +18,18 @@ import { useCollection } from "@/lib/hooks";
  */
 export function MerchantScope({ nav, children }: { nav: NavItem[]; children: ReactNode }) {
   const auth = useAuth();
-  if (auth.role !== "admin") return <Panel title="Merchant Portal" nav={nav}>{children}</Panel>;
+  if (auth.role !== "admin") return <OwnStore nav={nav}>{children}</OwnStore>;
   return <AdminAsMerchant nav={nav}>{children}</AdminAsMerchant>;
+}
+
+function OwnStore({ nav, children }: { nav: NavItem[]; children: ReactNode }) {
+  const { storeId } = useAuth();
+  const { data: store } = useDoc<{ status?: string }>(storeId ? `${Col.stores}/${storeId}` : null);
+  return (
+    <Panel title="Merchant Portal" nav={nav}>
+      {isDeleted(store) ? <p className="text-zinc-600">This store has been removed. Please contact Mr. Hot Deals.</p> : children}
+    </Panel>
+  );
 }
 
 function AdminAsMerchant({ nav, children }: { nav: NavItem[]; children: ReactNode }) {
@@ -34,7 +45,7 @@ function AdminAsMerchant({ nav, children }: { nav: NavItem[]; children: ReactNod
   const picker = (
     <Select value={storeId ?? ""} onChange={(e) => choose(e.target.value)} style={{ width: "auto" }} aria-label="Store">
       <option value="">— choose a store —</option>
-      {stores.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+      {notDeleted(stores).map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
     </Select>
   );
 

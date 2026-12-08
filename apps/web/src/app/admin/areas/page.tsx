@@ -10,6 +10,7 @@ import { Badge, Button, Card, ErrorText, Field, Input, PageTitle, Table, useActi
 import { Col } from "@/lib/collections";
 import { fb } from "@/lib/firebase";
 import { haversineKm, parseLatLng } from "@/lib/geo";
+import { notDeleted } from "@/lib/stores";
 import { useCollection, useCollectionGroup, type WithId } from "@/lib/hooks";
 
 const AreaMap = dynamic(() => import("@/components/AreaMap"), { ssr: false, loading: () => <div className="h-[360px] rounded-lg bg-zinc-100" /> });
@@ -27,7 +28,8 @@ export default function AreasPage() {
   const { busy, error, run } = useAction();
 
   const center = parseLatLng(`${f.lat}, ${f.lng}`);
-  const placed = locations.filter((l) => !(l.lat === 0 && l.lng === 0))
+  const live = new Set(notDeleted(stores).map((s) => s.id));
+  const placed = locations.filter((l) => live.has(l.parentId) && !(l.lat === 0 && l.lng === 0))
     .map((l) => ({ key: `${l.parentId}/${l.id}`, storeId: l.parentId, lat: l.lat, lng: l.lng, name: stores.find((s) => s.id === l.parentId)?.name ?? "Store" }));
   /** Stores with at least one location inside the circle, nearest first. */
   const inside = (a: { lat: number; lng: number }, km: number) => {

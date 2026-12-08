@@ -4,12 +4,13 @@ import { orderBy, where } from "firebase/firestore";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { Badge, Card, Input, LinkButton, PageTitle, Select, Table, statusTone } from "@/components/ui";
+import { Badge, Card, Input, LinkButton, PageTitle, Select, Table } from "@/components/ui";
 import type { LocationDoc } from "@/components/LocationsManager";
 import type { StoreDoc } from "@/components/StoreForm";
 import type { StorePoint } from "@/components/StoresMap";
 import { Col } from "@/lib/collections";
 import { money } from "@/lib/format";
+import { notDeleted, visibility } from "@/lib/stores";
 import { useCollection, useCollectionGroup } from "@/lib/hooks";
 
 const StoresMap = dynamic(() => import("@/components/StoresMap"), {
@@ -26,7 +27,7 @@ export default function StoresPage() {
   const [publish, setPublish] = useState("all");
 
   const rows = useMemo(
-    () => stores.filter((s) => s.name.toLowerCase().includes(q.toLowerCase()) && (publish === "all" || !!s.canPublish === (publish === "yes"))),
+    () => notDeleted(stores).filter((s) => s.name.toLowerCase().includes(q.toLowerCase()) && (publish === "all" || !!s.canPublish === (publish === "yes"))),
     [stores, q, publish]);
 
   const liveByStore = useMemo(() => {
@@ -78,9 +79,8 @@ export default function StoresPage() {
       >
         {showMap && <StoresMap points={points} />}
         <div className="flex flex-wrap gap-4 mt-2 text-xs text-zinc-600">
-          <span><span className="inline-block w-2.5 h-2.5 rounded-full bg-brand-600 mr-1" />approved</span>
-          <span><span className="inline-block w-2.5 h-2.5 rounded-full bg-amber-600 mr-1" />pending</span>
-          <span><span className="inline-block w-2.5 h-2.5 rounded-full bg-gray-500 mr-1" />suspended</span>
+          <span><span className="inline-block w-2.5 h-2.5 rounded-full bg-brand-600 mr-1" />Published</span>
+          <span><span className="inline-block w-2.5 h-2.5 rounded-full bg-gray-500 mr-1" />Unpublished</span>
           {missing > 0 && <span className="text-amber-700">{missing} store(s) have no location with coordinates</span>}
         </div>
       </Card>
@@ -88,14 +88,14 @@ export default function StoresPage() {
         <div className="mb-4 flex flex-wrap gap-2">
         <Input placeholder="Search stores… (filters the map too)" value={q} onChange={(e) => setQ(e.target.value)} className="max-w-sm" />
         <Select value={publish} onChange={(e) => setPublish(e.target.value)} style={{ width: "auto" }}>
-          <option value="all">All stores</option><option value="yes">Can publish</option><option value="no">Cannot publish yet</option>
+          <option value="all">All stores</option><option value="yes">Can publish deals</option><option value="no">Cannot publish deals yet</option>
         </Select>
         </div>
-        <Table head={["Name", "Status", "Publishing", "Owner", "Locations", "Live deals", "Commission", "Balance", ""]} empty={!rows.length}>
+        <Table head={["Name", "Status", "Deal publishing", "Owner", "Locations", "Live deals", "Commission", "Balance", ""]} empty={!rows.length}>
           {rows.map((s) => (
             <tr key={s.id}>
               <td className="font-medium">{s.name}</td>
-              <td><Badge tone={statusTone(s.status)}>{s.status ?? "—"}</Badge></td>
+              <td><Badge tone={s.status === "approved" ? "green" : "neutral"}>{visibility(s.status)}</Badge></td>
               <td><Badge tone={s.canPublish ? "green" : "amber"}>{s.canPublish ? "allowed" : "not yet"}</Badge></td>
               <td>{s.ownerUid ? "Assigned" : <span className="text-amber-700">No owner</span>}</td>
               <td>{locCount.get(s.id) ?? 0}</td>
