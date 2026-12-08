@@ -1,9 +1,11 @@
 "use client";
 
+import { sendPasswordResetEmail } from "firebase/auth";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Fragment, type ReactNode } from "react";
+import { Fragment, useState, type ReactNode } from "react";
 import { logout, useAuth } from "@/lib/auth";
+import { fb } from "@/lib/firebase";
 import { Wordmark } from "./ui";
 
 export type NavItem = { href: string; label: string; icon?: keyof typeof ICONS; group?: string };
@@ -34,6 +36,25 @@ function Icon({ name }: { name: keyof typeof ICONS }) {
     <svg viewBox="0 0 24 24" className="h-[18px] w-[18px] shrink-0" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round">
       <path d={ICONS[name]} />
     </svg>
+  );
+}
+
+/** Emails the signed-in user a link to set a new password. */
+function ChangePassword({ email }: { email: string }) {
+  const [status, setStatus] = useState<"idle" | "sending" | "sent" | "failed">("idle");
+  const label = { idle: "Change password", sending: "Sending…", sent: "Check your email", failed: "Failed, try again" }[status];
+  return (
+    <button
+      type="button"
+      disabled={status === "sending" || status === "sent"}
+      className="text-xs text-zinc-500 hover:text-brand-700"
+      onClick={() => {
+        setStatus("sending");
+        sendPasswordResetEmail(fb().auth, email).then(() => setStatus("sent"), () => setStatus("failed"));
+      }}
+    >
+      {label}
+    </button>
   );
 }
 
@@ -80,7 +101,10 @@ export function Panel({ title, nav, children }: { title: string; nav: NavItem[];
             </div>
             <div className="min-w-0 flex-1">
               <div className="truncate text-sm font-medium text-zinc-800">{user?.email}</div>
-              <button onClick={logout} className="text-xs text-zinc-500 hover:text-brand-700">Sign out</button>
+              <div className="flex gap-3">
+                <button onClick={logout} className="text-xs text-zinc-500 hover:text-brand-700">Sign out</button>
+                {user?.email && <ChangePassword email={user.email} />}
+              </div>
             </div>
           </div>
         </div>
@@ -89,6 +113,7 @@ export function Panel({ title, nav, children }: { title: string; nav: NavItem[];
         <div className="mx-auto max-w-[1600px] px-4 py-6 sm:px-6 lg:px-10 lg:py-10">{children}</div>
         <div className="lg:hidden px-4 pb-8 text-center">
           <button onClick={logout} className="text-sm text-zinc-500 underline">Sign out ({user?.email})</button>
+          {user?.email && <div className="mt-2"><ChangePassword email={user.email} /></div>}
         </div>
       </main>
     </div>

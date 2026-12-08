@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { MerchantScope } from "@/components/MerchantScope";
 import type { NavItem } from "@/components/Panel";
 import { RequireRole } from "@/lib/auth";
@@ -14,6 +15,8 @@ const NAV: NavItem[] = [
   { href: "/merchant/payouts", label: "Balance & Payouts", icon: "wallet", group: "Finance" },
   { href: "/merchant/statement", label: "Statements", icon: "receipt", group: "Finance" },
 ];
+
+export const metadata: Metadata = { title: "Merchant", robots: { index: false, follow: false } };
 
 export default function MerchantLayout({ children }: { children: React.ReactNode }) {
   return (

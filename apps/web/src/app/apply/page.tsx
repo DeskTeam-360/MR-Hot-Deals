@@ -44,11 +44,11 @@ export default function ApplyPage() {
         </div>
         {fields.map(([k, label, req]) => (
           <Field key={k} label={label}>
-            <Input type={k === "email" ? "email" : "text"} required={req} value={f[k] ?? ""} onChange={(e) => setF({ ...f, [k]: e.target.value })} />
+            <Input type={k === "email" ? "email" : k === "phone" ? "tel" : "text"} required={req} maxLength={200} value={f[k] ?? ""} onChange={(e) => setF({ ...f, [k]: e.target.value })} />
           </Field>
         ))}
         <div className="md:col-span-2">
-          <Field label="Tell us about your business"><Textarea rows={4} value={f.description ?? ""} onChange={(e) => setF({ ...f, description: e.target.value })} /></Field>
+          <Field label="Tell us about your business"><Textarea rows={4} maxLength={2000} value={f.description ?? ""} onChange={(e) => setF({ ...f, description: e.target.value })} /></Field>
         </div>
         <div className="md:col-span-2 flex items-center gap-3">
           <Button disabled={busy}>{busy ? "Submitting…" : "Submit application"}</Button>

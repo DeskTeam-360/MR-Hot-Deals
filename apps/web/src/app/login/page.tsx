@@ -38,7 +38,7 @@ export default function LoginPage() {
         {info && <p className="text-sm text-emerald-700">{info}</p>}
         <Button disabled={busy} className="w-full">{busy ? "Signing in…" : "Sign in"}</Button>
         <button type="button" className="block w-full text-center text-sm text-zinc-500 hover:text-brand-700"
-          onClick={() => run(async () => { await sendPasswordResetEmail(fb().auth, email); setInfo("Reset link sent if the account exists."); })}>
+          onClick={() => run(async () => { if (!email) throw new Error("Enter your email first."); await sendPasswordResetEmail(fb().auth, email); setInfo("Reset link sent if the account exists."); })}>
           Forgot password / set password
         </button>
       </form>

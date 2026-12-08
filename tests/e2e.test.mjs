@@ -90,6 +90,7 @@ test("rules: public application is accepted and queues a confirmation email", as
     businessName: "New Cafe", contactName: "Sam", email: "sam@example.test", status: "submitted", createdAt: serverTimestamp(),
   });
   await denied(addDoc(collection(guest.db, "merchantApplications"), { businessName: "x", email: "x@y.z", status: "approved" }));
+  await denied(addDoc(collection(guest.db, "merchantApplications"), { businessName: "x", email: "x@y.z", status: "submitted", junk: 1 }));
   await eventually(async () => (await aDb.collection("mail").where("to", "array-contains", "sam@example.test").get()).size === 1);
 });
 

@@ -104,7 +104,13 @@ service cloud.firestore {
     match /merchantApplications/{id} {
       allow create: if request.resource.data.status == 'submitted'
                     && request.resource.data.email is string
-                    && request.resource.data.businessName is string;
+                    && request.resource.data.businessName is string
+                    // Public form: only known fields, with size limits.
+                    && request.resource.data.keys().hasOnly(['businessName', 'contactName', 'email', 'phone', 'website',
+                         'address', 'city', 'state', 'zip', 'description', 'status', 'createdAt'])
+                    && request.resource.data.email.size() <= 200
+                    && request.resource.data.businessName.size() <= 200
+                    && request.resource.data.get('description', '').size() <= 2000;
       allow read, update, delete: if isAdmin();
     }
     match /ledger/{id}  { allow read: if isAdmin() || (isOwner() && resource.data.storeId == myStore()); allow write: if false; }
