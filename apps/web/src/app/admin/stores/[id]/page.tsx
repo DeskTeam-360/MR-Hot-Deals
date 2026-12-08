@@ -6,6 +6,7 @@ import { useParams } from "next/navigation";
 import { useState } from "react";
 import { Badge, Button, Card, ErrorText, Input, PageTitle, Table, statusTone, useAction } from "@/components/ui";
 import type { CouponDoc } from "@/components/CouponForm";
+import { Reports } from "@/components/Reports";
 import { LocationsManager } from "@/components/LocationsManager";
 import { Onboarding } from "@/components/Onboarding";
 import { StoreForm, type StoreDoc } from "@/components/StoreForm";
@@ -22,6 +23,7 @@ export default function StoreDetailPage() {
   const [email, setEmail] = useState("");
   const [invite, setInvite] = useState<string | null>(null);
   const { busy, error, run } = useAction();
+  const [tab, setTab] = useState<"manage" | "reports">("manage");
 
   if (loading) return <p>Loading…</p>;
   if (!store) return <p>Store not found.</p>;
@@ -29,6 +31,16 @@ export default function StoreDetailPage() {
   return (
     <>
       <PageTitle>{store.name} <span className="text-base font-normal text-zinc-500">· balance {money(store.balance)}</span></PageTitle>
+      <div className="mb-6 flex gap-1 border-b border-zinc-200">
+        {([["manage", "Store"], ["reports", "Reports"]] as const).map(([key, label]) => (
+          <button key={key} onClick={() => setTab(key)}
+            className={`-mb-px border-b-2 px-4 py-2 text-sm font-semibold ${tab === key ? "border-brand-600 text-brand-700" : "border-transparent text-zinc-500 hover:text-zinc-800"}`}>
+            {label}
+          </button>
+        ))}
+      </div>
+      {tab === "reports" && <Reports storeId={id} embedded />}
+      {tab === "manage" && <>
       <Onboarding store={store} admin />
       <Card title="Profile"><StoreForm key={store.id} store={store} admin /></Card>
 
@@ -64,6 +76,7 @@ export default function StoreDetailPage() {
           ))}
         </Table>
       </Card>
+      </>}
     </>
   );
 }

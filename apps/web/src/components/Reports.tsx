@@ -3,6 +3,7 @@
 import { documentId, orderBy, where } from "firebase/firestore";
 import { useMemo, useState } from "react";
 import { BarChart } from "./BarChart";
+import { RadarChart } from "./RadarChart";
 import { Button, Card, PageTitle, Select, Stat, Table } from "./ui";
 import { Col } from "@/lib/collections";
 import { downloadCsv } from "@/lib/csv";
@@ -13,13 +14,30 @@ type Day = { redemptions?: number; claims?: number; purchases?: number; orders?:
 
 const dayKey = (d: Date) => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Los_Angeles", year: "numeric", month: "2-digit", day: "2-digit" }).format(d);
 
-/** Reports from daily counters. `storeId` scopes to one store (merchant view). */
-export function Reports({ storeId }: { storeId?: string }) {
+/** Reports from daily counters. `storeId` fixes the scope (merchant view); admins can pick a store. */
+export function Reports({ storeId: fixed, embedded }: { storeId?: string; embedded?: boolean }) {
+  // `embedded`: shown inside the admin store page, so keep admin wording and drop the page header.
+  const [picked, setPicked] = useState("");
+  const storeId = fixed ?? (picked || undefined);
+  const merchant = !!fixed && !embedded;
   const [range, setRange] = useState(30);
   const days = useMemo(() => Array.from({ length: range }, (_, i) => dayKey(new Date(Date.now() - (range - 1 - i) * 86_400_000))), [range]);
   const path = storeId ? `${Col.stores}/${storeId}/${Col.statsDaily}` : Col.statsDaily;
-  const { data, error } = useCollection<Day>(path, [where(documentId(), ">=", days[0]), orderBy(documentId())], [days[0]]);
+  const { data, error } = useCollection<Day>(path, [where(documentId(), ">=", days[0]), orderBy(documentId())], [path, days[0]]);
   const byDay = new Map(data.map((d) => [d.id, d]));
+
+  // This month vs last month, independent of the range selector.
+  const [year, month, today] = dayKey(new Date()).split("-").map(Number);
+  const prev = new Date(Date.UTC(year, month - 2, 1));
+  const ym = (y: number, m: number) => `${y}-${String(m).padStart(2, "0")}`;
+  const thisKey = ym(year, month), prevKey = ym(prev.getUTCFullYear(), prev.getUTCMonth() + 1);
+  const { data: twoMonths } = useCollection<Day>(path, [where(documentId(), ">=", `${prevKey}-01`), orderBy(documentId())], [path, prevKey]);
+  const monthDays = new Map(twoMonths.map((d) => [d.id, d]));
+  const daysIn = (key: string) => new Date(Date.UTC(Number(key.slice(0, 4)), Number(key.slice(5)), 0)).getUTCDate();
+  const spokes = Math.max(daysIn(thisKey), daysIn(prevKey));
+  const monthValues = (key: string, lastDay: number) => Array.from({ length: spokes }, (_, i) =>
+    i < lastDay ? monthDays.get(`${key}-${String(i + 1).padStart(2, "0")}`)?.[merchant ? "credited" : "revenue"] ?? 0 : null);
+  const monthName = (key: string) => new Date(`${key}-15T00:00:00Z`).toLocaleDateString("en-US", { month: "long", timeZone: "UTC" });
   const series = (k: keyof Day) => days.map((d) => ({ label: d.slice(5), value: byDay.get(d)?.[k] ?? 0 }));
   const sum = (k: keyof Day) => data.reduce((n, d) => n + (d[k] ?? 0), 0);
 
@@ -31,7 +49,7 @@ export function Reports({ storeId }: { storeId?: string }) {
     [storeId, range],
   );
   const { data: coupons } = useCollection<{ title: string }>(Col.coupons, storeId ? [where("storeId", "==", storeId)] : [], [storeId]);
-  const { data: stores } = useCollection<{ name: string }>(storeId ? null : Col.stores);
+  const { data: stores } = useCollection<{ name: string }>(fixed ? null : Col.stores);
 
   const top = (key: "couponId" | "storeId") => {
     const m = new Map<string, number>();
@@ -52,31 +70,46 @@ export function Reports({ storeId }: { storeId?: string }) {
   return (
     <>
       <PageTitle
-        description={storeId ? "Performance of your deals." : "Marketplace performance."}
+        description={embedded ? undefined : merchant ? "Performance of your deals." : storeId ? `Performance of ${storeName(storeId)}.` : "Marketplace performance."}
         actions={<>
+          {!fixed && (
+            <Select value={picked} onChange={(e) => setPicked(e.target.value)} style={{ width: "auto" }} aria-label="Store">
+              <option value="">All stores</option>
+              {[...stores].sort((a, b) => a.name.localeCompare(b.name)).map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
+            </Select>
+          )}
           <Select value={range} onChange={(e) => setRange(Number(e.target.value))} style={{ width: "auto" }}>
             <option value={7}>Last 7 days</option><option value={30}>Last 30 days</option><option value={90}>Last 90 days</option>
           </Select>
           <Button variant="secondary" onClick={exportCsv}>Export CSV</Button>
         </>}
-      >Reports</PageTitle>
+      >{embedded ? "" : "Reports"}</PageTitle>
       {error && <p className="mb-4 text-sm text-red-600">{error}</p>}
 
       <div className="mb-6 grid grid-cols-2 lg:grid-cols-4 gap-4">
         <Stat label="Redemptions" value={sum("redemptions")} />
         <Stat label="Claims + purchases" value={sum("claims") + sum("purchases")} />
-        {storeId
+        {merchant
           ? <Stat label="Credited to you" value={money(sum("credited"))} />
           : <Stat label="Revenue" value={money(sum("revenue") - sum("refunded"))} />}
-        {storeId
+        {merchant
           ? <Stat label="Paid purchases" value={sum("purchases")} />
-          : <Stat label="Owed to stores" value={money(sum("credited"))} />}
+          : <Stat label={storeId ? "Owed to store" : "Owed to stores"} value={money(sum("credited"))} />}
       </div>
+
+      <RadarChart
+        title={merchant ? "Daily earnings: this month vs last month" : "Daily revenue: this month vs last month"}
+        format={(v) => money(Math.round(v))}
+        series={[
+          { name: monthName(thisKey), color: "#2a78d6", values: monthValues(thisKey, today) },
+          { name: monthName(prevKey), color: "#eb6834", values: monthValues(prevKey, daysIn(prevKey)) },
+        ]}
+      />
 
       <div className="grid lg:grid-cols-2 gap-x-6">
         <BarChart title="Redemptions per day" data={series("redemptions")} />
         <BarChart tone="teal" title="Free claims per day" data={series("claims")} />
-        {storeId
+        {merchant
           ? <BarChart tone="violet" title="Credited per day" data={series("credited")} format={(n) => money(n)} />
           : <BarChart tone="violet" title="Revenue per day" data={series("revenue")} format={(n) => money(n)} />}
         {!storeId && <BarChart tone="amber" title="New users per day" data={series("newUsers")} />}
