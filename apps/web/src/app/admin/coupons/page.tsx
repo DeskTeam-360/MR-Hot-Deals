@@ -3,7 +3,7 @@
 import { orderBy } from "firebase/firestore";
 import Link from "next/link";
 import { useState } from "react";
-import { Badge, Card, PageTitle, Select, Table, statusTone } from "@/components/ui";
+import { Badge, Card, LinkButton, PageTitle, Select, Table, statusTone } from "@/components/ui";
 import type { CouponDoc } from "@/components/CouponForm";
 import { Col } from "@/lib/collections";
 import { money } from "@/lib/format";
@@ -20,12 +20,12 @@ export default function CouponsPage() {
   return (
     <>
       <PageTitle actions={<>
-        <Select value={filter} onChange={(e) => setFilter(e.target.value)}>
+        <Select value={filter} onChange={(e) => setFilter(e.target.value)} style={{ width: "auto" }}>
           <option value="review">Needs review</option><option value="published">Published</option>
           <option value="draft">Draft</option><option value="rejected">Rejected</option>
           <option value="ended">Ended</option><option value="all">All</option>
         </Select>
-        <Link href="/admin/coupons/new" className="rounded-md bg-[#D7092B] text-white px-3 py-1.5 text-sm whitespace-nowrap">+ New deal</Link>
+        <LinkButton href="/admin/coupons/new">+ New deal</LinkButton>
       </>}>Coupons</PageTitle>
       <Card>
         <Table head={["Title", "Store", "Status", "Price", "Used", ""]} empty={!rows.length}>
@@ -36,7 +36,7 @@ export default function CouponsPage() {
               <td><Badge tone={statusTone(c.status)}>{c.status}</Badge> {c.hasPendingChanges && <Badge tone="amber">edit pending</Badge>}</td>
               <td>{c.price ? money(c.price) : "Free"}</td>
               <td>{c.usedCount ?? 0}{c.quota ? ` / ${c.quota}` : ""}</td>
-              <td className="text-right"><Link className="underline" href={`/admin/coupons/${c.id}`}>Open</Link></td>
+              <td className="text-right"><Link className="font-medium text-brand-600 hover:text-brand-800" href={`/admin/coupons/${c.id}`}>Open</Link></td>
             </tr>
           ))}
         </Table>

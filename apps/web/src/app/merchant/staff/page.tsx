@@ -31,7 +31,7 @@ export default function StaffPage() {
     <>
       <PageTitle>Staff</PageTitle>
       <Card title="Add staff account">
-        <p className="text-sm text-neutral-600 mb-3">Staff use the Mr. Hot Deals Merchant app to scan customer coupons.</p>
+        <p className="text-sm text-zinc-600 mb-3">Staff use the Mr. Hot Deals Merchant app to scan customer coupons.</p>
         <form className="flex flex-wrap items-end gap-2" onSubmit={(e) => {
           e.preventDefault();
           run(async () => {
@@ -43,7 +43,7 @@ export default function StaffPage() {
           <Field label="Email"><Input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} /></Field>
           <Button disabled={busy}>Create</Button>
         </form>
-        {invite && <p className="text-sm mt-2 break-all">Send this set-password link to the staff member: <a className="underline" href={invite}>{invite}</a></p>}
+        {invite && <p className="text-sm mt-2 break-all">Send this set-password link to the staff member: <a className="font-medium text-brand-600 hover:text-brand-800" href={invite}>{invite}</a></p>}
         <ErrorText>{error}</ErrorText>
       </Card>
       <Card title="Team">

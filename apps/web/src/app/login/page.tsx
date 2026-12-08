@@ -3,7 +3,7 @@
 import { sendPasswordResetEmail, signInWithEmailAndPassword } from "firebase/auth";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { Button, ErrorText, Field, Input, useAction } from "@/components/ui";
+import { Button, ErrorText, Field, Input, Wordmark, useAction } from "@/components/ui";
 import { useAuth } from "@/lib/auth";
 import { fb } from "@/lib/firebase";
 
@@ -23,19 +23,21 @@ export default function LoginPage() {
   }, [user, role, loading, router, setError]);
 
   return (
-    <main className="min-h-screen flex items-center justify-center p-4 bg-neutral-50">
+    <main className="min-h-screen flex items-center justify-center p-4 bg-gradient-to-b from-brand-50 via-zinc-50 to-zinc-50">
       <form
-        className="w-full max-w-sm space-y-4 rounded-lg border bg-white p-6"
+        className="w-full max-w-sm space-y-5 rounded-2xl bg-white p-8 shadow-xl shadow-zinc-200/60 ring-1 ring-zinc-200"
         onSubmit={(e) => { e.preventDefault(); run(() => signInWithEmailAndPassword(fb().auth, email, password)); }}
       >
-        <div className="text-2xl font-black italic text-[#D7092B]">Mr. Hot Deals</div>
-        <h1 className="font-semibold">Sign in to the portal</h1>
+        <div className="text-center">
+          <Wordmark className="text-3xl" />
+          <h1 className="mt-2 text-sm text-zinc-500">Sign in to the partner &amp; admin portal</h1>
+        </div>
         <Field label="Email"><Input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} /></Field>
         <Field label="Password"><Input type="password" required value={password} onChange={(e) => setPassword(e.target.value)} /></Field>
         <ErrorText>{error}</ErrorText>
-        {info && <p className="text-sm text-green-700">{info}</p>}
+        {info && <p className="text-sm text-emerald-700">{info}</p>}
         <Button disabled={busy} className="w-full">{busy ? "Signing in…" : "Sign in"}</Button>
-        <button type="button" className="text-xs underline text-neutral-600"
+        <button type="button" className="block w-full text-center text-sm text-zinc-500 hover:text-brand-700"
           onClick={() => run(async () => { await sendPasswordResetEmail(fb().auth, email); setInfo("Reset link sent if the account exists."); })}>
           Forgot password / set password
         </button>

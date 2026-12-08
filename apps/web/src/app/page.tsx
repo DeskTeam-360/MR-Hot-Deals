@@ -2,11 +2,16 @@ import Link from "next/link";
 
 export default function Home() {
   return (
-    <main className="min-h-screen flex flex-col items-center justify-center gap-6 bg-[#D7092B] text-white p-6">
-      <h1 className="text-5xl font-black italic">Mr. Hot Deals</h1>
-      <div className="flex gap-3">
-        <Link className="rounded-full bg-white text-[#D7092B] px-5 py-2 font-bold" href="/login">Sign In</Link>
-        <Link className="rounded-full border border-white px-5 py-2 font-bold" href="/apply">Become a Partner</Link>
+    <main className="relative min-h-screen overflow-hidden bg-zinc-950 text-white">
+      <div className="pointer-events-none absolute -top-40 left-1/2 h-[36rem] w-[36rem] -translate-x-1/2 rounded-full bg-brand-600/40 blur-3xl" />
+      <div className="relative mx-auto flex min-h-screen max-w-3xl flex-col items-center justify-center px-6 text-center">
+        <span className="rounded-full bg-white/10 px-3 py-1 text-xs font-medium text-brand-100 ring-1 ring-white/15">Partner &amp; admin portal</span>
+        <h1 className="mt-6 text-5xl font-black italic tracking-tight sm:text-6xl">Mr. Hot Deals</h1>
+        <p className="mt-4 max-w-xl text-lg text-zinc-300">Manage your deals, locations and redemptions in one place.</p>
+        <div className="mt-8 flex flex-wrap justify-center gap-3">
+          <Link className="rounded-lg bg-brand-600 px-5 py-2.5 text-sm font-semibold shadow-lg shadow-brand-900/40 hover:bg-brand-500" href="/login">Sign in</Link>
+          <Link className="rounded-lg bg-white/10 px-5 py-2.5 text-sm font-semibold ring-1 ring-white/20 hover:bg-white/15" href="/apply">Become a partner</Link>
+        </div>
       </div>
     </main>
   );

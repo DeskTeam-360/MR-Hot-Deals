@@ -24,7 +24,7 @@ export type StorePoint = {
   onAction?: { label: string; run: () => void };
 };
 
-const COLORS: Record<string, string> = { approved: "#D7092B", pending: "#D97706", suspended: "#6B7280" };
+const COLORS: Record<string, string> = { approved: "#DC1F3E", pending: "#D97706", suspended: "#6B7280" };
 const icons = new Map<string, L.DivIcon>();
 function iconFor(status = "approved") {
   if (!icons.has(status)) {
@@ -55,7 +55,7 @@ function FitBounds({ points }: { points: StorePoint[] }) {
 /** All store locations on one OSM map; click a pin for store info. Load with ssr:false. */
 export default function StoresMap({ points, height = 420 }: { points: StorePoint[]; height?: number }) {
   return (
-    <div style={{ height }} className="rounded-md overflow-hidden border border-neutral-200 relative z-0">
+    <div style={{ height }} className="rounded-md overflow-hidden border border-zinc-200 relative z-0">
       <MapContainer center={[33.72, -116.29]} zoom={10} style={{ height: "100%", width: "100%" }}>
         <TileLayer
           url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
@@ -72,7 +72,7 @@ export default function StoresMap({ points, height = 420 }: { points: StorePoint
                 )}
                 <div className="min-w-0">
                   <div className="font-semibold text-sm">{p.storeName}</div>
-                  {!!p.tags?.length && <div className="text-xs text-neutral-500">{p.tags.join(" • ")}</div>}
+                  {!!p.tags?.length && <div className="text-xs text-zinc-500">{p.tags.join(" • ")}</div>}
                 </div>
               </div>
               <div className="mt-2 text-xs space-y-0.5">
@@ -83,11 +83,11 @@ export default function StoresMap({ points, height = 420 }: { points: StorePoint
                   Status: <b style={{ color: COLORS[p.status ?? "approved"] }}>{p.status ?? "—"}</b>
                   {p.liveDeals != null && <> · Live deals: <b>{p.liveDeals}</b></>}
                 </div>
-                <div className="text-neutral-500">{p.lat.toFixed(5)}, {p.lng.toFixed(5)}</div>
+                <div className="text-zinc-500">{p.lat.toFixed(5)}, {p.lng.toFixed(5)}</div>
               </div>
-              {p.href && <Link href={p.href} className="inline-block mt-2 text-xs font-medium text-[#D7092B] underline">Manage store →</Link>}
+              {p.href && <Link href={p.href} className="inline-block mt-2 text-xs font-semibold text-brand-600 hover:text-brand-800">Manage store →</Link>}
               {p.onAction && (
-                <button type="button" onClick={p.onAction.run} className="mt-2 text-xs font-medium text-[#D7092B] underline">{p.onAction.label}</button>
+                <button type="button" onClick={p.onAction.run} className="mt-2 text-xs font-semibold text-brand-600 hover:text-brand-800">{p.onAction.label}</button>
               )}
             </Popup>
           </Marker>

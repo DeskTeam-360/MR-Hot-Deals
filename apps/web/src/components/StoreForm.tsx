@@ -52,7 +52,7 @@ export function StoreForm({ store, admin, onSaved }: { store?: WithId<StoreDoc>;
   }
 
   return (
-    <form className="grid md:grid-cols-2 gap-3" onSubmit={(e) => { e.preventDefault(); run(save); }}>
+    <form className="grid md:grid-cols-2 gap-x-6 gap-y-5" onSubmit={(e) => { e.preventDefault(); run(save); }}>
       <Field label="Store name"><Input required value={f.name} onChange={set("name")} /></Field>
       <Field label="Tags" hint="Comma separated, e.g. Sushi, Happy Hour"><Input value={f.tags} onChange={set("tags")} /></Field>
       <Field label="Phone"><Input value={f.phone} onChange={set("phone")} /></Field>

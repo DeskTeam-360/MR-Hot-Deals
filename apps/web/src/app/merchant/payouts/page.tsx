@@ -22,9 +22,9 @@ export default function MerchantPayoutsPage() {
     <>
       <PageTitle>Balance & Payouts</PageTitle>
       <Card>
-        <div className="text-sm text-neutral-500">Current balance owed to you</div>
+        <div className="text-sm text-zinc-500">Current balance owed to you</div>
         <div className="text-3xl font-bold">{money(store?.balance)}</div>
-        <p className="text-xs text-neutral-500 mt-1">Credited when a paid deal is redeemed, after commission ({((store?.commissionRate ?? 0.15) * 100).toFixed(1)}%).</p>
+        <p className="text-xs text-zinc-500 mt-1">Credited when a paid deal is redeemed, after commission ({((store?.commissionRate ?? 0.15) * 100).toFixed(1)}%).</p>
       </Card>
       <Card title="Payouts">
         <Table head={["Date", "Amount", "Period", "Reference"]} empty={!payouts.length}>

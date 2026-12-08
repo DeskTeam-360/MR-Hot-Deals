@@ -1,1 +1,42 @@
 @import "tailwindcss";
+
+/*
+ * Mr. Hot Deals web design tokens.
+ * Brand red is a warm crimson used as an accent on a neutral (zinc) canvas.
+ */
+@theme {
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+
+  --color-brand-50: #fff1f3;
+  --color-brand-100: #ffe1e5;
+  --color-brand-200: #ffc7cf;
+  --color-brand-300: #fe9cab;
+  --color-brand-400: #f9637a;
+  --color-brand-500: #ee3653;
+  --color-brand-600: #dc1f3e;
+  --color-brand-700: #b91535;
+  --color-brand-800: #9a1532;
+  --color-brand-900: #821630;
+}
+
+:root {
+  color-scheme: light;
+}
+
+body {
+  background: var(--color-zinc-50);
+  color: var(--color-zinc-900);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Leaflet popups: match the app typography */
+.leaflet-container {
+  font-family: inherit;
+}
+.leaflet-popup-content-wrapper {
+  border-radius: 12px;
+  box-shadow: 0 10px 30px -10px rgb(0 0 0 / 0.3);
+}
+.leaflet-popup-content {
+  margin: 12px 14px;
+}

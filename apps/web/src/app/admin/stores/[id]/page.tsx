@@ -27,7 +27,7 @@ export default function StoreDetailPage() {
 
   return (
     <>
-      <PageTitle>{store.name} <span className="text-base font-normal text-neutral-500">· balance {money(store.balance)}</span></PageTitle>
+      <PageTitle>{store.name} <span className="text-base font-normal text-zinc-500">· balance {money(store.balance)}</span></PageTitle>
       <Card title="Profile"><StoreForm key={store.id} store={store} admin /></Card>
 
       <Card title="Owner & team">
@@ -43,13 +43,13 @@ export default function StoreDetailPage() {
             <Button disabled={busy}>Create owner account</Button>
           </form>
         )}
-        {invite && <p className="text-sm mt-2 break-all">Send this set-password link to the owner: <a className="underline" href={invite}>{invite}</a></p>}
+        {invite && <p className="text-sm mt-2 break-all">Send this set-password link to the owner: <a className="font-medium text-brand-600 hover:text-brand-800" href={invite}>{invite}</a></p>}
         <ErrorText>{error}</ErrorText>
       </Card>
 
       <LocationsManager storeId={id} store={store} />
 
-      <Card title={`Deals (${coupons.length})`} actions={<Link className="underline text-sm" href={`/admin/coupons/new?storeId=${id}`}>+ New deal</Link>}>
+      <Card title={`Deals (${coupons.length})`} actions={<Link className="text-sm font-semibold text-brand-600 hover:text-brand-800" href={`/admin/coupons/new?storeId=${id}`}>+ New deal</Link>}>
         <Table head={["Title", "Status", "Price", "Used", ""]} empty={!coupons.length}>
           {coupons.map((c) => (
             <tr key={c.id}>
@@ -57,7 +57,7 @@ export default function StoreDetailPage() {
               <td><Badge tone={statusTone(c.status)}>{c.status}</Badge> {c.hasPendingChanges && <Badge tone="amber">edit pending</Badge>}</td>
               <td>{c.price ? money(c.price) : "Free"}</td>
               <td>{c.usedCount ?? 0}{c.quota ? ` / ${c.quota}` : ""}</td>
-              <td className="text-right"><Link className="underline" href={`/admin/coupons/${c.id}`}>Open</Link></td>
+              <td className="text-right"><Link className="font-medium text-brand-600 hover:text-brand-800" href={`/admin/coupons/${c.id}`}>Open</Link></td>
             </tr>
           ))}
         </Table>

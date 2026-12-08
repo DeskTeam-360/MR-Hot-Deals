@@ -2,7 +2,7 @@
 
 import { addDoc, collection, serverTimestamp } from "firebase/firestore";
 import { useState } from "react";
-import { Button, ErrorText, Field, Input, Textarea, useAction } from "@/components/ui";
+import { Button, ErrorText, Field, Input, Textarea, Wordmark, useAction } from "@/components/ui";
 import { Col } from "@/lib/collections";
 import { fb } from "@/lib/firebase";
 
@@ -18,14 +18,18 @@ export default function ApplyPage() {
   const { busy, error, run } = useAction();
 
   if (done) return (
-    <main className="min-h-screen flex items-center justify-center p-6 text-center">
-      <div><h1 className="text-2xl font-bold mb-2">Thanks for applying!</h1><p>Our team will review your application and email you.</p></div>
+    <main className="min-h-screen flex items-center justify-center p-6 text-center bg-gradient-to-b from-brand-50 to-zinc-50">
+      <div className="max-w-md rounded-2xl bg-white p-10 shadow-xl shadow-zinc-200/60 ring-1 ring-zinc-200">
+        <div className="mx-auto grid h-12 w-12 place-items-center rounded-full bg-emerald-50 text-2xl text-emerald-600">✓</div>
+        <h1 className="mt-4 text-2xl font-bold">Thanks for applying!</h1>
+        <p className="mt-2 text-zinc-600">Our team will review your application and email you.</p>
+      </div>
     </main>
   );
 
   return (
-    <main className="min-h-screen p-4 md:p-10 bg-neutral-50">
-      <form className="max-w-2xl mx-auto bg-white border rounded-lg p-6 grid md:grid-cols-2 gap-3"
+    <main className="min-h-screen p-4 md:p-12 bg-gradient-to-b from-brand-50 via-zinc-50 to-zinc-50">
+      <form className="max-w-2xl mx-auto rounded-2xl bg-white p-6 md:p-10 shadow-xl shadow-zinc-200/60 ring-1 ring-zinc-200 grid md:grid-cols-2 gap-x-6 gap-y-5"
         onSubmit={(e) => {
           e.preventDefault();
           run(async () => {
@@ -34,9 +38,9 @@ export default function ApplyPage() {
           });
         }}>
         <div className="md:col-span-2">
-          <div className="text-2xl font-black italic text-[#D7092B]">Mr. Hot Deals</div>
-          <h1 className="text-xl font-bold">Become a partner</h1>
-          <p className="text-sm text-neutral-600">List your deals and reach customers nearby.</p>
+          <Wordmark className="text-2xl" />
+          <h1 className="mt-3 text-2xl font-bold tracking-tight">Become a partner</h1>
+          <p className="mt-1 text-sm text-zinc-500">List your deals and reach customers nearby. We review every application within a few days.</p>
         </div>
         {fields.map(([k, label, req]) => (
           <Field key={k} label={label}>

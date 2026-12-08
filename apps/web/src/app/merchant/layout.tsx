@@ -7,13 +7,13 @@ export default function MerchantLayout({ children }: { children: React.ReactNode
       <Panel
         title="Merchant Portal"
         nav={[
-          { href: "/merchant", label: "Dashboard" },
-          { href: "/merchant/profile", label: "Store Profile" },
-          { href: "/merchant/coupons", label: "My Deals" },
-          { href: "/merchant/locations", label: "Locations" },
-          { href: "/merchant/staff", label: "Staff" },
-          { href: "/merchant/redemptions", label: "Redemptions" },
-          { href: "/merchant/payouts", label: "Balance & Payouts" },
+          { href: "/merchant", label: "Dashboard", icon: "home" },
+          { href: "/merchant/profile", label: "Store Profile", icon: "settings" },
+          { href: "/merchant/coupons", label: "My Deals", icon: "ticket" },
+          { href: "/merchant/locations", label: "Locations", icon: "pin" },
+          { href: "/merchant/staff", label: "Staff", icon: "users" },
+          { href: "/merchant/redemptions", label: "Redemptions", icon: "check" },
+          { href: "/merchant/payouts", label: "Balance & Payouts", icon: "wallet" },
         ]}
       >
         {children}

@@ -2,7 +2,7 @@
 
 import { addDoc, collection, doc, orderBy, serverTimestamp, Timestamp, updateDoc } from "firebase/firestore";
 import { useState } from "react";
-import { Button, ErrorText, Field, Input, Select, Textarea, useAction } from "./ui";
+import { Button, ErrorText, Field, Input, Notice, Select, Textarea, useAction } from "./ui";
 import { ImageUpload } from "./ImageUpload";
 import type { LocationDoc } from "./LocationsManager";
 import { Col, type CouponStatus } from "@/lib/collections";
@@ -90,14 +90,14 @@ export function CouponForm({ coupon, storeId, mode, onSaved }: {
 
   const published = coupon?.status === "published";
   return (
-    <form className="grid md:grid-cols-2 gap-3" onSubmit={(e) => { e.preventDefault(); run(() => save(true)); }}>
+    <form className="grid md:grid-cols-2 gap-x-6 gap-y-5" onSubmit={(e) => { e.preventDefault(); run(() => save(true)); }}>
       {mode === "merchant" && published && (
-        <p className="md:col-span-2 text-sm bg-amber-50 border border-amber-200 rounded p-2">
+        <div className="md:col-span-2"><Notice>
           This deal is live. Your changes will be sent for review; the current version stays live until approved.
-        </p>
+        </Notice></div>
       )}
       {coupon?.status === "rejected" && coupon.rejectReason && (
-        <p className="md:col-span-2 text-sm bg-red-50 border border-red-200 rounded p-2">Rejected: {coupon.rejectReason}</p>
+        <div className="md:col-span-2"><Notice tone="red">Rejected: {coupon.rejectReason}</Notice></div>
       )}
       {mode === "admin" && (
         <>
@@ -162,7 +162,7 @@ export function CouponForm({ coupon, storeId, mode, onSaved }: {
               {l.label ?? l.address}, {l.city}
             </label>
           ))}
-          {!locations.length && <span className="text-xs text-neutral-500">No locations yet.</span>}
+          {!locations.length && <span className="text-xs text-zinc-500">No locations yet.</span>}
         </div>
       </Field>
       <Field label="Categories">

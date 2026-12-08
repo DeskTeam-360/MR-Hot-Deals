@@ -11,7 +11,7 @@ export type LatLng = { lat: number; lng: number };
 // Inline SVG pin: avoids Leaflet's default marker images breaking under bundlers.
 const pin = L.divIcon({
   className: "",
-  html: `<svg width="32" height="42" viewBox="0 0 24 32" xmlns="http://www.w3.org/2000/svg"><path d="M12 0C5.4 0 0 5.4 0 12c0 9 12 20 12 20s12-11 12-20C24 5.4 18.6 0 12 0z" fill="#D7092B"/><circle cx="12" cy="12" r="4.5" fill="#fff"/></svg>`,
+  html: `<svg width="32" height="42" viewBox="0 0 24 32" xmlns="http://www.w3.org/2000/svg"><path d="M12 0C5.4 0 0 5.4 0 12c0 9 12 20 12 20s12-11 12-20C24 5.4 18.6 0 12 0z" fill="#DC1F3E"/><circle cx="12" cy="12" r="4.5" fill="#fff"/></svg>`,
   iconSize: [32, 42],
   iconAnchor: [16, 42],
 });
@@ -59,20 +59,20 @@ function SearchBox({ onPick, near }: { onPick: (p: LatLng) => void; near: () => 
           // The picker sits inside the location <form>: Enter must search, not submit.
           onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); search(); } if (e.key === "Escape") setResults(null); }}
           placeholder="Search a place or address, or paste lat, lng"
-          className="w-full rounded-md border border-neutral-300 bg-white px-2 py-1.5 text-sm"
+          className="w-full rounded-md border border-zinc-300 bg-white px-2 py-1.5 text-sm"
         />
         <button type="button" onClick={search} disabled={busy}
-          className="rounded-md border border-neutral-300 bg-white px-3 py-1.5 text-sm hover:bg-neutral-100 disabled:opacity-50">
+          className="rounded-md border border-zinc-300 bg-white px-3 py-1.5 text-sm hover:bg-zinc-100 disabled:opacity-50">
           {busy ? "…" : "Search"}
         </button>
       </div>
       {error && <p className="text-xs text-red-600 mt-1">{error}</p>}
       {results && (
         <ul className="absolute z-[1000] mt-1 w-full max-h-64 overflow-auto rounded-md border bg-white shadow-lg text-sm">
-          {results.length === 0 && <li className="px-3 py-2 text-neutral-500">No places found.</li>}
+          {results.length === 0 && <li className="px-3 py-2 text-zinc-500">No places found.</li>}
           {results.map((r) => (
             <li key={`${r.lat},${r.lng}`}>
-              <button type="button" className="w-full text-left px-3 py-2 hover:bg-neutral-100"
+              <button type="button" className="w-full text-left px-3 py-2 hover:bg-zinc-100"
                 onClick={() => { onPick({ lat: r.lat, lng: r.lng }); setResults(null); setQ(r.name.split(",")[0]); }}>
                 {r.name}
               </button>
@@ -99,7 +99,7 @@ export default function MapPicker({ value, onChange, height = 320 }: {
   return (
     <div>
     <SearchBox onPick={onChange} near={() => viewCenter} />
-    <div style={{ height }} className="rounded-md overflow-hidden border border-neutral-300 relative z-0">
+    <div style={{ height }} className="rounded-md overflow-hidden border border-zinc-300 relative z-0">
       <MapContainer center={[center.lat, center.lng]} zoom={value ? 15 : 10} style={{ height: "100%", width: "100%" }}>
         <TileLayer
           url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"

@@ -15,7 +15,7 @@ export default function ProfilePage() {
       <PageTitle>Store profile</PageTitle>
       {role === "merchant_owner"
         ? <Card><StoreForm key={store.id} store={store} /></Card>
-        : <p className="text-neutral-600">Only the store owner can edit the profile.</p>}
+        : <p className="text-zinc-600">Only the store owner can edit the profile.</p>}
     </>
   );
 }

@@ -12,11 +12,11 @@ import { useCollection, type WithId } from "@/lib/hooks";
 // Leaflet touches `window`, so the map only renders in the browser.
 const StoresMap = dynamic(() => import("./StoresMap"), {
   ssr: false,
-  loading: () => <div className="h-72 rounded-md border bg-neutral-100 grid place-items-center text-sm text-neutral-500">Loading map…</div>,
+  loading: () => <div className="h-72 rounded-md border bg-zinc-100 grid place-items-center text-sm text-zinc-500">Loading map…</div>,
 });
 const MapPicker = dynamic(() => import("./MapPicker"), {
   ssr: false,
-  loading: () => <div className="h-80 rounded-md border bg-neutral-100 grid place-items-center text-sm text-neutral-500">Loading map…</div>,
+  loading: () => <div className="h-80 rounded-md border bg-zinc-100 grid place-items-center text-sm text-zinc-500">Loading map…</div>,
 });
 
 export type LocationDoc = {
@@ -105,7 +105,7 @@ export function LocationsManager({ storeId, readOnly, store }: { storeId: string
             <td>{[l.address, l.city, l.state, l.zip].filter(Boolean).join(", ")}</td>
             <td>
               {hasCoords(l) ? (
-                <a className="underline" target="_blank" rel="noreferrer"
+                <a className="font-medium text-brand-600 hover:text-brand-800" target="_blank" rel="noreferrer"
                   href={`https://www.openstreetmap.org/?mlat=${l.lat}&mlon=${l.lng}#map=17/${l.lat}/${l.lng}`}>
                   {l.lat.toFixed(5)}, {l.lng.toFixed(5)}
                 </a>
@@ -137,7 +137,7 @@ export function LocationsManager({ storeId, readOnly, store }: { storeId: string
               <Field label="Latitude"><Input inputMode="decimal" {...coordProps("lat")} placeholder="33.741700" /></Field>
               <Field label="Longitude"><Input inputMode="decimal" {...coordProps("lng")} placeholder="-116.291100" /></Field>
             </div>
-            <p className="text-xs text-neutral-500">
+            <p className="text-xs text-zinc-500">
               Tip: paste <code>33.7417, -116.2911</code> or a Google Maps link into either field and it fills both.
             </p>
             <ErrorText>{error}</ErrorText>

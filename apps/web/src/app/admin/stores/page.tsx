@@ -4,7 +4,7 @@ import { orderBy, where } from "firebase/firestore";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { Badge, Card, Input, PageTitle, Table, statusTone } from "@/components/ui";
+import { Badge, Card, Input, LinkButton, PageTitle, Table, statusTone } from "@/components/ui";
 import type { LocationDoc } from "@/components/LocationsManager";
 import type { StoreDoc } from "@/components/StoreForm";
 import type { StorePoint } from "@/components/StoresMap";
@@ -14,7 +14,7 @@ import { useCollection, useCollectionGroup } from "@/lib/hooks";
 
 const StoresMap = dynamic(() => import("@/components/StoresMap"), {
   ssr: false,
-  loading: () => <div className="h-[420px] rounded-md border bg-neutral-100 grid place-items-center text-sm text-neutral-500">Loading map…</div>,
+  loading: () => <div className="h-[420px] rounded-md border bg-zinc-100 grid place-items-center text-sm text-zinc-500">Loading map…</div>,
 });
 
 export default function StoresPage() {
@@ -66,23 +66,23 @@ export default function StoresPage() {
 
   return (
     <>
-      <PageTitle actions={<Link href="/admin/stores/new" className="rounded-md bg-[#D7092B] text-white px-3 py-1.5 text-sm">+ New store</Link>}>
+      <PageTitle actions={<LinkButton href="/admin/stores/new">+ New store</LinkButton>}>
         Stores
       </PageTitle>
       <Card
         title={`Map (${points.length} locations)`}
-        actions={<button className="text-sm underline" onClick={() => setShowMap((v) => !v)}>{showMap ? "Hide map" : "Show map"}</button>}
+        actions={<button className="text-sm font-medium text-zinc-600 hover:text-brand-700" onClick={() => setShowMap((v) => !v)}>{showMap ? "Hide map" : "Show map"}</button>}
       >
         {showMap && <StoresMap points={points} />}
-        <div className="flex flex-wrap gap-4 mt-2 text-xs text-neutral-600">
-          <span><span className="inline-block w-2.5 h-2.5 rounded-full bg-[#D7092B] mr-1" />approved</span>
+        <div className="flex flex-wrap gap-4 mt-2 text-xs text-zinc-600">
+          <span><span className="inline-block w-2.5 h-2.5 rounded-full bg-brand-600 mr-1" />approved</span>
           <span><span className="inline-block w-2.5 h-2.5 rounded-full bg-amber-600 mr-1" />pending</span>
           <span><span className="inline-block w-2.5 h-2.5 rounded-full bg-gray-500 mr-1" />suspended</span>
           {missing > 0 && <span className="text-amber-700">{missing} store(s) have no location with coordinates</span>}
         </div>
       </Card>
       <Card>
-        <Input placeholder="Search stores… (filters the map too)" value={q} onChange={(e) => setQ(e.target.value)} className="max-w-xs mb-3" />
+        <Input placeholder="Search stores… (filters the map too)" value={q} onChange={(e) => setQ(e.target.value)} className="max-w-sm mb-4" />
         <Table head={["Name", "Status", "Owner", "Locations", "Live deals", "Commission", "Balance", ""]} empty={!rows.length}>
           {rows.map((s) => (
             <tr key={s.id}>
@@ -93,7 +93,7 @@ export default function StoresPage() {
               <td>{liveByStore.get(s.id) ?? 0}</td>
               <td>{((s.commissionRate ?? 0.15) * 100).toFixed(1)}%</td>
               <td>{money(s.balance)}</td>
-              <td className="text-right"><Link className="underline" href={`/admin/stores/${s.id}`}>Manage</Link></td>
+              <td className="text-right"><Link className="font-medium text-brand-600 hover:text-brand-800" href={`/admin/stores/${s.id}`}>Manage</Link></td>
             </tr>
           ))}
         </Table>

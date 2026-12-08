@@ -1,74 +1,120 @@
 "use client";
 
-import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode, SelectHTMLAttributes, TextareaHTMLAttributes } from "react";
+import Link from "next/link";
+import { useState, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from "react";
 
-export function Button({ variant = "primary", className = "", ...p }: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: "primary" | "ghost" | "danger" }) {
-  const styles = {
-    primary: "bg-[#D7092B] text-white hover:bg-[#b30724]",
-    ghost: "border border-neutral-300 bg-white hover:bg-neutral-100",
-    danger: "bg-white border border-red-300 text-red-700 hover:bg-red-50",
-  }[variant];
-  return <button {...p} className={`rounded-md px-3 py-1.5 text-sm font-medium disabled:opacity-50 ${styles} ${className}`} />;
+type Variant = "primary" | "secondary" | "ghost" | "danger";
+const variants: Record<Variant, string> = {
+  primary: "bg-brand-600 text-white shadow-sm hover:bg-brand-700 focus-visible:outline-brand-600",
+  secondary: "bg-white text-zinc-800 ring-1 ring-inset ring-zinc-300 shadow-sm hover:bg-zinc-50",
+  ghost: "text-zinc-700 hover:bg-zinc-100",
+  danger: "bg-white text-red-700 ring-1 ring-inset ring-red-200 hover:bg-red-50",
+};
+const btnBase =
+  "inline-flex items-center justify-center gap-1.5 rounded-lg px-3.5 py-2 text-sm font-semibold transition-colors " +
+  "focus-visible:outline-2 focus-visible:outline-offset-2 disabled:opacity-50 disabled:pointer-events-none whitespace-nowrap";
+
+export function Button({ variant = "primary", className = "", ...p }: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: Variant }) {
+  // "ghost" kept as an alias of the old outlined style used across pages.
+  const v = variant === "ghost" ? "secondary" : variant;
+  return <button {...p} className={`${btnBase} ${variants[v]} ${className}`} />;
+}
+
+export function LinkButton({ href, children, variant = "primary" }: { href: string; children: ReactNode; variant?: Variant }) {
+  return <Link href={href} className={`${btnBase} ${variants[variant]}`}>{children}</Link>;
 }
 
 export function Field({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
   return (
-    <label className="block text-sm">
-      <span className="font-medium">{label}</span>
-      <div className="mt-1">{children}</div>
-      {hint && <span className="text-xs text-neutral-500">{hint}</span>}
+    <label className="block">
+      <span className="text-sm font-medium text-zinc-800">{label}</span>
+      <div className="mt-1.5">{children}</div>
+      {hint && <span className="mt-1 block text-xs text-zinc-500">{hint}</span>}
     </label>
   );
 }
 
-const inputCls = "w-full rounded-md border border-neutral-300 bg-white px-2 py-1.5 text-sm";
-export const Input = (p: InputHTMLAttributes<HTMLInputElement>) => <input {...p} className={`${inputCls} ${p.className ?? ""}`} />;
+const inputCls =
+  "block w-full rounded-lg border-0 bg-white px-3 py-2 text-sm text-zinc-900 shadow-sm ring-1 ring-inset ring-zinc-300 " +
+  "placeholder:text-zinc-400 focus:ring-2 focus:ring-inset focus:ring-brand-500 focus:outline-none disabled:bg-zinc-50";
+export const Input = ({ className = "", ...p }: InputHTMLAttributes<HTMLInputElement>) => <input {...p} className={`${inputCls} ${className}`} />;
 export const Textarea = (p: TextareaHTMLAttributes<HTMLTextAreaElement>) => <textarea rows={3} {...p} className={inputCls} />;
-export const Select = (p: SelectHTMLAttributes<HTMLSelectElement>) => <select {...p} className={inputCls} />;
+export const Select = (p: SelectHTMLAttributes<HTMLSelectElement>) => <select {...p} className={`${inputCls} pr-8`} />;
 
-export function Card({ title, actions, children }: { title?: string; actions?: ReactNode; children: ReactNode }) {
+export function Card({ title, description, actions, children, flush }: {
+  title?: ReactNode; description?: ReactNode; actions?: ReactNode; children: ReactNode; flush?: boolean;
+}) {
   return (
-    <section className="rounded-lg border border-neutral-200 bg-white p-4 mb-4">
+    <section className="mb-6 rounded-xl bg-white shadow-sm ring-1 ring-zinc-200/80">
       {(title || actions) && (
-        <div className="flex items-center justify-between mb-3 gap-2">
-          {title && <h2 className="font-semibold">{title}</h2>}
-          <div className="flex gap-2">{actions}</div>
-        </div>
+        <header className="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-100 px-5 py-4">
+          <div>
+            {title && <h2 className="text-base font-semibold text-zinc-900">{title}</h2>}
+            {description && <p className="mt-0.5 text-sm text-zinc-500">{description}</p>}
+          </div>
+          {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
+        </header>
       )}
-      {children}
+      <div className={flush ? "" : "p-5"}>{children}</div>
     </section>
   );
 }
 
-export function PageTitle({ children, actions }: { children: ReactNode; actions?: ReactNode }) {
+export function PageTitle({ children, actions, description }: { children: ReactNode; actions?: ReactNode; description?: ReactNode }) {
   return (
-    <div className="flex items-center justify-between mb-4 gap-2">
-      <h1 className="text-2xl font-bold">{children}</h1>
-      <div className="flex gap-2">{actions}</div>
+    <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
+      <div>
+        <h1 className="flex flex-wrap items-center gap-2 text-2xl font-bold tracking-tight text-zinc-900">{children}</h1>
+        {description && <p className="mt-1 text-sm text-zinc-500">{description}</p>}
+      </div>
+      {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
     </div>
   );
 }
 
-export function Badge({ children, tone = "neutral" }: { children: ReactNode; tone?: "neutral" | "green" | "red" | "amber" }) {
-  const t = { neutral: "bg-neutral-100 text-neutral-700", green: "bg-green-100 text-green-800", red: "bg-red-100 text-red-800", amber: "bg-amber-100 text-amber-800" }[tone];
-  return <span className={`inline-block rounded-full px-2 py-0.5 text-xs ${t}`}>{children}</span>;
+export function Stat({ label, value, href, accent }: { label: string; value: ReactNode; href?: string; accent?: boolean }) {
+  const body = (
+    <div className={`h-full rounded-xl bg-white p-5 shadow-sm ring-1 ring-zinc-200/80 transition ${href ? "hover:ring-brand-300 hover:shadow" : ""}`}>
+      <div className="text-sm font-medium text-zinc-500">{label}</div>
+      <div className={`mt-2 text-3xl font-bold tracking-tight ${accent ? "text-brand-600" : "text-zinc-900"}`}>{value}</div>
+    </div>
+  );
+  return href ? <Link href={href}>{body}</Link> : body;
 }
 
-export const statusTone = (s?: string) =>
+type Tone = "neutral" | "green" | "red" | "amber" | "brand";
+export function Badge({ children, tone = "neutral" }: { children: ReactNode; tone?: Tone }) {
+  const t: Record<Tone, string> = {
+    neutral: "bg-zinc-100 text-zinc-700 ring-zinc-500/10",
+    green: "bg-emerald-50 text-emerald-700 ring-emerald-600/20",
+    red: "bg-red-50 text-red-700 ring-red-600/20",
+    amber: "bg-amber-50 text-amber-800 ring-amber-600/20",
+    brand: "bg-brand-50 text-brand-700 ring-brand-600/20",
+  };
+  return <span className={`inline-flex items-center rounded-md px-2 py-0.5 text-xs font-medium ring-1 ring-inset ${t[tone]}`}>{children}</span>;
+}
+
+export const statusTone = (s?: string): Tone =>
   s === "published" || s === "approved" || s === "paid" ? "green"
   : s === "rejected" || s === "suspended" || s === "failed" ? "red"
   : s === "pendingReview" || s === "submitted" || s === "pending" ? "amber" : "neutral";
 
 export function Table({ head, children, empty }: { head: string[]; children: ReactNode; empty?: boolean }) {
   return (
-    <div className="overflow-x-auto">
-      <table className="w-full text-sm">
+    <div className="-mx-5 overflow-x-auto">
+      <table className="min-w-full text-sm">
         <thead>
-          <tr className="text-left text-neutral-500 border-b">{head.map((h) => <th key={h} className="py-2 pr-3 font-medium">{h}</th>)}</tr>
+          <tr className="border-y border-zinc-100 bg-zinc-50/70">
+            {head.map((h, i) => (
+              <th key={`${h}-${i}`} className="px-5 py-2.5 text-left text-xs font-semibold uppercase tracking-wide text-zinc-500">{h}</th>
+            ))}
+          </tr>
         </thead>
-        <tbody className="[&>tr]:border-b [&>tr>td]:py-2 [&>tr>td]:pr-3">{children}</tbody>
+        <tbody className="divide-y divide-zinc-100 [&>tr:hover]:bg-zinc-50/60 [&>tr>td]:px-5 [&>tr>td]:py-3 [&>tr>td]:align-middle text-zinc-700">
+          {children}
+        </tbody>
       </table>
-      {empty && <p className="py-6 text-center text-neutral-500 text-sm">No data yet.</p>}
+      {empty && <p className="px-5 py-10 text-center text-sm text-zinc-500">Nothing here yet.</p>}
     </div>
   );
 }
@@ -77,8 +123,16 @@ export function ErrorText({ children }: { children?: ReactNode }) {
   return children ? <p className="text-sm text-red-600">{children}</p> : null;
 }
 
+export function Notice({ tone = "amber", children }: { tone?: "amber" | "red" | "green"; children: ReactNode }) {
+  const t = { amber: "bg-amber-50 text-amber-900 ring-amber-200", red: "bg-red-50 text-red-900 ring-red-200", green: "bg-emerald-50 text-emerald-900 ring-emerald-200" }[tone];
+  return <div className={`rounded-lg px-3 py-2 text-sm ring-1 ring-inset ${t}`}>{children}</div>;
+}
+
+export function Wordmark({ className = "" }: { className?: string }) {
+  return <span className={`font-black italic tracking-tight text-brand-600 ${className}`}>Mr. Hot Deals</span>;
+}
+
 /** Wraps an async action with busy/error state. */
-import { useState } from "react";
 export function useAction() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);

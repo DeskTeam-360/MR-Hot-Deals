@@ -27,7 +27,7 @@ export default function CouponDetailPage() {
       {needsReview && (
         <Card title={c.hasPendingChanges ? "Merchant submitted changes to a live deal" : "Waiting for review"}>
           {c.hasPendingChanges && (
-            <pre className="text-xs bg-neutral-50 p-2 rounded overflow-auto max-h-60">{JSON.stringify(c.pendingChanges, null, 2)}</pre>
+            <pre className="text-xs bg-zinc-50 p-2 rounded overflow-auto max-h-60">{JSON.stringify(c.pendingChanges, null, 2)}</pre>
           )}
           <div className="flex gap-2 mt-2">
             <Button disabled={busy} onClick={() => review(true)}>Approve</Button>
