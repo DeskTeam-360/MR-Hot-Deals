@@ -2,7 +2,7 @@ import { getApps, initializeApp, type FirebaseApp } from "firebase/app";
 import { connectAuthEmulator, getAuth, type Auth } from "firebase/auth";
 import { connectFirestoreEmulator, getFirestore, type Firestore } from "firebase/firestore";
 import { connectFunctionsEmulator, getFunctions, httpsCallable, type Functions } from "firebase/functions";
-import { getStorage, type FirebaseStorage } from "firebase/storage";
+import { connectStorageEmulator, getStorage, type FirebaseStorage } from "firebase/storage";
 
 // Values come from .env.local (see .env.example) / apphosting.yaml.
 const firebaseConfig = {
@@ -32,6 +32,7 @@ export function fb(): Fb {
     connectAuthEmulator(cached.auth, "http://127.0.0.1:9099", { disableWarnings: true });
     connectFirestoreEmulator(cached.db, "127.0.0.1", 8080);
     connectFunctionsEmulator(cached.functions, "127.0.0.1", 5001);
+    connectStorageEmulator(cached.storage, "127.0.0.1", 9199);
   }
   return cached;
 }

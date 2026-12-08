@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Fragment, type ReactNode } from "react";
 import { logout, useAuth } from "@/lib/auth";
+import { Avatar } from "./Avatar";
 import { Wordmark } from "./ui";
 
 export type NavItem = { href: string; label: string; icon?: keyof typeof ICONS; group?: string };
@@ -77,9 +78,7 @@ export function Panel({ title, nav, children }: { title: string; nav: NavItem[];
         </nav>
         <div className="hidden lg:block border-t border-zinc-100 p-4">
           <div className="flex items-center gap-3">
-            <div className="grid h-9 w-9 place-items-center rounded-full bg-brand-100 text-sm font-semibold text-brand-700">
-              {(displayName ?? "?").charAt(0).toUpperCase()}
-            </div>
+            <Avatar url={user?.photoURL} name={displayName} />
             <div className="min-w-0 flex-1">
               <Link href={accountHref} className="block truncate text-sm font-medium text-zinc-800 hover:text-brand-700">{displayName}</Link>
               <div className="flex gap-3">

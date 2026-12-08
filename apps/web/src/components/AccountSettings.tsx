@@ -2,6 +2,7 @@
 
 import { EmailAuthProvider, reauthenticateWithCredential, sendPasswordResetEmail, updatePassword, updateProfile } from "firebase/auth";
 import { useState } from "react";
+import { AvatarPicker } from "./AvatarPicker";
 import { Button, Card, ErrorText, Field, Input, PageTitle, useAction } from "./ui";
 import { useAuth } from "@/lib/auth";
 import { fb } from "@/lib/firebase";
@@ -66,6 +67,7 @@ export function AccountSettings() {
       <div className="grid items-start gap-x-6 lg:grid-cols-2">
         <Card title="Profile">
           <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); saveName(); }}>
+            <AvatarPicker user={user} />
             <Field label="Email" hint="Ask an administrator if your email needs to change."><Input value={user.email ?? ""} disabled /></Field>
             <Field label="Role"><Input value={ROLE_LABEL[actingAsAdmin ? "admin" : role ?? ""] ?? "User"} disabled /></Field>
             <Field label="Display name"><Input value={name} maxLength={80} onChange={(e) => { setName(e.target.value); setSaved(null); }} /></Field>
