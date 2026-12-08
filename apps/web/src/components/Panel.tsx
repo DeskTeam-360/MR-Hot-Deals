@@ -83,7 +83,7 @@ export function Panel({ title, nav, children }: { title: string; nav: NavItem[];
         </div>
       </aside>
       <main className="flex-1 min-w-0 lg:pl-64 print:pl-0">
-        <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6 lg:px-10 lg:py-10">{children}</div>
+        <div className="mx-auto max-w-[1600px] px-4 py-6 sm:px-6 lg:px-10 lg:py-10">{children}</div>
         <div className="lg:hidden px-4 pb-8 text-center">
           <button onClick={logout} className="text-sm text-zinc-500 underline">Sign out ({user?.email})</button>
         </div>

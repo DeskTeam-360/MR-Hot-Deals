@@ -24,13 +24,13 @@ export function HomePreview({ sections, coupons, campaigns }: { sections: Sectio
   const empty = (text: string) => <div className="rounded-lg bg-zinc-100 px-2 py-4 text-center text-[10px] text-zinc-400">{text}</div>;
 
   const row = (list: PreviewCoupon[]) => (
-    <div className="flex gap-2 overflow-x-auto pb-1">
+    <div className="flex gap-2 overflow-x-auto [scrollbar-width:none]">
       {list.map((c) => (
-        <div key={c.id} className="w-28 shrink-0 overflow-hidden rounded-lg ring-1 ring-zinc-200">
-          <Photo src={c.images?.[0]} className="h-16 w-full" />
+        <div key={c.id} className="w-40 shrink-0 overflow-hidden rounded-lg ring-1 ring-zinc-200">
+          <Photo src={c.images?.[0]} className="h-24 w-full" />
           <div className="p-1.5">
-            <div className="truncate text-[10px] font-bold">{c.title}</div>
-            <div className="truncate text-[9px] text-zinc-500">{store(c.storeId)?.name}</div>
+            <div className="truncate text-xs font-bold">{c.title}</div>
+            <div className="truncate text-[11px] text-zinc-500">{store(c.storeId)?.name}</div>
           </div>
         </div>
       ))}
@@ -38,17 +38,17 @@ export function HomePreview({ sections, coupons, campaigns }: { sections: Sectio
   );
 
   return (
-    <div className="w-[260px] overflow-hidden rounded-[2rem] border-[6px] border-zinc-900 bg-white">
+    <div className="w-[340px] 2xl:w-[390px] max-w-full overflow-hidden rounded-[2.5rem] border-[8px] border-zinc-900 bg-white">
       <div className="bg-brand-600 p-4 text-white">
-        <div className="text-xl font-black italic">Mr. Hot Deals</div>
+        <div className="text-2xl font-black italic">Mr. Hot Deals</div>
         <div className="mt-2 rounded-full bg-white px-3 py-1.5 text-xs text-zinc-400">Search Places</div>
       </div>
-      <div className="h-[460px] space-y-3 overflow-y-auto p-3">
+      <div className="h-[max(480px,calc(100vh-290px))] space-y-4 overflow-y-auto p-4 [scrollbar-width:none]">
         {sections.filter((s) => s.enabled).map((s) => {
           const campaign = s.type === "campaign" ? campaigns.find((c) => c.id === s.campaignId) : undefined;
           return (
             <div key={s.id}>
-              {s.type !== "banner" && <div className="mb-1 text-xs font-semibold">{s.title}</div>}
+              {s.type !== "banner" && <div className="mb-2 text-sm font-semibold">{s.title}</div>}
               {s.type === "banner" && (s.imageUrl ? <Photo src={s.imageUrl} className="aspect-[3/1] w-full rounded-lg" /> : empty("Upload a banner image"))}
               {s.type === "campaign" && (!campaign ? empty("Select a campaign") : (
                 <div className="space-y-1.5">
@@ -58,9 +58,9 @@ export function HomePreview({ sections, coupons, campaigns }: { sections: Sectio
               ))}
               {s.type === "featured" && (byIds(s.couponIds).length ? row(byIds(s.couponIds)) : empty("Select deals"))}
               {s.type === "categories" && (
-                <div className="flex gap-2 overflow-x-auto pb-1">
+                <div className="flex gap-2 overflow-x-auto [scrollbar-width:none]">
                   {categories.filter((c) => c.isActive !== false).map((c) => (
-                    <div key={c.id} className="shrink-0 rounded-lg bg-brand-50 px-2.5 py-2 text-[10px] font-semibold text-brand-700">{c.name}</div>
+                    <div key={c.id} className="shrink-0 rounded-lg bg-brand-50 px-3 py-2.5 text-xs font-semibold text-brand-700">{c.name}</div>
                   ))}
                 </div>
               )}
@@ -68,10 +68,10 @@ export function HomePreview({ sections, coupons, campaigns }: { sections: Sectio
                 <div className="grid grid-cols-2 gap-2">
                   {coupons.slice(0, 4).map((c) => (
                     <div key={c.id} className="overflow-hidden rounded-lg ring-1 ring-zinc-200">
-                      <Photo src={c.images?.[0] ?? store(c.storeId)?.logoUrl} className="h-16 w-full" />
+                      <Photo src={c.images?.[0] ?? store(c.storeId)?.logoUrl} className="h-24 w-full" />
                       <div className="p-1.5">
-                        <div className="truncate text-[10px] font-bold">{store(c.storeId)?.name}</div>
-                        <div className="truncate text-[9px] text-zinc-500">{c.title}</div>
+                        <div className="truncate text-xs font-bold">{store(c.storeId)?.name}</div>
+                        <div className="truncate text-[11px] text-zinc-500">{c.title}</div>
                       </div>
                     </div>
                   ))}
