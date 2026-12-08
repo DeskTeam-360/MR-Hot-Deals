@@ -2,6 +2,7 @@
 
 import { doc, orderBy, serverTimestamp, setDoc, where } from "firebase/firestore";
 import { useState } from "react";
+import { DealPicker } from "@/components/DealPicker";
 import { ImageUpload } from "@/components/ImageUpload";
 import { Button, Card, ErrorText, Field, Input, Notice, PageTitle, Select, useAction } from "@/components/ui";
 import { Col } from "@/lib/collections";
@@ -30,7 +31,7 @@ function Editor({ initial }: { initial: Section[] }) {
   const [saved, setSaved] = useState(false);
   const [addType, setAddType] = useState<SectionType>("featured");
   const { data: campaigns } = useCollection<{ title: string }>(Col.campaigns, [orderBy("order")]);
-  const { data: coupons } = useCollection<{ title: string }>(Col.coupons, [where("status", "==", "published")]);
+  const { data: coupons } = useCollection<{ title: string; storeId: string }>(Col.coupons, [where("status", "==", "published")]);
   const { busy, error, run } = useAction();
 
   const change = (next: Section[]) => { setSections(next); setSaved(false); };
@@ -77,18 +78,7 @@ function Editor({ initial }: { initial: Section[] }) {
                   </>
                 )}
                 {s.type === "featured" && (
-                  <Field label="Deals">
-                    <div className="max-h-40 overflow-auto space-y-1">
-                      {coupons.map((c) => (
-                        <label key={c.id} className="flex items-center gap-1.5 text-sm">
-                          <input type="checkbox" checked={s.couponIds?.includes(c.id) ?? false}
-                            onChange={(e) => patch(i, { couponIds: e.target.checked ? [...(s.couponIds ?? []), c.id] : (s.couponIds ?? []).filter((x) => x !== c.id) })} />
-                          {c.title}
-                        </label>
-                      ))}
-                      {!coupons.length && <span className="text-sm text-zinc-500">No published deals yet.</span>}
-                    </div>
-                  </Field>
+                  <DealPicker label="Deals" deals={coupons} value={s.couponIds ?? []} onChange={(couponIds) => patch(i, { couponIds })} />
                 )}
               </div>
             </Card>

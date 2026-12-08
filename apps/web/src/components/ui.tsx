@@ -24,13 +24,15 @@ export function LinkButton({ href, children, variant = "primary" }: { href: stri
   return <Link href={href} className={`${btnBase} ${variants[variant]}`}>{children}</Link>;
 }
 
-export function Field({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
+export function Field({ label, hint, group, children }: { label: string; hint?: string; group?: boolean; children: ReactNode }) {
+  // `group` renders a <div> for checkbox lists, since labels cannot be nested.
+  const Tag = group ? "div" : "label";
   return (
-    <label className="block">
+    <Tag className="block">
       <span className="text-sm font-medium text-zinc-800">{label}</span>
       <div className="mt-1.5">{children}</div>
       {hint && <span className="mt-1 block text-xs text-zinc-500">{hint}</span>}
-    </label>
+    </Tag>
   );
 }
 

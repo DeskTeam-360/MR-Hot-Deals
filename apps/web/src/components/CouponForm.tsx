@@ -146,7 +146,7 @@ export function CouponForm({ coupon, storeId, mode, onSaved }: {
       <Field label="Total quota" hint="Empty = unlimited"><Input type="number" min="1" value={f.quota} onChange={set("quota")} /></Field>
       <Field label="Starts"><Input type="datetime-local" value={f.startAt} onChange={set("startAt")} /></Field>
       <Field label="Ends"><Input type="datetime-local" value={f.endAt} onChange={set("endAt")} /></Field>
-      <Field label="Valid weekdays" hint="None selected = every day">
+      <Field group label="Valid weekdays" hint="None selected = every day">
         <div className="flex flex-wrap gap-3">
           {WEEKDAYS.map((d, i) => (
             <label key={d} className="text-sm flex items-center gap-1">
@@ -155,7 +155,7 @@ export function CouponForm({ coupon, storeId, mode, onSaved }: {
           ))}
         </div>
       </Field>
-      <Field label="Options">
+      <Field group label="Options">
         <div className="flex flex-wrap gap-4 text-sm">
           {(["oneTimeOnly", "combinable", "newUserOnly"] as const).map((k) => (
             <label key={k} className="flex items-center gap-1">
@@ -165,7 +165,7 @@ export function CouponForm({ coupon, storeId, mode, onSaved }: {
           ))}
         </div>
       </Field>
-      <Field label="Participating locations" hint="None selected = all locations">
+      <Field group label="Participating locations" hint="None selected = all locations">
         <div className="flex flex-col gap-1">
           {locations.map((l) => (
             <label key={l.id} className="text-sm flex items-center gap-1">
@@ -176,7 +176,7 @@ export function CouponForm({ coupon, storeId, mode, onSaved }: {
           {!locations.length && <span className="text-xs text-zinc-500">No locations yet.</span>}
         </div>
       </Field>
-      <Field label="Categories">
+      <Field group label="Categories">
         <div className="flex flex-wrap gap-3">
           {categories.map((c) => (
             <label key={c.id} className="text-sm flex items-center gap-1">

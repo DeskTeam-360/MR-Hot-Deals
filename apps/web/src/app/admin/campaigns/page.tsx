@@ -3,6 +3,7 @@
 import { addDoc, collection, deleteDoc, doc, orderBy, Timestamp, updateDoc, where } from "firebase/firestore";
 import { useState } from "react";
 import { Badge, Button, Card, ErrorText, Field, Input, PageTitle, Select, Table, useAction } from "@/components/ui";
+import { DealPicker } from "@/components/DealPicker";
 import { ImageUpload } from "@/components/ImageUpload";
 import { Col } from "@/lib/collections";
 import { fb } from "@/lib/firebase";
@@ -56,17 +57,7 @@ export default function CampaignsPage() {
             <Field label="Order"><Input type="number" value={f.order} onChange={(e) => setF({ ...f, order: e.target.value })} /></Field>
             <Field label="Active"><input type="checkbox" checked={f.isActive} onChange={(e) => setF({ ...f, isActive: e.target.checked })} /></Field>
             <Field label="Banner"><ImageUpload folder="campaigns" value={f.bannerUrl} onChange={(v) => setF({ ...f, bannerUrl: v })} /></Field>
-            <Field label="Deals in this campaign (published only)">
-              <div className="max-h-48 overflow-auto flex flex-col gap-1">
-                {coupons.map((c) => (
-                  <label key={c.id} className="text-sm flex items-center gap-1">
-                    <input type="checkbox" checked={f.couponIds.includes(c.id)}
-                      onChange={(e) => setF({ ...f, couponIds: e.target.checked ? [...f.couponIds, c.id] : f.couponIds.filter((x) => x !== c.id) })} />
-                    {c.title}
-                  </label>
-                ))}
-              </div>
-            </Field>
+            <DealPicker label="Deals in this campaign (published only)" deals={coupons} value={f.couponIds} onChange={(couponIds) => setF({ ...f, couponIds })} />
             <div className="md:col-span-2 flex gap-2">
               <Button disabled={busy}>Save</Button>
               <Button type="button" variant="ghost" onClick={() => setEditing(null)}>Cancel</Button>

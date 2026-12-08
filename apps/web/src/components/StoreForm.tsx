@@ -70,7 +70,7 @@ export function StoreForm({ store, admin, onSaved }: { store?: WithId<StoreDoc>;
           </Field>
         </>
       )}
-      <Field label="Categories">
+      <Field group label="Categories">
         <div className="flex flex-wrap gap-3">
           {categories.map((c) => (
             <label key={c.id} className="text-sm flex items-center gap-1">
