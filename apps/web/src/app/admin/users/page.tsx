@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
-import { Badge, Button, Card, ErrorText, Input, PageTitle, Table, useAction } from "@/components/ui";
+import { Badge, Button, Card, ErrorText, Field, Input, Notice, PageTitle, Select, Table, useAction } from "@/components/ui";
 import { Col } from "@/lib/collections";
 import { downloadCsv } from "@/lib/csv";
 import { call } from "@/lib/firebase";
@@ -17,11 +17,58 @@ const GROUPS: { key: Group; label: string; match: (u: AdminUser) => boolean }[] 
   { key: "blocked", label: "Blocked", match: (u) => u.disabled },
 ];
 
+function AddUser({ stores, onCreated, onClose }: { stores: { id: string; name: string }[]; onCreated: () => void; onClose: () => void }) {
+  const [f, setF] = useState({ email: "", displayName: "", type: "user", storeId: "" });
+  const [invite, setInvite] = useState<string | null>(null);
+  const { busy, error, run } = useAction();
+  return (
+    <Card title="Add user" actions={<Button variant="secondary" onClick={onClose}>Close</Button>}>
+      <form className="grid md:grid-cols-2 gap-4" onSubmit={(e) => {
+        e.preventDefault();
+        setInvite(null);
+        run(async () => {
+          const r = await call<{ inviteLink: string }>("adminCreateUser", f);
+          setInvite(r.inviteLink);
+          setF({ ...f, email: "", displayName: "" });
+          onCreated();
+        });
+      }}>
+        <Field label="Email"><Input type="email" required value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} /></Field>
+        <Field label="Name"><Input value={f.displayName} onChange={(e) => setF({ ...f, displayName: e.target.value })} /></Field>
+        <Field label="Account type" hint={f.type === "admin" ? "Admins have full access to everything." : undefined}>
+          <Select value={f.type} onChange={(e) => setF({ ...f, type: e.target.value })}>
+            <option value="user">Shopper</option><option value="admin">Admin</option>
+            <option value="merchant_owner">Store owner</option><option value="merchant_staff">Store staff</option>
+          </Select>
+        </Field>
+        {f.type.startsWith("merchant") && (
+          <Field label="Store">
+            <Select required value={f.storeId} onChange={(e) => setF({ ...f, storeId: e.target.value })}>
+              <option value="">— select —</option>{stores.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+            </Select>
+          </Field>
+        )}
+        <div className="md:col-span-2 flex items-center gap-3">
+          <Button disabled={busy}>{busy ? "Creating…" : "Create account"}</Button>
+          <ErrorText>{error}</ErrorText>
+        </div>
+      </form>
+      {invite && (
+        <div className="mt-4"><Notice tone="green">
+          Account created. Send this set-password link to the person:{" "}
+          <a className="break-all font-medium underline" href={invite}>{invite}</a>
+        </Notice></div>
+      )}
+    </Card>
+  );
+}
+
 export default function UsersPage() {
   const [users, setUsers] = useState<AdminUser[]>([]);
   const [next, setNext] = useState<string | null>(null);
   const [q, setQ] = useState("");
   const [group, setGroup] = useState<Group>("shoppers");
+  const [adding, setAdding] = useState(false);
   const { data: stores } = useCollection<{ name: string }>(Col.stores);
   const { busy, error, run } = useAction();
 
@@ -65,9 +112,11 @@ export default function UsersPage() {
     <>
       <PageTitle
         description="Everyone with an account, grouped by type."
-        actions={<Button variant="secondary" onClick={() => downloadCsv(`users-${group}.csv`, ["Email", "Name", "Role", "Store", "Blocked", "Created", "Last sign-in"],
-          rows.map((u) => [u.email, u.displayName, u.role, u.storeId ? storeName(u.storeId) : "", u.disabled ? "yes" : "no", u.createdAt, u.lastSignIn]))}>Export CSV</Button>}
+        actions={<><Button onClick={() => setAdding(true)}>+ Add user</Button><Button variant="secondary" onClick={() => downloadCsv(`users-${group}.csv`, ["Email", "Name", "Role", "Store", "Blocked", "Created", "Last sign-in"],
+          rows.map((u) => [u.email, u.displayName, u.role, u.storeId ? storeName(u.storeId) : "", u.disabled ? "yes" : "no", u.createdAt, u.lastSignIn]))}>Export CSV</Button></>}
       >Users</PageTitle>
+
+      {adding && <AddUser stores={stores} onCreated={() => run(() => load())} onClose={() => setAdding(false)} />}
 
       <div className="mb-4 flex flex-wrap gap-1 border-b border-zinc-200">
         {GROUPS.map((g) => (

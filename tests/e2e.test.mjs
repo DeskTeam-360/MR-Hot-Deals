@@ -194,3 +194,13 @@ test("merchant onboarding: approve application creates store, owner and invite e
   assert.equal((await aAuth.getUserByEmail("sam@example.test")).customClaims.role, "merchant_owner");
   await eventually(async () => (await aDb.collection("mail").where("to", "array-contains", "sam@example.test").get()).size === 2);
 });
+
+test("users: admin creates accounts; others cannot; no overwrite", async () => {
+  await denied(owner.call("adminCreateUser", { email: "x@example.test", type: "admin" }));
+  const r = await admin.call("adminCreateUser", { email: "newstaff@example.test", displayName: "New", type: "merchant_staff", storeId: "s1" });
+  assert.ok(r.inviteLink);
+  assert.deepEqual((await aAuth.getUser(r.uid)).customClaims, { role: "merchant_staff", storeId: "s1" });
+  assert.equal((await aDb.doc(`merchantUsers/${r.uid}`).get()).data().role, "staff");
+  await failsWith(admin.call("adminCreateUser", { email: "newstaff@example.test", type: "admin" }), /already exists/i);
+  await failsWith(admin.call("adminCreateUser", { email: "o2@example.test", type: "merchant_owner", storeId: "s1" }), /already has an owner/i);
+});

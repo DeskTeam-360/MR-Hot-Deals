@@ -2,6 +2,7 @@ import { HttpsError, onCall } from "firebase-functions/v2/https";
 import { audit } from "./audit";
 import { Col } from "./collections";
 import { auth, db, requireRole } from "./common";
+import { sendMail } from "./mail";
 
 /** Admin: page through Firebase Auth users merged with their Firestore profile. */
 export const adminListUsers = onCall(async (req) => {
@@ -50,4 +51,45 @@ export const adminSetAdmin = onCall(async (req) => {
   await auth.setCustomUserClaims(uid, makeAdmin ? { role: "admin" } : {});
   await audit({ actorUid: actor, action: makeAdmin ? "grant_admin" : "revoke_admin", collection: "users", docId: uid, summary: u.email ?? "" });
   return { ok: true };
+});
+
+/**
+ * Admin creates an account. No password is chosen here: the person sets it via
+ * the returned link (also emailed). Existing accounts are never overwritten.
+ */
+export const adminCreateUser = onCall(async (req) => {
+  const { uid: actor } = requireRole(req, "admin");
+  const email = String(req.data?.email ?? "").trim().toLowerCase();
+  const displayName = String(req.data?.displayName ?? "").trim();
+  const type = String(req.data?.type ?? "user");
+  const storeId = String(req.data?.storeId ?? "");
+  if (!/^\S+@\S+\.\S+$/.test(email)) throw new HttpsError("invalid-argument", "Enter a valid email.");
+  if (!["user", "admin", "merchant_owner", "merchant_staff"].includes(type)) throw new HttpsError("invalid-argument", "Unknown account type.");
+
+  const merchant = type.startsWith("merchant");
+  const storeRef = merchant ? db.collection(Col.stores).doc(storeId || "-") : null;
+  if (storeRef) {
+    const store = (await storeRef.get()).data();
+    if (!store) throw new HttpsError("invalid-argument", "Pick a store.");
+    if (type === "merchant_owner" && store.ownerUid) throw new HttpsError("already-exists", "This store already has an owner.");
+  }
+  if (await auth.getUserByEmail(email).catch(() => null)) {
+    throw new HttpsError("already-exists", "An account with this email already exists.");
+  }
+
+  const user = await auth.createUser({ email, ...(displayName && { displayName }) });
+  if (type !== "user") await auth.setCustomUserClaims(user.uid, merchant ? { role: type, storeId } : { role: type });
+  if (storeRef) {
+    await db.collection(Col.merchantUsers).doc(user.uid).set({
+      storeId, role: type === "merchant_owner" ? "owner" : "staff", email, displayName: displayName || null, allowedLocationIds: [],
+    });
+    if (type === "merchant_owner") await storeRef.update({ ownerUid: user.uid });
+  } else if (type === "user") {
+    await db.collection(Col.users).doc(user.uid).set({ displayName: displayName || null, email, isNewUser: true }, { merge: true });
+  }
+
+  const inviteLink = await auth.generatePasswordResetLink(email);
+  await sendMail(email, "Your Mr. Hot Deals account", ["An account was created for you. Set your password to start using it."], { label: "Set your password", url: inviteLink });
+  await audit({ actorUid: actor, action: "create_user", collection: "users", docId: user.uid, storeId: merchant ? storeId : null, summary: `${email} (${type})` });
+  return { uid: user.uid, inviteLink };
 });
