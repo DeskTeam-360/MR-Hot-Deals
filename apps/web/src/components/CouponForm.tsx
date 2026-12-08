@@ -1,0 +1,192 @@
+"use client";
+
+import { addDoc, collection, doc, orderBy, serverTimestamp, Timestamp, updateDoc } from "firebase/firestore";
+import { useState } from "react";
+import { Button, ErrorText, Field, Input, Select, Textarea, useAction } from "./ui";
+import { ImageUpload } from "./ImageUpload";
+import type { LocationDoc } from "./LocationsManager";
+import { Col, type CouponStatus } from "@/lib/collections";
+import { fb } from "@/lib/firebase";
+import { fromCents, lines, splitList, toCents } from "@/lib/format";
+import { useCollection, type WithId } from "@/lib/hooks";
+
+export type CouponDoc = {
+  storeId: string; title: string; subtitle?: string | null; images?: string[];
+  conditions?: string[]; badges?: string[]; price?: number; currency?: string;
+  discountType?: "percent" | "fixed" | "freeItem" | "bogo"; discountValue?: number;
+  cooldownDays?: number | null; oneTimeOnly?: boolean; combinable?: boolean;
+  allowedWeekdays?: number[]; locationIds?: string[]; categoryIds?: string[];
+  newUserOnly?: boolean; startAt?: Timestamp | null; endAt?: Timestamp | null;
+  quota?: number | null; usedCount?: number; status?: CouponStatus; rejectReason?: string | null;
+  pendingChanges?: Record<string, unknown> | null; hasPendingChanges?: boolean;
+};
+
+const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+const toLocal = (t?: Timestamp | null) => (t ? new Date(t.toMillis() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16) : "");
+const fromLocal = (v: string) => (v ? Timestamp.fromDate(new Date(v)) : null);
+
+/**
+ * Coupon editor.
+ * - admin: picks store, saves directly with any status.
+ * - merchant: saves draft / submits for review. Edits to a published coupon
+ *   are stored in `pendingChanges` and go live only after admin approval.
+ */
+export function CouponForm({ coupon, storeId, mode, onSaved }: {
+  coupon?: WithId<CouponDoc>; storeId?: string; mode: "admin" | "merchant"; onSaved?: () => void;
+}) {
+  const src = { ...coupon, ...(coupon?.pendingChanges ?? {}) } as Partial<CouponDoc>;
+  const [f, setF] = useState({
+    storeId: coupon?.storeId ?? storeId ?? "",
+    title: src.title ?? "", subtitle: src.subtitle ?? "",
+    images: src.images ?? [],
+    conditions: (src.conditions ?? []).join("\n"), badges: (src.badges ?? []).join(", "),
+    price: fromCents(src.price), currency: src.currency ?? "usd",
+    discountType: src.discountType ?? "freeItem", discountValue: String(src.discountValue ?? 0),
+    cooldownDays: src.cooldownDays != null ? String(src.cooldownDays) : "",
+    oneTimeOnly: src.oneTimeOnly ?? false, combinable: src.combinable ?? false, newUserOnly: src.newUserOnly ?? false,
+    allowedWeekdays: src.allowedWeekdays ?? [], locationIds: src.locationIds ?? [], categoryIds: src.categoryIds ?? [],
+    startAt: toLocal(src.startAt), endAt: toLocal(src.endAt),
+    quota: src.quota != null ? String(src.quota) : "",
+    status: coupon?.status ?? (mode === "admin" ? "published" : "draft"),
+  });
+  const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value });
+  const toggle = <T,>(k: "allowedWeekdays" | "locationIds" | "categoryIds", v: T) =>
+    setF({ ...f, [k]: (f[k] as T[]).includes(v) ? (f[k] as T[]).filter((x) => x !== v) : [...(f[k] as T[]), v] });
+
+  const { data: stores } = useCollection<{ name: string }>(mode === "admin" ? Col.stores : null, [orderBy("name")]);
+  const { data: locations } = useCollection<LocationDoc>(f.storeId ? `${Col.stores}/${f.storeId}/${Col.locations}` : null, [], [f.storeId]);
+  const { data: categories } = useCollection<{ name: string }>(Col.categories, [orderBy("order")]);
+  const { busy, error, run } = useAction();
+
+  function payload() {
+    if (!f.storeId) throw new Error("Pick a store.");
+    return {
+      title: f.title.trim(), subtitle: f.subtitle || null, images: f.images,
+      conditions: lines(f.conditions), badges: splitList(f.badges),
+      price: toCents(f.price), currency: f.currency, discountType: f.discountType, discountValue: Number(f.discountValue || 0),
+      cooldownDays: f.cooldownDays ? Number(f.cooldownDays) : null,
+      oneTimeOnly: f.oneTimeOnly, combinable: f.combinable, newUserOnly: f.newUserOnly,
+      allowedWeekdays: [...f.allowedWeekdays].sort(), locationIds: f.locationIds, categoryIds: f.categoryIds,
+      startAt: fromLocal(f.startAt), endAt: fromLocal(f.endAt), quota: f.quota ? Number(f.quota) : null,
+    };
+  }
+
+  async function save(submit: boolean) {
+    const db = fb().db;
+    const data = payload();
+    if (mode === "admin") {
+      const full = { ...data, storeId: f.storeId, status: f.status, updatedAt: serverTimestamp() };
+      if (coupon) await updateDoc(doc(db, Col.coupons, coupon.id), { ...full, pendingChanges: null, hasPendingChanges: false });
+      else await addDoc(collection(db, Col.coupons), { ...full, usedCount: 0, createdBy: fb().auth.currentUser?.uid, createdAt: serverTimestamp() });
+    } else if (coupon?.status === "published") {
+      await updateDoc(doc(db, Col.coupons, coupon.id), { pendingChanges: data, hasPendingChanges: true });
+    } else {
+      const status = submit ? "pendingReview" : "draft";
+      if (coupon) await updateDoc(doc(db, Col.coupons, coupon.id), { ...data, storeId: f.storeId, status, usedCount: coupon.usedCount ?? 0, updatedAt: serverTimestamp() });
+      else await addDoc(collection(db, Col.coupons), { ...data, storeId: f.storeId, status, usedCount: 0, createdBy: fb().auth.currentUser?.uid, createdAt: serverTimestamp() });
+    }
+    onSaved?.();
+  }
+
+  const published = coupon?.status === "published";
+  return (
+    <form className="grid md:grid-cols-2 gap-3" onSubmit={(e) => { e.preventDefault(); run(() => save(true)); }}>
+      {mode === "merchant" && published && (
+        <p className="md:col-span-2 text-sm bg-amber-50 border border-amber-200 rounded p-2">
+          This deal is live. Your changes will be sent for review; the current version stays live until approved.
+        </p>
+      )}
+      {coupon?.status === "rejected" && coupon.rejectReason && (
+        <p className="md:col-span-2 text-sm bg-red-50 border border-red-200 rounded p-2">Rejected: {coupon.rejectReason}</p>
+      )}
+      {mode === "admin" && (
+        <>
+          <Field label="Store">
+            <Select required value={f.storeId} onChange={set("storeId")}>
+              <option value="">— select —</option>
+              {stores.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+            </Select>
+          </Field>
+          <Field label="Status">
+            <Select value={f.status} onChange={set("status")}>
+              {["draft", "pendingReview", "published", "rejected", "ended"].map((s) => <option key={s}>{s}</option>)}
+            </Select>
+          </Field>
+        </>
+      )}
+      <Field label="Title"><Input required value={f.title} onChange={set("title")} placeholder="Free Kids Meal" /></Field>
+      <Field label="Subtitle"><Input value={f.subtitle} onChange={set("subtitle")} placeholder="With the purchase of $20 or more" /></Field>
+      <Field label="Conditions" hint="One per line, shown on the deal page"><Textarea rows={5} value={f.conditions} onChange={set("conditions")} /></Field>
+      <div className="space-y-3">
+        <Field label="Badges" hint="Comma separated, e.g. Monday Only, Every 7 Days"><Input value={f.badges} onChange={set("badges")} /></Field>
+        <Field label="Images"><ImageUpload folder={`stores/${f.storeId || "unassigned"}/coupons`} multiple value={f.images} onChange={(v) => setF({ ...f, images: v })} /></Field>
+      </div>
+      <Field label="Price (USD)" hint="0 = free to claim"><Input type="number" min="0" step="0.01" value={f.price} onChange={set("price")} /></Field>
+      <div className="grid grid-cols-2 gap-3">
+        <Field label="Discount type">
+          <Select value={f.discountType} onChange={set("discountType")}>
+            <option value="freeItem">Free item</option><option value="percent">Percent off</option>
+            <option value="fixed">Fixed amount off</option><option value="bogo">Buy one get one</option>
+          </Select>
+        </Field>
+        <Field label="Discount value"><Input type="number" min="0" value={f.discountValue} onChange={set("discountValue")} /></Field>
+      </div>
+      <Field label="Cooldown (days)" hint="Empty = no repeat redemption"><Input type="number" min="1" value={f.cooldownDays} onChange={set("cooldownDays")} /></Field>
+      <Field label="Total quota" hint="Empty = unlimited"><Input type="number" min="1" value={f.quota} onChange={set("quota")} /></Field>
+      <Field label="Starts"><Input type="datetime-local" value={f.startAt} onChange={set("startAt")} /></Field>
+      <Field label="Ends"><Input type="datetime-local" value={f.endAt} onChange={set("endAt")} /></Field>
+      <Field label="Valid weekdays" hint="None selected = every day">
+        <div className="flex flex-wrap gap-3">
+          {WEEKDAYS.map((d, i) => (
+            <label key={d} className="text-sm flex items-center gap-1">
+              <input type="checkbox" checked={f.allowedWeekdays.includes(i + 1)} onChange={() => toggle("allowedWeekdays", i + 1)} />{d}
+            </label>
+          ))}
+        </div>
+      </Field>
+      <Field label="Options">
+        <div className="flex flex-wrap gap-4 text-sm">
+          {(["oneTimeOnly", "combinable", "newUserOnly"] as const).map((k) => (
+            <label key={k} className="flex items-center gap-1">
+              <input type="checkbox" checked={f[k]} onChange={(e) => setF({ ...f, [k]: e.target.checked })} />
+              {{ oneTimeOnly: "One-time only", combinable: "Combinable with other offers", newUserOnly: "New users only" }[k]}
+            </label>
+          ))}
+        </div>
+      </Field>
+      <Field label="Participating locations" hint="None selected = all locations">
+        <div className="flex flex-col gap-1">
+          {locations.map((l) => (
+            <label key={l.id} className="text-sm flex items-center gap-1">
+              <input type="checkbox" checked={f.locationIds.includes(l.id)} onChange={() => toggle("locationIds", l.id)} />
+              {l.label ?? l.address}, {l.city}
+            </label>
+          ))}
+          {!locations.length && <span className="text-xs text-neutral-500">No locations yet.</span>}
+        </div>
+      </Field>
+      <Field label="Categories">
+        <div className="flex flex-wrap gap-3">
+          {categories.map((c) => (
+            <label key={c.id} className="text-sm flex items-center gap-1">
+              <input type="checkbox" checked={f.categoryIds.includes(c.id)} onChange={() => toggle("categoryIds", c.id)} />{c.name}
+            </label>
+          ))}
+        </div>
+      </Field>
+      <div className="md:col-span-2 flex flex-wrap items-center gap-2">
+        {mode === "admin" ? (
+          <Button disabled={busy}>{busy ? "Saving…" : "Save"}</Button>
+        ) : published ? (
+          <Button disabled={busy}>Submit changes for review</Button>
+        ) : (
+          <>
+            <Button disabled={busy}>Submit for review</Button>
+            <Button type="button" variant="ghost" disabled={busy} onClick={() => run(() => save(false))}>Save draft</Button>
+          </>
+        )}
+        <ErrorText>{error}</ErrorText>
+      </div>
+    </form>
+  );
+}

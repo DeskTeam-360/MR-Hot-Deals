@@ -1,11 +1,10 @@
-import { getApps, initializeApp } from "firebase/app";
-import { getAuth } from "firebase/auth";
-import { getFirestore } from "firebase/firestore";
-import { getFunctions } from "firebase/functions";
-import { getStorage } from "firebase/storage";
+import { getApps, initializeApp, type FirebaseApp } from "firebase/app";
+import { getAuth, type Auth } from "firebase/auth";
+import { getFirestore, type Firestore } from "firebase/firestore";
+import { getFunctions, httpsCallable, type Functions } from "firebase/functions";
+import { getStorage, type FirebaseStorage } from "firebase/storage";
 
-// Values come from .env.local (see .env.example). On Firebase App Hosting
-// they are set in apphosting.yaml.
+// Values come from .env.local (see .env.example) / apphosting.yaml.
 const firebaseConfig = {
   apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY,
   authDomain: process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN,
@@ -14,8 +13,25 @@ const firebaseConfig = {
   appId: process.env.NEXT_PUBLIC_FIREBASE_APP_ID,
 };
 
-export const app = getApps()[0] ?? initializeApp(firebaseConfig);
-export const auth = getAuth(app);
-export const db = getFirestore(app);
-export const storage = getStorage(app);
-export const functions = getFunctions(app);
+type Fb = { app: FirebaseApp; auth: Auth; db: Firestore; storage: FirebaseStorage; functions: Functions };
+let cached: Fb | null = null;
+
+/** Lazily initialised Firebase. Only call from the browser (effects, handlers). */
+export function fb(): Fb {
+  if (cached) return cached;
+  const app = getApps()[0] ?? initializeApp(firebaseConfig);
+  cached = {
+    app,
+    auth: getAuth(app),
+    db: getFirestore(app),
+    storage: getStorage(app),
+    functions: getFunctions(app, process.env.NEXT_PUBLIC_FUNCTIONS_REGION ?? "us-central1"),
+  };
+  return cached;
+}
+
+/** Call a Cloud Function (callable) and return its data. */
+export async function call<T = unknown>(name: string, data?: unknown): Promise<T> {
+  const res = await httpsCallable(fb().functions, name)(data);
+  return res.data as T;
+}

@@ -1,5 +1,46 @@
-import { Placeholder } from "@/components/Panel";
+"use client";
 
-export default function Page() {
-  return <Placeholder title="Coupon Review" todo={["Queue of coupons with status pendingReview", "Approve -> published, Reject -> rejected + reason"]} />;
+import { orderBy } from "firebase/firestore";
+import Link from "next/link";
+import { useState } from "react";
+import { Badge, Card, PageTitle, Select, Table, statusTone } from "@/components/ui";
+import type { CouponDoc } from "@/components/CouponForm";
+import { Col } from "@/lib/collections";
+import { money } from "@/lib/format";
+import { useCollection } from "@/lib/hooks";
+
+export default function CouponsPage() {
+  const [filter, setFilter] = useState("review");
+  const { data } = useCollection<CouponDoc>(Col.coupons, [orderBy("createdAt", "desc")]);
+  const { data: stores } = useCollection<{ name: string }>(Col.stores);
+  const storeName = (id: string) => stores.find((s) => s.id === id)?.name ?? id;
+  const rows = data.filter((c) =>
+    filter === "review" ? c.status === "pendingReview" || c.hasPendingChanges : filter === "all" || c.status === filter);
+
+  return (
+    <>
+      <PageTitle actions={<>
+        <Select value={filter} onChange={(e) => setFilter(e.target.value)}>
+          <option value="review">Needs review</option><option value="published">Published</option>
+          <option value="draft">Draft</option><option value="rejected">Rejected</option>
+          <option value="ended">Ended</option><option value="all">All</option>
+        </Select>
+        <Link href="/admin/coupons/new" className="rounded-md bg-[#D7092B] text-white px-3 py-1.5 text-sm whitespace-nowrap">+ New deal</Link>
+      </>}>Coupons</PageTitle>
+      <Card>
+        <Table head={["Title", "Store", "Status", "Price", "Used", ""]} empty={!rows.length}>
+          {rows.map((c) => (
+            <tr key={c.id}>
+              <td className="font-medium">{c.title}</td>
+              <td>{storeName(c.storeId)}</td>
+              <td><Badge tone={statusTone(c.status)}>{c.status}</Badge> {c.hasPendingChanges && <Badge tone="amber">edit pending</Badge>}</td>
+              <td>{c.price ? money(c.price) : "Free"}</td>
+              <td>{c.usedCount ?? 0}{c.quota ? ` / ${c.quota}` : ""}</td>
+              <td className="text-right"><Link className="underline" href={`/admin/coupons/${c.id}`}>Open</Link></td>
+            </tr>
+          ))}
+        </Table>
+      </Card>
+    </>
+  );
 }

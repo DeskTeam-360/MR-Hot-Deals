@@ -1,3 +1,3 @@
 export { createRedeemToken, verifyRedeem, confirmRedeem } from "./redeem";
 export { claimCoupon, createPaymentIntent, stripeWebhook } from "./payments";
-export { approveApplication, createStaff, reviewCoupon } from "./admin";
+export { approveApplication, createOwner, createStaff, recordPayout, reviewCoupon } from "./admin";

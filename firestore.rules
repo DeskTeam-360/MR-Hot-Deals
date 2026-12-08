@@ -37,10 +37,16 @@ service cloud.firestore {
       allow create: if isOwner() && request.resource.data.storeId == myStore()
                     && request.resource.data.status in ['draft', 'pendingReview']
                     && request.resource.data.usedCount == 0;
-      allow update: if isOwner() && resource.data.storeId == myStore()
-                    && request.resource.data.storeId == myStore()
-                    && request.resource.data.status in ['draft', 'pendingReview', 'ended']
-                    && request.resource.data.usedCount == resource.data.usedCount;
+      // a) drafts / rejected: edit freely, then submit (pendingReview) or end.
+      // b) live deals: edits go to `pendingChanges` and wait for admin review.
+      allow update: if isOwner() && resource.data.storeId == myStore() && (
+                      (request.resource.data.storeId == myStore()
+                        && request.resource.data.status in ['draft', 'pendingReview', 'ended']
+                        && request.resource.data.usedCount == resource.data.usedCount
+                        && request.resource.data.get('hasPendingChanges', false) == resource.data.get('hasPendingChanges', false))
+                      || (resource.data.status == 'published'
+                        && onlyChanges(['pendingChanges', 'hasPendingChanges'])
+                        && request.resource.data.hasPendingChanges == true));
     }
 
     // ---- User data -------------------------------------------------------
@@ -65,12 +71,14 @@ service cloud.firestore {
     // ---- Merchant / admin -----------------------------------------------
     match /merchantUsers/{uid} {
       allow read: if isAdmin() || (signedIn() && request.auth.uid == uid)
-                  || (isOwner() && resource.data.storeId == myStore());
+                  || (isMerchant() && resource.data.storeId == myStore());
       allow update: if isOwner() && resource.data.storeId == myStore() && onlyChanges(['allowedLocationIds']);
       allow create, delete: if isAdmin();
     }
     match /merchantApplications/{id} {
-      allow create: if request.resource.data.status == 'submitted';
+      allow create: if request.resource.data.status == 'submitted'
+                    && request.resource.data.email is string
+                    && request.resource.data.businessName is string;
       allow read, update, delete: if isAdmin();
     }
     match /ledger/{id}  { allow read: if isAdmin() || (isOwner() && resource.data.storeId == myStore()); allow write: if false; }
