@@ -75,11 +75,11 @@ export function Reports({ storeId }: { storeId?: string }) {
 
       <div className="grid lg:grid-cols-2 gap-x-6">
         <BarChart title="Redemptions per day" data={series("redemptions")} />
-        <BarChart title="Free claims per day" data={series("claims")} />
+        <BarChart tone="teal" title="Free claims per day" data={series("claims")} />
         {storeId
-          ? <BarChart title="Credited per day" data={series("credited")} format={(n) => money(n)} />
-          : <BarChart title="Revenue per day" data={series("revenue")} format={(n) => money(n)} />}
-        {!storeId && <BarChart title="New users per day" data={series("newUsers")} />}
+          ? <BarChart tone="violet" title="Credited per day" data={series("credited")} format={(n) => money(n)} />
+          : <BarChart tone="violet" title="Revenue per day" data={series("revenue")} format={(n) => money(n)} />}
+        {!storeId && <BarChart tone="amber" title="New users per day" data={series("newUsers")} />}
       </div>
 
       <div className="grid lg:grid-cols-2 gap-x-6">

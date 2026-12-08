@@ -5,9 +5,12 @@ import { Card } from "./ui";
 
 export type Point = { label: string; value: number };
 
+/** Calm data colours, one per measure (brand red is kept for actions, not data). */
+const TONES = { blue: "#2a78d6", teal: "#159a82", violet: "#6a5fc1", amber: "#c27c0e" } as const;
+
 /** Single-series bar chart (one hue, hover tooltip, table view). One measure per chart. */
-export function BarChart({ title, data, format = (n) => n.toLocaleString("en-US") }: {
-  title: string; data: Point[]; format?: (n: number) => string;
+export function BarChart({ title, data, tone = "blue", format = (n) => n.toLocaleString("en-US") }: {
+  tone?: keyof typeof TONES; title: string; data: Point[]; format?: (n: number) => string;
 }) {
   const [hover, setHover] = useState<number | null>(null);
   const [table, setTable] = useState(false);
@@ -35,7 +38,7 @@ export function BarChart({ title, data, format = (n) => n.toLocaleString("en-US"
             <span className="absolute -top-1 left-0 text-[10px] text-zinc-400">{format(max)}</span>
             {data.map((d, i) => (
               <div key={d.label} className="flex h-full flex-1 items-end justify-center" onMouseEnter={() => setHover(i)} title={`${d.label}: ${format(d.value)}`}>
-                <div className={`w-full max-w-8 rounded-t ${hover === i ? "bg-brand-800" : "bg-brand-600"}`} style={{ height: `${(d.value / max) * 92}%` }} />
+                <div className="w-full max-w-8 rounded-t" style={{ height: `${(d.value / max) * 92}%`, background: TONES[tone], opacity: hover === null || hover === i ? 1 : 0.45 }} />
               </div>
             ))}
           </div>
