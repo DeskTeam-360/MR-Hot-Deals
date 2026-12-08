@@ -2,11 +2,11 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import type { ReactNode } from "react";
+import { Fragment, type ReactNode } from "react";
 import { logout, useAuth } from "@/lib/auth";
 import { Wordmark } from "./ui";
 
-export type NavItem = { href: string; label: string; icon?: keyof typeof ICONS };
+export type NavItem = { href: string; label: string; icon?: keyof typeof ICONS; group?: string };
 
 // Minimal stroke icons (24px grid) so the nav reads at a glance.
 const ICONS = {
@@ -53,13 +53,15 @@ export function Panel({ title, nav, children }: { title: string; nav: NavItem[];
           </div>
         </div>
         <nav className="flex lg:flex-col gap-1 overflow-x-auto px-3 pb-3 lg:pb-0 lg:flex-1 lg:overflow-y-auto lg:overflow-x-hidden">
-          {nav.map((n) => {
+          {nav.map((n, i) => {
             const active = isActive(n.href);
+            const heading = n.group && n.group !== nav[i - 1]?.group ? n.group : null;
             return (
+              <Fragment key={n.href}>
+              {heading && <div className="hidden lg:block px-3 pt-4 pb-1 text-[11px] font-semibold uppercase tracking-widest text-zinc-400">{heading}</div>}
               <Link
-                key={n.href}
                 href={n.href}
-                className={`group relative flex items-center gap-3 whitespace-nowrap rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
+                className={`group relative flex items-center gap-3 whitespace-nowrap rounded-lg px-3 py-2 lg:py-1.5 text-sm font-medium transition-colors lg:shrink-0 ${
                   active ? "bg-brand-50 text-brand-700" : "text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900"
                 }`}
               >
@@ -67,6 +69,7 @@ export function Panel({ title, nav, children }: { title: string; nav: NavItem[];
                 {n.icon && <span className={active ? "text-brand-600" : "text-zinc-400 group-hover:text-zinc-600"}><Icon name={n.icon} /></span>}
                 {n.label}
               </Link>
+              </Fragment>
             );
           })}
         </nav>
