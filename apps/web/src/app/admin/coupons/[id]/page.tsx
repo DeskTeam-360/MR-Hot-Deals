@@ -3,6 +3,7 @@
 import { useParams } from "next/navigation";
 import { Badge, Button, Card, ErrorText, PageTitle, statusTone, useAction } from "@/components/ui";
 import { CouponForm, type CouponDoc } from "@/components/CouponForm";
+import { ChangeList, ReviewHistory } from "@/components/ReviewHistory";
 import { Col } from "@/lib/collections";
 import { call } from "@/lib/firebase";
 import { useDoc } from "@/lib/hooks";
@@ -27,7 +28,9 @@ export default function CouponDetailPage() {
       {needsReview && (
         <Card title={c.hasPendingChanges ? "Merchant submitted changes to a live deal" : "Waiting for review"}>
           {c.hasPendingChanges && (
-            <pre className="text-xs bg-zinc-50 p-2 rounded overflow-auto max-h-60">{JSON.stringify(c.pendingChanges, null, 2)}</pre>
+            <ChangeList changes={Object.fromEntries(Object.entries(c.pendingChanges ?? {})
+              .filter(([k, v]) => JSON.stringify(v) !== JSON.stringify((c as unknown as Record<string, unknown>)[k]))
+              .map(([k, v]) => [k, { from: (c as unknown as Record<string, unknown>)[k], to: v }]))} />
           )}
           <div className="flex gap-2 mt-2">
             <Button disabled={busy} onClick={() => review(true)}>Approve</Button>
@@ -39,6 +42,7 @@ export default function CouponDetailPage() {
       <Card title="Edit (admin saves directly)">
         <CouponForm key={`${c.id}-${c.status}-${c.hasPendingChanges}`} coupon={c} mode="admin" />
       </Card>
+      <ReviewHistory couponId={id} />
     </>
   );
 }

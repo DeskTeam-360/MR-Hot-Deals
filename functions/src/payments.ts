@@ -34,6 +34,7 @@ async function grantCoupon(userId: string, couponId: string, storeId: string, or
 export const claimCoupon = onCall(async (req) => {
   const uid = requireUser(req);
   const couponId = String(req.data?.couponId ?? "");
+  if ((await db.collection(Col.users).doc(uid).get()).data()?.blocked) throw new HttpsError("permission-denied", "Account blocked.");
   const coupon = await loadPublishedCoupon(couponId);
   if ((coupon.price ?? 0) > 0) throw new HttpsError("failed-precondition", "This deal must be purchased.");
   const existing = await db.collection(Col.userCoupons)

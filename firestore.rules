@@ -2,11 +2,11 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{db}/documents {
     function signedIn() { return request.auth != null; }
-    function role() { return signedIn() ? request.auth.token.role : null; }
+    function role() { return signedIn() ? request.auth.token.get('role', '') : ''; }
     function isAdmin() { return role() == 'admin'; }
     function isMerchant() { return role() in ['merchant_owner', 'merchant_staff']; }
     function isOwner() { return role() == 'merchant_owner'; }
-    function myStore() { return request.auth.token.storeId; }
+    function myStore() { return request.auth.token.get('storeId', ''); }
     function onlyChanges(keys) { return request.resource.data.diff(resource.data).affectedKeys().hasOnly(keys); }
 
     // ---- Public catalog -------------------------------------------------
@@ -20,7 +20,12 @@ service cloud.firestore {
       // Owners edit their profile but not status/commission/balance/owner.
       allow update: if isAdmin() || (isOwner() && myStore() == storeId
                   && !request.resource.data.diff(resource.data).affectedKeys()
-                      .hasAny(['status', 'commissionRate', 'balance', 'ownerUid']));
+                      .hasAny(['status', 'commissionRate', 'balance', 'ownerUid', 'canPublish']));
+
+      match /statsDaily/{day} {
+        allow read: if isAdmin() || (isOwner() && myStore() == storeId);
+        allow write: if false;
+      }
 
       match /locations/{locId} {
         allow read: if true;
@@ -34,6 +39,12 @@ service cloud.firestore {
     }
 
     match /coupons/{id} {
+      match /reviews/{reviewId} {
+        allow read: if isAdmin() || (isMerchant()
+                    && get(/databases/$(db)/documents/coupons/$(id)).data.storeId == myStore());
+        allow write: if false;
+      }
+
       allow read: if resource.data.status == 'published' || isAdmin()
                   || (isMerchant() && resource.data.storeId == myStore());
       allow write: if isAdmin();
@@ -54,14 +65,24 @@ service cloud.firestore {
                         && request.resource.data.hasPendingChanges == true));
     }
 
+    // ---- App configuration (public read) ---------------------------------
+    match /areas/{id}     { allow read: if true; allow write: if isAdmin(); }
+    match /appConfig/{id} { allow read: if true; allow write: if isAdmin(); }
+
+    // ---- Admin-only, server-written --------------------------------------
+    match /auditLogs/{id}     { allow read: if isAdmin(); allow write: if false; }
+    match /notifications/{id} { allow read: if isAdmin(); allow write: if false; }
+    match /statsDaily/{day}   { allow read: if isAdmin(); allow write: if false; }
+    match /mail/{id}          { allow read, write: if false; }
+
     // ---- User data -------------------------------------------------------
     match /users/{uid} {
       allow read: if isAdmin() || (signedIn() && request.auth.uid == uid);
       allow create: if signedIn() && request.auth.uid == uid
-                    && !('stripeCustomerId' in request.resource.data);
+                    && !request.resource.data.keys().hasAny(['stripeCustomerId', 'blocked', 'blockedReason']);
       allow update: if signedIn() && request.auth.uid == uid
                     && !request.resource.data.diff(resource.data).affectedKeys()
-                        .hasAny(['stripeCustomerId', 'isNewUser']);
+                        .hasAny(['stripeCustomerId', 'isNewUser', 'blocked', 'blockedReason']);
     }
     // Written only by Cloud Functions.
     match /userCoupons/{id} { allow read: if isAdmin() || (signedIn() && resource.data.userId == request.auth.uid); allow write: if false; }

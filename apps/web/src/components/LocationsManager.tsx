@@ -3,11 +3,13 @@
 import { addDoc, collection, deleteDoc, doc, GeoPoint, updateDoc } from "firebase/firestore";
 import dynamic from "next/dynamic";
 import { useState } from "react";
-import { Button, Card, ErrorText, Field, Input, Table, useAction } from "./ui";
+import { HoursEditor } from "./HoursEditor";
+import { Badge, Button, Card, ErrorText, Field, Input, Table, useAction } from "./ui";
 import { Col } from "@/lib/collections";
 import { fb } from "@/lib/firebase";
 import { geocode, geohash, parseLatLng } from "@/lib/geo";
 import { useCollection, type WithId } from "@/lib/hooks";
+import { isOpenNow, type OpeningHours } from "@/lib/hours";
 
 // Leaflet touches `window`, so the map only renders in the browser.
 const StoresMap = dynamic(() => import("./StoresMap"), {
@@ -22,6 +24,7 @@ const MapPicker = dynamic(() => import("./MapPicker"), {
 export type LocationDoc = {
   label?: string | null; address: string; city: string; state: string; zip: string;
   lat: number; lng: number; geo?: { geohash: string; geopoint: GeoPoint }; needsCoordinates?: boolean;
+  openingHours?: OpeningHours;
 };
 
 const empty = { label: "", address: "", city: "", state: "", zip: "", lat: "", lng: "" };
@@ -35,6 +38,7 @@ export function LocationsManager({ storeId, readOnly, store }: { storeId: string
   const { data, loading } = useCollection<LocationDoc>(path);
   const [editing, setEditing] = useState<string | "new" | null>(null);
   const [f, setF] = useState(empty);
+  const [hours, setHours] = useState<OpeningHours>({});
   const { busy, error, run, setError } = useAction();
   const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value });
 
@@ -63,6 +67,7 @@ export function LocationsManager({ storeId, readOnly, store }: { storeId: string
   function edit(l?: WithId<LocationDoc>) {
     setError(null);
     setEditing(l?.id ?? "new");
+    setHours(l?.openingHours ?? {});
     setF(l ? {
       label: l.label ?? "", address: l.address, city: l.city, state: l.state, zip: l.zip,
       lat: hasCoords(l) ? String(l.lat) : "", lng: hasCoords(l) ? String(l.lng) : "",
@@ -80,7 +85,7 @@ export function LocationsManager({ storeId, readOnly, store }: { storeId: string
     if (Math.abs(point.lat) > 90 || Math.abs(point.lng) > 180) throw new Error("Latitude must be -90..90 and longitude -180..180.");
     const data = {
       storeId, label: f.label || null, address: f.address, city: f.city, state: f.state, zip: f.zip,
-      lat: point.lat, lng: point.lng, needsCoordinates: false,
+      lat: point.lat, lng: point.lng, needsCoordinates: false, openingHours: hours,
       geo: { geohash: geohash(point.lat, point.lng), geopoint: new GeoPoint(point.lat, point.lng) },
     };
     if (editing === "new") await addDoc(collection(fb().db, path), data);
@@ -98,7 +103,7 @@ export function LocationsManager({ storeId, readOnly, store }: { storeId: string
   return (
     <Card title={`Locations (${data.length})`} actions={!readOnly && !editing && <Button onClick={() => edit()}>+ Add location</Button>}>
       {!editing && points.length > 0 && <div className="mb-4"><StoresMap points={points} height={300} /></div>}
-      <Table head={["Label", "Address", "Coordinates", ""]} empty={!loading && !data.length}>
+      <Table head={["Label", "Address", "Coordinates", "Now", ""]} empty={!loading && !data.length}>
         {data.map((l) => (
           <tr key={l.id}>
             <td>{l.label ?? "—"}</td>
@@ -110,6 +115,10 @@ export function LocationsManager({ storeId, readOnly, store }: { storeId: string
                   {l.lat.toFixed(5)}, {l.lng.toFixed(5)}
                 </a>
               ) : <span className="text-amber-700">Not set. Edit to pick on map</span>}
+            </td>
+            <td>
+              {isOpenNow(l.openingHours) === null ? <span className="text-amber-700">No hours</span>
+                : isOpenNow(l.openingHours) ? <Badge tone="green">Open</Badge> : <Badge>Closed</Badge>}
             </td>
             <td className="text-right whitespace-nowrap">
               {!readOnly && <>
@@ -140,6 +149,7 @@ export function LocationsManager({ storeId, readOnly, store }: { storeId: string
             <p className="text-xs text-zinc-500">
               Tip: paste <code>33.7417, -116.2911</code> or a Google Maps link into either field and it fills both.
             </p>
+            <HoursEditor value={hours} onChange={setHours} />
             <ErrorText>{error}</ErrorText>
             <div className="flex gap-2">
               <Button disabled={busy}>{busy ? "Saving…" : "Save location"}</Button>

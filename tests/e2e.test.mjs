@@ -1,0 +1,196 @@
+/**
+ * End-to-end tests against the Firebase emulators (never touches production).
+ * Run from tests/:  npm test
+ */
+import assert from "node:assert/strict";
+import { test, before } from "node:test";
+import { initializeApp as adminInit } from "firebase-admin/app";
+import { getAuth as adminAuth } from "firebase-admin/auth";
+import { getFirestore as adminDb } from "firebase-admin/firestore";
+import { initializeApp } from "firebase/app";
+import { connectAuthEmulator, getAuth, signInWithEmailAndPassword } from "firebase/auth";
+import {
+  addDoc, collection, collectionGroup, connectFirestoreEmulator, doc, getDoc, getDocs, getFirestore,
+  query, serverTimestamp, setDoc, updateDoc, where,
+} from "firebase/firestore";
+import { connectFunctionsEmulator, getFunctions, httpsCallable } from "firebase/functions";
+
+const PROJECT = "demo-mrhotdeals";
+const PASSWORD = "emulator-only-pass";
+
+adminInit({ projectId: PROJECT });
+const aAuth = adminAuth();
+const aDb = adminDb();
+
+/** A signed-in client (or anonymous visitor when email is null). */
+async function client(name, email) {
+  const app = initializeApp({ projectId: PROJECT, apiKey: "demo-key", authDomain: `${PROJECT}.firebaseapp.com` }, name);
+  const auth = getAuth(app);
+  connectAuthEmulator(auth, "http://127.0.0.1:9099", { disableWarnings: true });
+  const db = getFirestore(app);
+  connectFirestoreEmulator(db, "127.0.0.1", 8080);
+  const fns = getFunctions(app);
+  connectFunctionsEmulator(fns, "127.0.0.1", 5001);
+  if (email) await signInWithEmailAndPassword(auth, email, PASSWORD);
+  return { auth, db, call: async (fn, data) => (await httpsCallable(fns, fn)(data)).data };
+}
+
+async function makeUser(uid, claims) {
+  await aAuth.createUser({ uid, email: `${uid}@example.test`, password: PASSWORD, displayName: uid });
+  if (claims) await aAuth.setCustomUserClaims(uid, claims);
+}
+
+const denied = (p) => assert.rejects(p, (e) => /permission|PERMISSION/.test(`${e.code} ${e.message}`));
+const failsWith = (p, re) => assert.rejects(p, (e) => re.test(e.message));
+async function eventually(fn, ms = 60000) {
+  const end = Date.now() + ms;
+  for (;;) {
+    const v = await fn();
+    if (v) return v;
+    if (Date.now() > end) throw new Error("timed out waiting for trigger");
+    await new Promise((r) => setTimeout(r, 500));
+  }
+}
+
+let admin, owner, staff, shopper, other, guest;
+
+before(async () => {
+  await makeUser("admin1", { role: "admin" });
+  await makeUser("owner1", { role: "merchant_owner", storeId: "s1" });
+  await makeUser("staff1", { role: "merchant_staff", storeId: "s1" });
+  await makeUser("shopper1");
+  await makeUser("other1", { role: "merchant_owner", storeId: "s2" });
+  await aDb.doc("stores/s1").set({ name: "Joe Sushi", status: "approved", canPublish: false, commissionRate: 0.2, balance: 0, ownerUid: "owner1" });
+  await aDb.doc("stores/s2").set({ name: "Other", status: "approved", canPublish: true, balance: 0, ownerUid: "other1" });
+  await aDb.doc("stores/s1/locations/l1").set({ storeId: "s1", address: "1 Main", lat: 33.7, lng: -116.2 });
+  await aDb.doc("merchantUsers/owner1").set({ storeId: "s1", role: "owner", email: "owner1@example.test", allowedLocationIds: [] });
+  await aDb.doc("merchantUsers/staff1").set({ storeId: "s1", role: "staff", email: "staff1@example.test", allowedLocationIds: ["l1"] });
+  await aDb.doc("merchantUsers/other1").set({ storeId: "s2", role: "owner", email: "other1@example.test", allowedLocationIds: [] });
+  [admin, owner, staff, shopper, other] = await Promise.all(
+    ["admin1", "owner1", "staff1", "shopper1", "other1"].map((u) => client(u, `${u}@example.test`)));
+  guest = await client("guest", null);
+});
+
+const baseCoupon = {
+  storeId: "s1", title: "Free Kids Meal", price: 1000, currency: "usd", usedCount: 0,
+  conditions: ["Dine in"], allowedWeekdays: [], locationIds: [], cooldownDays: null,
+};
+
+test("rules: public can read catalog but not private data", async () => {
+  assert.ok((await getDoc(doc(guest.db, "stores/s1"))).exists());
+  assert.equal((await getDocs(collectionGroup(guest.db, "locations"))).size, 1);
+  await denied(getDocs(collection(guest.db, "auditLogs")));
+  await denied(getDocs(collection(shopper.db, "orders")));
+  await denied(setDoc(doc(shopper.db, "areas/x"), { name: "x" }));
+  await denied(setDoc(doc(shopper.db, "mail/x"), { to: ["a@b.c"] }));
+});
+
+test("rules: public application is accepted and queues a confirmation email", async () => {
+  await addDoc(collection(guest.db, "merchantApplications"), {
+    businessName: "New Cafe", contactName: "Sam", email: "sam@example.test", status: "submitted", createdAt: serverTimestamp(),
+  });
+  await denied(addDoc(collection(guest.db, "merchantApplications"), { businessName: "x", email: "x@y.z", status: "approved" }));
+  await eventually(async () => (await aDb.collection("mail").where("to", "array-contains", "sam@example.test").get()).size === 1);
+});
+
+test("rules: owner cannot grant itself publishing, balance or admin-only fields", async () => {
+  await updateDoc(doc(owner.db, "stores/s1"), { phone: "123" });
+  await denied(updateDoc(doc(owner.db, "stores/s1"), { canPublish: true }));
+  await denied(updateDoc(doc(owner.db, "stores/s1"), { balance: 999999 }));
+  await denied(updateDoc(doc(owner.db, "stores/s1"), { commissionRate: 0 }));
+  await denied(updateDoc(doc(other.db, "stores/s1"), { phone: "hacked" }));
+  await denied(setDoc(doc(shopper.db, "users/shopper1"), { blocked: false }));
+});
+
+test("review: merchant submits, publish gate blocks, then approval + history", async () => {
+  await denied(setDoc(doc(owner.db, "coupons/cheat"), { ...baseCoupon, status: "published" }));
+  await setDoc(doc(owner.db, "coupons/c1"), { ...baseCoupon, status: "pendingReview" });
+  await failsWith(admin.call("reviewCoupon", { couponId: "c1", approve: true }), /not allowed to publish/i);
+  await updateDoc(doc(admin.db, "stores/s1"), { canPublish: true });
+  await admin.call("reviewCoupon", { couponId: "c1", approve: true });
+  assert.equal((await getDoc(doc(guest.db, "coupons/c1"))).data().status, "published");
+  assert.equal((await getDocs(collection(owner.db, "coupons/c1/reviews"))).size, 1);
+  await denied(getDocs(collection(other.db, "coupons/c1/reviews")));
+  await denied(updateDoc(doc(owner.db, "coupons/c1"), { price: 1 }));
+
+  // Edit to a live deal goes through pendingChanges.
+  await updateDoc(doc(owner.db, "coupons/c1"), { pendingChanges: { title: "Free Kids Meal+" }, hasPendingChanges: true });
+  assert.equal((await getDoc(doc(guest.db, "coupons/c1"))).data().title, "Free Kids Meal");
+  await admin.call("reviewCoupon", { couponId: "c1", approve: true });
+  assert.equal((await getDoc(doc(guest.db, "coupons/c1"))).data().title, "Free Kids Meal+");
+});
+
+test("redeem: QR token -> verify -> confirm credits the store once", async () => {
+  await aDb.doc("userCoupons/uc1").set({ userId: "shopper1", couponId: "c1", storeId: "s1", orderId: "o1", status: "active" });
+  await failsWith(other.call("createRedeemToken", { userCouponId: "uc1" }), /not found/i);
+  const { token, code } = await shopper.call("createRedeemToken", { userCouponId: "uc1" });
+  assert.match(code, /^\d{6}$/);
+  await failsWith(other.call("verifyRedeem", { token, locationId: "l1" }), /another store|not allowed/i);
+  await failsWith(shopper.call("verifyRedeem", { token, locationId: "l1" }), /not allowed/i);
+  const preview = await staff.call("verifyRedeem", { token, locationId: "l1" });
+  assert.equal(preview.couponTitle, "Free Kids Meal+");
+  await staff.call("confirmRedeem", { redeemId: preview.redeemId, locationId: "l1" });
+  await failsWith(staff.call("confirmRedeem", { redeemId: preview.redeemId, locationId: "l1" }), /scan the qr again/i);
+  assert.equal((await aDb.doc("stores/s1").get()).data().balance, 800); // 1000 - 20%
+  assert.equal((await aDb.doc("userCoupons/uc1").get()).data().status, "redeemed");
+  await failsWith(shopper.call("createRedeemToken", { userCouponId: "uc1" }), /not active/i);
+});
+
+test("redeem: 6-digit code works and cooldown deals cannot be reused early", async () => {
+  await aDb.doc("coupons/c2").set({ ...baseCoupon, price: 0, cooldownDays: 7, status: "published" });
+  await aDb.doc("userCoupons/uc2").set({ userId: "shopper1", couponId: "c2", storeId: "s1", orderId: null, status: "active" });
+  const first = await shopper.call("createRedeemToken", { userCouponId: "uc2" });
+  const p = await staff.call("verifyRedeem", { code: first.code, locationId: "l1" });
+  await staff.call("confirmRedeem", { redeemId: p.redeemId, locationId: "l1" });
+  const again = await shopper.call("createRedeemToken", { userCouponId: "uc2" });
+  await failsWith(staff.call("verifyRedeem", { token: again.token, locationId: "l1" }), /available again/i);
+});
+
+test("stats and audit triggers record activity", async () => {
+  const stats = await eventually(async () => {
+    const s = await getDocs(collection(owner.db, "stores/s1/statsDaily"));
+    const d = s.docs[0]?.data();
+    return d?.redemptions >= 2 && d;
+  });
+  assert.equal(stats.credited, 800);
+  await denied(getDocs(collection(other.db, "stores/s1/statsDaily")));
+
+  const logs = await eventually(async () => {
+    const q = await getDocs(query(collection(admin.db, "auditLogs"), where("collection", "==", "stores")));
+    return q.docs.map((d) => d.data()).find((l) => l.actorType === "user" && l.changes?.phone);
+  });
+  assert.ok(logs.actorUid, "audit entry has an actor");
+});
+
+test("payout: cannot exceed balance, writes ledger", async () => {
+  await failsWith(admin.call("recordPayout", { storeId: "s1", amount: 900 }), /exceeds/i);
+  await denied(owner.call("recordPayout", { storeId: "s1", amount: 100 }));
+  await admin.call("recordPayout", { storeId: "s1", amount: 300, reference: "T1" });
+  assert.equal((await aDb.doc("stores/s1").get()).data().balance, 500);
+  assert.equal((await getDocs(query(collection(owner.db, "ledger"), where("storeId", "==", "s1")))).size, 2);
+});
+
+test("refund: redeemed coupons are refused", async () => {
+  await aDb.doc("orders/o1").set({ userId: "shopper1", couponId: "c1", storeId: "s1", amount: 1000, status: "paid" });
+  await failsWith(admin.call("adminRefundOrder", { orderId: "o1" }), /already redeemed/i);
+  assert.equal((await aDb.doc("orders/o1").get()).data().status, "paid");
+});
+
+test("users: list, block and admin role management are admin-only", async () => {
+  await denied(owner.call("adminListUsers", {}));
+  const { users } = await admin.call("adminListUsers", {});
+  assert.ok(users.length >= 5);
+  await failsWith(admin.call("adminSetUserBlocked", { uid: "admin1", blocked: true }), /yourself/i);
+  await failsWith(admin.call("adminSetAdmin", { uid: "owner1", admin: true }), /merchant/i);
+  await admin.call("adminSetUserBlocked", { uid: "shopper1", blocked: true, reason: "test" });
+  assert.equal((await aAuth.getUser("shopper1")).disabled, true);
+});
+
+test("merchant onboarding: approve application creates store, owner and invite email", async () => {
+  const app = (await aDb.collection("merchantApplications").where("email", "==", "sam@example.test").get()).docs[0];
+  const r = await admin.call("approveApplication", { applicationId: app.id, commissionRate: 0.1 });
+  const store = (await aDb.doc(`stores/${r.storeId}`).get()).data();
+  assert.equal(store.canPublish, false);
+  assert.equal((await aAuth.getUserByEmail("sam@example.test")).customClaims.role, "merchant_owner");
+  await eventually(async () => (await aDb.collection("mail").where("to", "array-contains", "sam@example.test").get()).size === 2);
+});

@@ -1,0 +1,89 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import type { LocationDoc } from "@/components/LocationsManager";
+import { Button, Card, ErrorText, Field, Input, Notice, PageTitle, Select, useAction } from "@/components/ui";
+import { useAuth } from "@/lib/auth";
+import { Col } from "@/lib/collections";
+import { call } from "@/lib/firebase";
+import { useCollection } from "@/lib/hooks";
+
+type Preview = { redeemId: string; couponTitle: string; conditions: string[]; userName: string | null };
+type Detector = { detect: (v: HTMLVideoElement) => Promise<{ rawValue: string }[]> };
+
+/** Backup redeem screen for when the merchant app is unavailable: 6-digit code, or camera where supported. */
+export default function WebScanPage() {
+  const { storeId } = useAuth();
+  const { data: locations } = useCollection<LocationDoc>(storeId ? `${Col.stores}/${storeId}/${Col.locations}` : null, [], [storeId]);
+  const [picked, setPicked] = useState("");
+  const [code, setCode] = useState("");
+  const [preview, setPreview] = useState<Preview | null>(null);
+  const [done, setDone] = useState(false);
+  const [camera, setCamera] = useState(false);
+  const video = useRef<HTMLVideoElement>(null);
+  const { busy, error, run, setError } = useAction();
+  const locationId = picked || locations[0]?.id || "";
+  const canScan = typeof window !== "undefined" && "BarcodeDetector" in window;
+
+  const verify = (data: { token?: string; code?: string }) => run(async () => {
+    setDone(false);
+    setPreview(await call<Preview>("verifyRedeem", { ...data, locationId }));
+  });
+
+  useEffect(() => {
+    if (!camera) return;
+    let stop = false, stream: MediaStream | undefined;
+    (async () => {
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } });
+        if (stop || !video.current) return stream.getTracks().forEach((t) => t.stop());
+        video.current.srcObject = stream;
+        await video.current.play();
+        const D = (window as unknown as { BarcodeDetector: new (o: object) => Detector }).BarcodeDetector;
+        const detector = new D({ formats: ["qr_code"] });
+        while (!stop) {
+          const found = await detector.detect(video.current!).catch(() => []);
+          if (found[0]) { setCamera(false); verify({ token: found[0].rawValue }); break; }
+          await new Promise((r) => setTimeout(r, 300));
+        }
+      } catch (e) { setError((e as Error).message); setCamera(false); }
+    })();
+    return () => { stop = true; stream?.getTracks().forEach((t) => t.stop()); };
+  }, [camera]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  return (
+    <>
+      <PageTitle description="Use this if the merchant app is not available.">Redeem a coupon</PageTitle>
+      <Card>
+        <div className="grid md:grid-cols-2 gap-5">
+          <Field label="Your location">
+            <Select value={locationId} onChange={(e) => { setPicked(e.target.value); setPreview(null); }}>
+              {locations.map((l) => <option key={l.id} value={l.id}>{l.label ?? l.address}, {l.city}</option>)}
+            </Select>
+          </Field>
+          <form className="flex items-end gap-2" onSubmit={(e) => { e.preventDefault(); verify({ code }); }}>
+            <Field label="Customer's 6-digit code"><Input inputMode="numeric" pattern="\d{6}" maxLength={6} required value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))} /></Field>
+            <Button disabled={busy || !locationId}>Verify</Button>
+          </form>
+        </div>
+        {canScan && <div className="mt-4"><Button variant="secondary" disabled={!locationId} onClick={() => setCamera((c) => !c)}>{camera ? "Stop camera" : "Scan QR with camera"}</Button></div>}
+        {camera && <video ref={video} muted playsInline className="mt-3 w-full max-w-sm rounded-lg bg-black" />}
+        <div className="mt-3"><ErrorText>{error}</ErrorText></div>
+      </Card>
+      {done && <Notice tone="green">Redeemed successfully.</Notice>}
+      {preview && (
+        <Card title={preview.couponTitle} description={`Customer: ${preview.userName ?? "—"}`}>
+          <p className="mb-2 text-sm font-medium">Check these conditions before confirming:</p>
+          <ul className="mb-4 list-disc pl-5 text-sm text-zinc-700">{preview.conditions.map((c) => <li key={c}>{c}</li>)}</ul>
+          <div className="flex gap-2">
+            <Button disabled={busy} onClick={() => run(async () => {
+              await call("confirmRedeem", { redeemId: preview.redeemId, locationId });
+              setPreview(null); setCode(""); setDone(true);
+            })}>Confirm redemption</Button>
+            <Button variant="secondary" onClick={() => setPreview(null)}>Cancel</Button>
+          </div>
+        </Card>
+      )}
+    </>
+  );
+}

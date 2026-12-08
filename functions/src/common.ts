@@ -28,3 +28,8 @@ export function isoWeekday(date: Date, timeZone: string): number {
   const short = new Intl.DateTimeFormat("en-US", { weekday: "short", timeZone }).format(date);
   return ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].indexOf(short) + 1;
 }
+
+/** YYYY-MM-DD in the platform time zone (used as stats bucket id). */
+export function dayKey(date = new Date(), timeZone = "America/Los_Angeles"): string {
+  return new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" }).format(date);
+}

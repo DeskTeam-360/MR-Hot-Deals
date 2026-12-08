@@ -17,4 +17,9 @@ void main() {
     expect(c.quotaProgress, closeTo(0.4, 1e-9));
     expect(Coupon.fromMap('c1', c.toMap()).cooldownDays, 7);
   });
+
+  test('haversine distance', () {
+    expect(haversineKm(0, 0, 0, 1), closeTo(111.19, 0.1));
+    expect(haversineKm(33.7, -116.2, 33.7, -116.2), 0);
+  });
 }

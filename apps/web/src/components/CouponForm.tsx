@@ -5,6 +5,7 @@ import { useState } from "react";
 import { Button, ErrorText, Field, Input, Notice, Select, Textarea, useAction } from "./ui";
 import { ImageUpload } from "./ImageUpload";
 import type { LocationDoc } from "./LocationsManager";
+import { PhonePreview } from "./PhonePreview";
 import { Col, type CouponStatus } from "@/lib/collections";
 import { fb } from "@/lib/firebase";
 import { fromCents, lines, splitList, toCents } from "@/lib/format";
@@ -53,7 +54,7 @@ export function CouponForm({ coupon, storeId, mode, onSaved }: {
   const toggle = <T,>(k: "allowedWeekdays" | "locationIds" | "categoryIds", v: T) =>
     setF({ ...f, [k]: (f[k] as T[]).includes(v) ? (f[k] as T[]).filter((x) => x !== v) : [...(f[k] as T[]), v] });
 
-  const { data: stores } = useCollection<{ name: string }>(mode === "admin" ? Col.stores : null, [orderBy("name")]);
+  const { data: stores } = useCollection<{ name: string; canPublish?: boolean }>(mode === "admin" ? Col.stores : null, [orderBy("name")]);
   const { data: locations } = useCollection<LocationDoc>(f.storeId ? `${Col.stores}/${f.storeId}/${Col.locations}` : null, [], [f.storeId]);
   const { data: categories } = useCollection<{ name: string }>(Col.categories, [orderBy("order")]);
   const { busy, error, run } = useAction();
@@ -75,6 +76,9 @@ export function CouponForm({ coupon, storeId, mode, onSaved }: {
     const db = fb().db;
     const data = payload();
     if (mode === "admin") {
+      if (f.status === "published" && !stores.find((s) => s.id === f.storeId)?.canPublish) {
+        throw new Error("This store is not allowed to publish yet. Enable publishing on the store page, or save as draft.");
+      }
       const full = { ...data, storeId: f.storeId, status: f.status, updatedAt: serverTimestamp() };
       if (coupon) await updateDoc(doc(db, Col.coupons, coupon.id), { ...full, pendingChanges: null, hasPendingChanges: false });
       else await addDoc(collection(db, Col.coupons), { ...full, usedCount: 0, createdBy: fb().auth.currentUser?.uid, createdAt: serverTimestamp() });
@@ -90,7 +94,14 @@ export function CouponForm({ coupon, storeId, mode, onSaved }: {
 
   const published = coupon?.status === "published";
   return (
-    <form className="grid md:grid-cols-2 gap-x-6 gap-y-5" onSubmit={(e) => { e.preventDefault(); run(() => save(true)); }}>
+    <div className="flex flex-col xl:flex-row gap-8">
+    <div className="xl:order-2 shrink-0 self-center xl:self-start xl:sticky xl:top-6">
+      <PhonePreview deal={{
+        title: f.title, subtitle: f.subtitle, images: f.images, conditions: lines(f.conditions), badges: splitList(f.badges),
+        price: toCents(f.price), storeName: stores.find((s) => s.id === f.storeId)?.name,
+      }} />
+    </div>
+    <form className="grid flex-1 content-start md:grid-cols-2 gap-x-6 gap-y-5" onSubmit={(e) => { e.preventDefault(); run(() => save(true)); }}>
       {mode === "merchant" && published && (
         <div className="md:col-span-2"><Notice>
           This deal is live. Your changes will be sent for review; the current version stays live until approved.
@@ -188,5 +199,6 @@ export function CouponForm({ coupon, storeId, mode, onSaved }: {
         <ErrorText>{error}</ErrorText>
       </div>
     </form>
+    </div>
   );
 }

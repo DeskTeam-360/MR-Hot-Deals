@@ -3,6 +3,7 @@ library;
 
 export 'src/collections.dart';
 export 'src/converters.dart';
+export 'src/geo.dart';
 export 'src/category.dart';
 export 'src/store.dart';
 export 'src/coupon.dart';

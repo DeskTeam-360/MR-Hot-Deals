@@ -1,7 +1,7 @@
 "use client";
 
 import {
-  collection, collectionGroup, doc, onSnapshot, query, type DocumentData, type QueryConstraint,
+  collection, collectionGroup, doc, limit, onSnapshot, query, type DocumentData, type QueryConstraint,
 } from "firebase/firestore";
 import { useEffect, useState } from "react";
 import { fb } from "./firebase";
@@ -64,4 +64,18 @@ export function useCollectionGroup<T = DocumentData>(groupId: string | null) {
     });
   }, [groupId]);
   return { data, loading };
+}
+
+/** Live query with "load more" paging (grows the limit by pageSize). */
+export function usePaged<T = DocumentData>(path: string | null, constraints: QueryConstraint[], deps: unknown[] = [], pageSize = 50) {
+  const [pages, setPages] = useState(1);
+  const size = pages * pageSize;
+  const res = useCollection<T>(path, [...constraints, limit(size)], [...deps, size]);
+  return { ...res, hasMore: res.data.length >= size, loadMore: () => setPages((p) => p + 1) };
+}
+
+/** Map of uid -> "name/email" for admin screens (merchant & user docs are the source). */
+export function nameOf(list: { id: string; displayName?: string | null; email?: string | null }[], id?: string | null) {
+  const x = list.find((m) => m.id === id);
+  return x?.displayName || x?.email || (id ? `${id.slice(0, 8)}…` : "—");
 }

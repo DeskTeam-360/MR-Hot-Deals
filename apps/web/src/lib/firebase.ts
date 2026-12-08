@@ -1,7 +1,7 @@
 import { getApps, initializeApp, type FirebaseApp } from "firebase/app";
-import { getAuth, type Auth } from "firebase/auth";
-import { getFirestore, type Firestore } from "firebase/firestore";
-import { getFunctions, httpsCallable, type Functions } from "firebase/functions";
+import { connectAuthEmulator, getAuth, type Auth } from "firebase/auth";
+import { connectFirestoreEmulator, getFirestore, type Firestore } from "firebase/firestore";
+import { connectFunctionsEmulator, getFunctions, httpsCallable, type Functions } from "firebase/functions";
 import { getStorage, type FirebaseStorage } from "firebase/storage";
 
 // Values come from .env.local (see .env.example) / apphosting.yaml.
@@ -27,6 +27,12 @@ export function fb(): Fb {
     storage: getStorage(app),
     functions: getFunctions(app, process.env.NEXT_PUBLIC_FUNCTIONS_REGION ?? "us-central1"),
   };
+  // Local testing only: NEXT_PUBLIC_USE_EMULATORS=1 (never set in production).
+  if (process.env.NEXT_PUBLIC_USE_EMULATORS === "1") {
+    connectAuthEmulator(cached.auth, "http://127.0.0.1:9099", { disableWarnings: true });
+    connectFirestoreEmulator(cached.db, "127.0.0.1", 8080);
+    connectFunctionsEmulator(cached.functions, "127.0.0.1", 5001);
+  }
   return cached;
 }
 

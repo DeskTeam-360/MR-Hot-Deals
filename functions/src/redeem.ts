@@ -27,6 +27,7 @@ export const createRedeemToken = onCall(async (req) => {
   const uc = ucSnap.data();
   if (!uc || uc.userId !== uid) throw new HttpsError("not-found", "Coupon not found.");
   if (uc.status !== "active") throw new HttpsError("failed-precondition", "Coupon is not active.");
+  if ((await db.collection(Col.users).doc(uid).get()).data()?.blocked) throw new HttpsError("permission-denied", "Account blocked.");
 
   const token = randomBytes(24).toString("base64url");
   const code = String(randomInt(0, 1_000_000)).padStart(6, "0");

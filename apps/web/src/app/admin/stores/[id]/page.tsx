@@ -7,6 +7,7 @@ import { useState } from "react";
 import { Badge, Button, Card, ErrorText, Input, PageTitle, Table, statusTone, useAction } from "@/components/ui";
 import type { CouponDoc } from "@/components/CouponForm";
 import { LocationsManager } from "@/components/LocationsManager";
+import { Onboarding } from "@/components/Onboarding";
 import { StoreForm, type StoreDoc } from "@/components/StoreForm";
 import { Col } from "@/lib/collections";
 import { call } from "@/lib/firebase";
@@ -28,6 +29,7 @@ export default function StoreDetailPage() {
   return (
     <>
       <PageTitle>{store.name} <span className="text-base font-normal text-zinc-500">· balance {money(store.balance)}</span></PageTitle>
+      <Onboarding store={store} admin />
       <Card title="Profile"><StoreForm key={store.id} store={store} admin /></Card>
 
       <Card title="Owner & team">

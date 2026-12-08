@@ -14,4 +14,11 @@ export const Col = {
   merchantApplications: "merchantApplications",
   ledger: "ledger",
   payouts: "payouts",
+  areas: "areas",
+  appConfig: "appConfig",
+  notifications: "notifications",
+  auditLogs: "auditLogs",
+  statsDaily: "statsDaily", // top-level platform stats + stores/{id}/statsDaily
+  reviews: "reviews", // subcollection of coupons
+  mail: "mail", // outbound email queue
 } as const;

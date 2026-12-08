@@ -21,7 +21,7 @@ const GROUPS: { title: string; stats: S[] }[] = [
     stats: [
       { label: "Active stores", col: Col.stores, where: [where("status", "==", "approved")], href: "/admin/stores" },
       { label: "Published deals", col: Col.coupons, where: [where("status", "==", "published")], href: "/admin/coupons" },
-      { label: "Users", col: Col.users },
+      { label: "App profiles", col: Col.users, href: "/admin/users" },
       { label: "Redemptions", col: Col.redemptions },
       { label: "Paid orders", col: Col.orders, where: [where("status", "==", "paid")] },
     ],

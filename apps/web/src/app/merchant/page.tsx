@@ -4,6 +4,7 @@ import { limit, orderBy, where, type Timestamp } from "firebase/firestore";
 import { Card, PageTitle, Stat, Table } from "@/components/ui";
 import type { CouponDoc } from "@/components/CouponForm";
 import type { StoreDoc } from "@/components/StoreForm";
+import { Onboarding } from "@/components/Onboarding";
 import { useAuth } from "@/lib/auth";
 import { Col } from "@/lib/collections";
 import { date, money } from "@/lib/format";
@@ -19,6 +20,7 @@ export default function MerchantDashboard() {
   return (
     <>
       <PageTitle description="Your store at a glance.">{store?.name ?? "Dashboard"}</PageTitle>
+      {store && <Onboarding store={store} />}
       <div className="mb-8 grid grid-cols-2 lg:grid-cols-4 gap-4">
         <Stat label="Balance owed to you" value={money(store?.balance)} accent href="/merchant/payouts" />
         <Stat label="Live deals" value={coupons.filter((c) => c.status === "published").length} href="/merchant/coupons" />

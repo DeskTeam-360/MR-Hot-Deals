@@ -1,19 +1,19 @@
 "use client";
 
-import { limit, orderBy, where, type Timestamp } from "firebase/firestore";
-import { Card, PageTitle, Table } from "@/components/ui";
+import { orderBy, where, type Timestamp } from "firebase/firestore";
+import { Button, Card, PageTitle, Table } from "@/components/ui";
 import type { LocationDoc } from "@/components/LocationsManager";
 import { useAuth } from "@/lib/auth";
 import { Col } from "@/lib/collections";
 import { date, money } from "@/lib/format";
-import { useCollection } from "@/lib/hooks";
+import { useCollection, usePaged } from "@/lib/hooks";
 
 type Redemption = { couponId: string; locationId: string; staffUid: string; amountCredited: number; redeemedAt?: Timestamp };
 
 export default function RedemptionsPage() {
   const { storeId } = useAuth();
-  const { data } = useCollection<Redemption>(storeId ? Col.redemptions : null,
-    [where("storeId", "==", storeId), orderBy("redeemedAt", "desc"), limit(200)], [storeId]);
+  const { data, hasMore, loadMore } = usePaged<Redemption>(storeId ? Col.redemptions : null,
+    [where("storeId", "==", storeId), orderBy("redeemedAt", "desc")], [storeId]);
   const { data: coupons } = useCollection<{ title: string }>(storeId ? Col.coupons : null, [where("storeId", "==", storeId)], [storeId]);
   const { data: locations } = useCollection<LocationDoc>(storeId ? `${Col.stores}/${storeId}/${Col.locations}` : null, [], [storeId]);
   const { data: team } = useCollection<{ displayName?: string; email?: string }>(storeId ? Col.merchantUsers : null, [where("storeId", "==", storeId)], [storeId]);
@@ -38,6 +38,7 @@ export default function RedemptionsPage() {
             );
           })}
         </Table>
+        {hasMore && <div className="pt-3 text-center"><Button variant="secondary" onClick={loadMore}>Load more</Button></div>}
       </Card>
     </>
   );

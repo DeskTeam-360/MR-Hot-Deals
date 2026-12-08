@@ -4,7 +4,7 @@ import { orderBy, where } from "firebase/firestore";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { Badge, Card, Input, LinkButton, PageTitle, Table, statusTone } from "@/components/ui";
+import { Badge, Card, Input, LinkButton, PageTitle, Select, Table, statusTone } from "@/components/ui";
 import type { LocationDoc } from "@/components/LocationsManager";
 import type { StoreDoc } from "@/components/StoreForm";
 import type { StorePoint } from "@/components/StoresMap";
@@ -23,8 +23,11 @@ export default function StoresPage() {
   const { data: liveCoupons } = useCollection<{ storeId: string }>(Col.coupons, [where("status", "==", "published")]);
   const [q, setQ] = useState("");
   const [showMap, setShowMap] = useState(true);
+  const [publish, setPublish] = useState("all");
 
-  const rows = stores.filter((s) => s.name.toLowerCase().includes(q.toLowerCase()));
+  const rows = useMemo(
+    () => stores.filter((s) => s.name.toLowerCase().includes(q.toLowerCase()) && (publish === "all" || !!s.canPublish === (publish === "yes"))),
+    [stores, q, publish]);
 
   const liveByStore = useMemo(() => {
     const m = new Map<string, number>();
@@ -82,12 +85,18 @@ export default function StoresPage() {
         </div>
       </Card>
       <Card>
-        <Input placeholder="Search stores… (filters the map too)" value={q} onChange={(e) => setQ(e.target.value)} className="max-w-sm mb-4" />
-        <Table head={["Name", "Status", "Owner", "Locations", "Live deals", "Commission", "Balance", ""]} empty={!rows.length}>
+        <div className="mb-4 flex flex-wrap gap-2">
+        <Input placeholder="Search stores… (filters the map too)" value={q} onChange={(e) => setQ(e.target.value)} className="max-w-sm" />
+        <Select value={publish} onChange={(e) => setPublish(e.target.value)} style={{ width: "auto" }}>
+          <option value="all">All stores</option><option value="yes">Can publish</option><option value="no">Cannot publish yet</option>
+        </Select>
+        </div>
+        <Table head={["Name", "Status", "Publishing", "Owner", "Locations", "Live deals", "Commission", "Balance", ""]} empty={!rows.length}>
           {rows.map((s) => (
             <tr key={s.id}>
               <td className="font-medium">{s.name}</td>
               <td><Badge tone={statusTone(s.status)}>{s.status ?? "—"}</Badge></td>
+              <td><Badge tone={s.canPublish ? "green" : "amber"}>{s.canPublish ? "allowed" : "not yet"}</Badge></td>
               <td>{s.ownerUid ? "Assigned" : <span className="text-amber-700">No owner</span>}</td>
               <td>{locCount.get(s.id) ?? 0}</td>
               <td>{liveByStore.get(s.id) ?? 0}</td>

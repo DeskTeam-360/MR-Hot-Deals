@@ -50,3 +50,17 @@ The user app runs on mock data (`lib/data/mock_data.dart`) until Firebase is con
 - Stripe PaymentSheet in the user app (`createPaymentIntent`); `flutter_stripe` needs Android `FlutterFragmentActivity` + minSdk 21.
 - Admin/merchant CRUD pages and auth guards in `apps/web`.
 - First admin: set `{role: "admin"}` claim via a one-off script.
+
+## Testing
+```bash
+cd tests && npm i && npm test      # end-to-end on emulators (demo project, never production)
+```
+To click through the web against emulators: start `firebase emulators:start --project demo-mrhotdeals`,
+run `node tests/seed.mjs`, then start the web with `NEXT_PUBLIC_USE_EMULATORS=1` and
+`NEXT_PUBLIC_FIREBASE_PROJECT_ID=demo-mrhotdeals`.
+
+## Needs setup before it works in production
+- **Email**: install the "Trigger Email from Firestore" extension (collection `mail`) with an SMTP provider.
+- **Stripe**: replace the placeholder secrets (payments and refunds fail until then).
+- **Push**: the mobile app must subscribe to topics `all` / `area_<id>` and save `fcmTokens`.
+- **Audit log actor**: verify after deploy that entries show the real user.

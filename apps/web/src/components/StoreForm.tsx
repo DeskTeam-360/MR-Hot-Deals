@@ -13,7 +13,7 @@ export type StoreDoc = {
   name: string; ownerUid?: string; logoUrl?: string | null; coverImages?: string[];
   categoryIds?: string[]; tags?: string[]; phone?: string | null; website?: string | null;
   menuUrl?: string | null; instagram?: string | null; commissionRate?: number;
-  status?: "pending" | "approved" | "suspended"; timeZone?: string; balance?: number;
+  status?: "pending" | "approved" | "suspended"; timeZone?: string; balance?: number; canPublish?: boolean;
 };
 
 /** Store profile form. `admin` unlocks status & commission fields. */
@@ -46,7 +46,7 @@ export function StoreForm({ store, admin, onSaved }: { store?: WithId<StoreDoc>;
       await updateDoc(doc(fb().db, Col.stores, store.id), data);
       onSaved?.(store.id);
     } else {
-      const r = await addDoc(collection(fb().db, Col.stores), { ...data, ownerUid: "", balance: 0, createdAt: serverTimestamp() });
+      const r = await addDoc(collection(fb().db, Col.stores), { ...data, ownerUid: "", balance: 0, canPublish: false, createdAt: serverTimestamp() });
       onSaved?.(r.id);
     }
   }

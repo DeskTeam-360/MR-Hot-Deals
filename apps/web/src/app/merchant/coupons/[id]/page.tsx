@@ -4,6 +4,7 @@ import { doc, updateDoc } from "firebase/firestore";
 import { useParams, useRouter } from "next/navigation";
 import { Badge, Button, Card, PageTitle, statusTone, useAction } from "@/components/ui";
 import { CouponForm, type CouponDoc } from "@/components/CouponForm";
+import { ReviewHistory } from "@/components/ReviewHistory";
 import { useAuth } from "@/lib/auth";
 import { Col } from "@/lib/collections";
 import { fb } from "@/lib/firebase";
@@ -31,6 +32,7 @@ export default function EditDealPage() {
           ? <CouponForm key={`${c.status}-${c.hasPendingChanges}`} coupon={c} mode="merchant" onSaved={() => router.replace("/merchant/coupons")} />
           : <pre className="text-xs whitespace-pre-wrap">{JSON.stringify({ ...c, id: undefined }, null, 2)}</pre>}
       </Card>
+      <ReviewHistory couponId={id} />
     </>
   );
 }
