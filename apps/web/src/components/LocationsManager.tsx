@@ -133,7 +133,7 @@ export function LocationsManager({ storeId, readOnly }: { storeId: string; readO
             </div>
           </div>
           <div>
-            <div className="text-sm font-medium mb-1">Click the map or drag the pin</div>
+            <div className="text-sm font-medium mb-1">Search, click the map, or drag the pin</div>
             <MapPicker value={point} onChange={setPoint} />
           </div>
         </form>

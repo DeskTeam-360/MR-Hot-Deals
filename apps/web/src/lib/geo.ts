@@ -42,3 +42,24 @@ export function parseLatLng(text: string): { lat: number; lng: number } | null {
   if (Math.abs(lat) > 90 || Math.abs(lng) > 180) return null;
   return { lat, lng };
 }
+
+export type PlaceResult = { name: string; lat: number; lng: number };
+
+/**
+ * Free-text place search (OSM Nominatim), biased to the current map view.
+ * Nominatim allows ~1 request/second, so call it on Enter/click, not per keystroke.
+ */
+export async function searchPlaces(
+  q: string,
+  near?: { lat: number; lng: number },
+): Promise<PlaceResult[]> {
+  const params = new URLSearchParams({ format: "json", limit: "6", q });
+  if (near) {
+    const d = 0.5; // ~50 km box: preferred, not a hard limit
+    params.set("viewbox", `${near.lng - d},${near.lat + d},${near.lng + d},${near.lat - d}`);
+  }
+  const res = await fetch(`https://nominatim.openstreetmap.org/search?${params}`, { headers: { Accept: "application/json" } });
+  if (!res.ok) throw new Error(`Search failed (${res.status}).`);
+  const json = (await res.json()) as { display_name: string; lat: string; lon: string }[];
+  return json.map((r) => ({ name: r.display_name, lat: Number(r.lat), lng: Number(r.lon) }));
+}
