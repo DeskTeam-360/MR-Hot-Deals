@@ -1,5 +1,7 @@
 "use client";
 
+import { DateRange } from "@/components/DateRange";
+import { ALL_TIME, rangeWhere, type Range } from "@/lib/range";
 import { orderBy, where, type Timestamp } from "firebase/firestore";
 import { useState } from "react";
 import { Button, Card, ErrorText, Field, Input, Notice, PageTitle, Select, Table, Textarea, useAction } from "@/components/ui";
@@ -14,9 +16,10 @@ const empty = { title: "", body: "", target: "all", areaId: "", userId: "", coup
 export default function NotificationsPage() {
   const [f, setF] = useState(empty);
   const [done, setDone] = useState(false);
+  const [range, setRange] = useState<Range>(ALL_TIME);
   const { data: areas } = useCollection<{ name: string }>(Col.areas, [orderBy("order")]);
   const { data: coupons } = useCollection<{ title: string }>(Col.coupons, [where("status", "==", "published")]);
-  const { data: history, hasMore, loadMore } = usePaged<Sent>(Col.notifications, [orderBy("sentAt", "desc")], [], 20);
+  const { data: history, hasMore, loadMore } = usePaged<Sent>(Col.notifications, [...rangeWhere("sentAt", range), orderBy("sentAt", "desc")], [range.from, range.to], 20);
   const { busy, error, run } = useAction();
   const areaName = (id?: string | null) => areas.find((a) => a.id === id)?.name ?? id;
 
@@ -59,7 +62,7 @@ export default function NotificationsPage() {
           </div>
         </form>
       </Card>
-      <Card title="History">
+      <Card title="History" actions={<DateRange value={range} onChange={setRange} />}>
         <Table head={["Sent", "Title", "Message", "Audience", "Result"]} empty={!history.length}>
           {history.map((n) => (
             <tr key={n.id}>

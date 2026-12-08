@@ -1,7 +1,10 @@
 "use client";
 
-import { where } from "firebase/firestore";
+import { DateRange } from "@/components/DateRange";
+import { ALL_TIME, inRange, type Range } from "@/lib/range";
+import { where, type Timestamp } from "firebase/firestore";
 import Link from "next/link";
+import { useState } from "react";
 import { Badge, Card, LinkButton, PageTitle, Table, statusTone } from "@/components/ui";
 import type { CouponDoc } from "@/components/CouponForm";
 import { useAuth } from "@/lib/auth";
@@ -11,13 +14,16 @@ import { useCollection } from "@/lib/hooks";
 
 export default function MyDealsPage() {
   const { storeId, role } = useAuth();
-  const { data } = useCollection<CouponDoc>(storeId ? Col.coupons : null, [where("storeId", "==", storeId)], [storeId]);
+  const [range, setRange] = useState<Range>(ALL_TIME);
+  const { data: all } = useCollection<CouponDoc & { createdAt?: Timestamp }>(storeId ? Col.coupons : null, [where("storeId", "==", storeId)], [storeId]);
+  const data = all.filter((c) => inRange(c.createdAt, range));
   return (
     <>
       <PageTitle actions={role === "merchant_owner" &&
         <LinkButton href="/merchant/coupons/new">+ New deal</LinkButton>}>
         My Deals
       </PageTitle>
+      <div className="mb-4 flex flex-wrap items-center gap-2"><span className="text-sm text-zinc-500">Created</span><DateRange value={range} onChange={setRange} /></div>
       <Card>
         <Table head={["Title", "Status", "Price", "Used", ""]} empty={!data.length}>
           {data.map((c) => (

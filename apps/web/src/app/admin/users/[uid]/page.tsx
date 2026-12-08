@@ -1,5 +1,7 @@
 "use client";
 
+import { DateRange } from "@/components/DateRange";
+import { ALL_TIME, inRange, type Range } from "@/lib/range";
 import { orderBy, where, type Timestamp } from "firebase/firestore";
 import { useParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
@@ -15,13 +17,17 @@ export default function UserDetailPage() {
   const { uid } = useParams<{ uid: string }>();
   const { user: me } = useAuth();
   const [u, setU] = useState<AdminUser | null>(null);
+  const [range, setRange] = useState<Range>(ALL_TIME);
   const { busy, error, run } = useAction();
   const load = useCallback(async () => setU((await call<{ users: AdminUser[] }>("adminListUsers", { uid })).users[0]), [uid]);
   useEffect(() => { run(load); }, [load]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const { data: wallet } = useCollection<{ couponId: string; status: string; acquiredAt?: Timestamp; redeemedAt?: Timestamp }>(Col.userCoupons, [where("userId", "==", uid), orderBy("acquiredAt", "desc")], [uid]);
-  const { data: orders } = useCollection<{ couponId: string; amount: number; status: string; createdAt?: Timestamp }>(Col.orders, [where("userId", "==", uid), orderBy("createdAt", "desc")], [uid]);
-  const { data: redemptions } = useCollection<{ couponId: string; storeId: string; redeemedAt?: Timestamp }>(Col.redemptions, [where("userId", "==", uid), orderBy("redeemedAt", "desc")], [uid]);
+  const { data: allWallet } = useCollection<{ couponId: string; status: string; acquiredAt?: Timestamp; redeemedAt?: Timestamp }>(Col.userCoupons, [where("userId", "==", uid), orderBy("acquiredAt", "desc")], [uid]);
+  const { data: allOrders } = useCollection<{ couponId: string; amount: number; status: string; createdAt?: Timestamp }>(Col.orders, [where("userId", "==", uid), orderBy("createdAt", "desc")], [uid]);
+  const { data: allRedemptions } = useCollection<{ couponId: string; storeId: string; redeemedAt?: Timestamp }>(Col.redemptions, [where("userId", "==", uid), orderBy("redeemedAt", "desc")], [uid]);
+  const wallet = allWallet.filter((w) => inRange(w.acquiredAt, range));
+  const orders = allOrders.filter((o) => inRange(o.createdAt, range));
+  const redemptions = allRedemptions.filter((r) => inRange(r.redeemedAt, range));
   const { data: coupons } = useCollection<{ title: string }>(Col.coupons);
   const { data: stores } = useCollection<{ name: string }>(Col.stores);
   const title = (id: string) => coupons.find((c) => c.id === id)?.title ?? id;
@@ -59,6 +65,7 @@ export default function UserDetailPage() {
         <Stat label="Total spent" value={money(orders.filter((o) => o.status === "paid").reduce((n, o) => n + o.amount, 0))} />
         <Stat label="Devices for push" value={u.deviceCount} />
       </div>
+      <div className="mb-4"><DateRange value={range} onChange={setRange} /></div>
       <Card title="Wallet">
         <Table head={["Deal", "Status", "Acquired", "Last redeemed"]} empty={!wallet.length}>
           {wallet.map((w) => <tr key={w.id}><td>{title(w.couponId)}</td><td><Badge tone={w.status === "active" ? "green" : "neutral"}>{w.status}</Badge></td><td>{date(w.acquiredAt)}</td><td>{date(w.redeemedAt)}</td></tr>)}

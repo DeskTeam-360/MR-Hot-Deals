@@ -3,11 +3,13 @@
 import { documentId, orderBy, where } from "firebase/firestore";
 import { useMemo, useState } from "react";
 import { BarChart } from "./BarChart";
+import { DateRange } from "./DateRange";
 import { RadarChart } from "./RadarChart";
 import { Button, Card, PageTitle, Select, Stat, Table } from "./ui";
 import { Col } from "@/lib/collections";
 import { downloadCsv } from "@/lib/csv";
 import { money } from "@/lib/format";
+import { lastDays, rangeWhere, type Range } from "@/lib/range";
 import { useCollection } from "@/lib/hooks";
 
 type Day = { redemptions?: number; claims?: number; purchases?: number; orders?: number; revenue?: number; credited?: number; refunds?: number; refunded?: number; newUsers?: number };
@@ -20,10 +22,16 @@ export function Reports({ storeId: fixed, embedded }: { storeId?: string; embedd
   const [picked, setPicked] = useState("");
   const storeId = fixed ?? (picked || undefined);
   const merchant = !!fixed && !embedded;
-  const [range, setRange] = useState(30);
-  const days = useMemo(() => Array.from({ length: range }, (_, i) => dayKey(new Date(Date.now() - (range - 1 - i) * 86_400_000))), [range]);
+  const [range, setRange] = useState<Range>(() => lastDays(30));
+  // One entry per calendar day in the range (stat bucket ids); capped at a year.
+  const days = useMemo(() => {
+    const end = new Date(`${range.to || lastDays(1).to}T00:00:00Z`);
+    const start = range.from ? new Date(`${range.from}T00:00:00Z`) : new Date(end.getTime() - 29 * 86_400_000);
+    const count = Math.min(366, Math.max(1, Math.round((end.getTime() - start.getTime()) / 86_400_000) + 1));
+    return Array.from({ length: count }, (_, i) => new Date(end.getTime() - (count - 1 - i) * 86_400_000).toISOString().slice(0, 10));
+  }, [range]);
   const path = storeId ? `${Col.stores}/${storeId}/${Col.statsDaily}` : Col.statsDaily;
-  const { data, error } = useCollection<Day>(path, [where(documentId(), ">=", days[0]), orderBy(documentId())], [path, days[0]]);
+  const { data, error } = useCollection<Day>(path, [where(documentId(), ">=", days[0]), where(documentId(), "<=", days.at(-1)), orderBy(documentId())], [path, days[0], days.at(-1)]);
   const byDay = new Map(data.map((d) => [d.id, d]));
 
   // This month vs last month, independent of the range selector.
@@ -42,11 +50,10 @@ export function Reports({ storeId: fixed, embedded }: { storeId?: string; embedd
   const sum = (k: keyof Day) => data.reduce((n, d) => n + (d[k] ?? 0), 0);
 
   // Top deals / stores come from the redemption records in the period.
-  const since = useMemo(() => new Date(Date.now() - range * 86_400_000), [range]);
   const { data: redemptions } = useCollection<{ couponId: string; storeId: string; amountCredited: number }>(
     Col.redemptions,
-    [...(storeId ? [where("storeId", "==", storeId)] : []), where("redeemedAt", ">=", since), orderBy("redeemedAt", "desc")],
-    [storeId, range],
+    [...(storeId ? [where("storeId", "==", storeId)] : []), ...rangeWhere("redeemedAt", range), orderBy("redeemedAt", "desc")],
+    [storeId, range.from, range.to],
   );
   const { data: coupons } = useCollection<{ title: string }>(Col.coupons, storeId ? [where("storeId", "==", storeId)] : [], [storeId]);
   const { data: stores } = useCollection<{ name: string }>(fixed ? null : Col.stores);
@@ -78,9 +85,7 @@ export function Reports({ storeId: fixed, embedded }: { storeId?: string; embedd
               {[...stores].sort((a, b) => a.name.localeCompare(b.name)).map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
             </Select>
           )}
-          <Select value={range} onChange={(e) => setRange(Number(e.target.value))} style={{ width: "auto" }}>
-            <option value={7}>Last 7 days</option><option value={30}>Last 30 days</option><option value={90}>Last 90 days</option>
-          </Select>
+          <DateRange value={range} onChange={setRange} initial="d30" allowAll={false} />
           <Button variant="secondary" onClick={exportCsv}>Export CSV</Button>
         </>}
       >{embedded ? "" : "Reports"}</PageTitle>

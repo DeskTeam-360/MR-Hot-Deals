@@ -1,5 +1,7 @@
 "use client";
 
+import { DateRange } from "@/components/DateRange";
+import { ALL_TIME, rangeWhere, type Range } from "@/lib/range";
 import { orderBy, type Timestamp } from "firebase/firestore";
 import { useState } from "react";
 import { Button, Card, ErrorText, Input, PageTitle, Table, useAction } from "@/components/ui";
@@ -12,8 +14,9 @@ import { useCollection } from "@/lib/hooks";
 type Payout = { storeId: string; amount: number; period?: string; note?: string; reference?: string; createdAt?: Timestamp };
 
 export default function PayoutsPage() {
+  const [range, setRange] = useState<Range>(ALL_TIME);
   const { data: stores } = useCollection<StoreDoc>(Col.stores, [orderBy("balance", "desc")]);
-  const { data: payouts } = useCollection<Payout>(Col.payouts, [orderBy("createdAt", "desc")]);
+  const { data: payouts } = useCollection<Payout>(Col.payouts, [...rangeWhere("createdAt", range), orderBy("createdAt", "desc")], [range.from, range.to]);
   const name = (id: string) => stores.find((s) => s.id === id)?.name ?? id;
   return (
     <>
@@ -23,7 +26,7 @@ export default function PayoutsPage() {
           {stores.map((s) => <BalanceRow key={s.id} id={s.id} name={s.name} balance={s.balance ?? 0} />)}
         </Table>
       </Card>
-      <Card title="Payout history">
+      <Card title="Payout history" actions={<DateRange value={range} onChange={setRange} />}>
         <Table head={["Date", "Store", "Amount", "Period", "Reference"]} empty={!payouts.length}>
           {payouts.map((p) => (
             <tr key={p.id}><td>{date(p.createdAt)}</td><td>{name(p.storeId)}</td><td>{money(p.amount)}</td><td>{p.period ?? "—"}</td><td>{p.reference ?? "—"}</td></tr>

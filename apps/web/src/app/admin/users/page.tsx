@@ -1,5 +1,7 @@
 "use client";
 
+import { DateRange } from "@/components/DateRange";
+import { ALL_TIME, inRange, type Range } from "@/lib/range";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { Badge, Button, Card, ErrorText, Field, Input, Notice, PageTitle, Select, Table, useAction } from "@/components/ui";
@@ -67,6 +69,7 @@ export default function UsersPage() {
   const [users, setUsers] = useState<AdminUser[]>([]);
   const [next, setNext] = useState<string | null>(null);
   const [q, setQ] = useState("");
+  const [range, setRange] = useState<Range>(ALL_TIME);
   const [group, setGroup] = useState<Group>("shoppers");
   const [adding, setAdding] = useState(false);
   const { data: stores } = useCollection<{ name: string }>(Col.stores);
@@ -81,7 +84,7 @@ export default function UsersPage() {
 
   const storeName = (id: string | null) => stores.find((s) => s.id === id)?.name ?? "Unknown store";
   const needle = q.toLowerCase();
-  const found = users.filter((u) =>
+  const found = users.filter((u) => inRange(u.createdAt, range)).filter((u) =>
     [u.email, u.displayName, u.phone, u.uid, u.storeId ? storeName(u.storeId) : null].some((v) => v?.toLowerCase().includes(needle)));
   const rows = found.filter(GROUPS.find((g) => g.key === group)!.match);
 
@@ -126,6 +129,7 @@ export default function UsersPage() {
           </button>
         ))}
       </div>
+      <div className="mb-4 flex flex-wrap items-center gap-2"><span className="text-sm text-zinc-500">Joined</span><DateRange value={range} onChange={setRange} /></div>
       <Input className="mb-4 max-w-sm" placeholder="Search email, name, phone, store…" value={q} onChange={(e) => setQ(e.target.value)} />
       <ErrorText>{error}</ErrorText>
       {busy && <p className="py-3 text-sm text-zinc-500">Loading…</p>}

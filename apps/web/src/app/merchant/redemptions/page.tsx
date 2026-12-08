@@ -1,6 +1,9 @@
 "use client";
 
+import { DateRange } from "@/components/DateRange";
+import { ALL_TIME, rangeWhere, type Range } from "@/lib/range";
 import { orderBy, where, type Timestamp } from "firebase/firestore";
+import { useState } from "react";
 import { Button, Card, PageTitle, Table } from "@/components/ui";
 import type { LocationDoc } from "@/components/LocationsManager";
 import { useAuth } from "@/lib/auth";
@@ -12,8 +15,9 @@ type Redemption = { couponId: string; locationId: string; staffUid: string; amou
 
 export default function RedemptionsPage() {
   const { storeId } = useAuth();
+  const [range, setRange] = useState<Range>(ALL_TIME);
   const { data, hasMore, loadMore } = usePaged<Redemption>(storeId ? Col.redemptions : null,
-    [where("storeId", "==", storeId), orderBy("redeemedAt", "desc")], [storeId]);
+    [where("storeId", "==", storeId), ...rangeWhere("redeemedAt", range), orderBy("redeemedAt", "desc")], [storeId, range.from, range.to]);
   const { data: coupons } = useCollection<{ title: string }>(storeId ? Col.coupons : null, [where("storeId", "==", storeId)], [storeId]);
   const { data: locations } = useCollection<LocationDoc>(storeId ? `${Col.stores}/${storeId}/${Col.locations}` : null, [], [storeId]);
   const { data: team } = useCollection<{ displayName?: string; email?: string }>(storeId ? Col.merchantUsers : null, [where("storeId", "==", storeId)], [storeId]);
@@ -21,7 +25,7 @@ export default function RedemptionsPage() {
 
   return (
     <>
-      <PageTitle>Redemptions</PageTitle>
+      <PageTitle actions={<DateRange value={range} onChange={setRange} />}>Redemptions</PageTitle>
       <Card>
         <Table head={["When", "Deal", "Location", "Staff", "Credited"]} empty={!data.length}>
           {data.map((r) => {

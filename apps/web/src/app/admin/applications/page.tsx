@@ -1,5 +1,7 @@
 "use client";
 
+import { DateRange } from "@/components/DateRange";
+import { ALL_TIME, inRange, type Range } from "@/lib/range";
 import { doc, orderBy, serverTimestamp, updateDoc, type Timestamp } from "firebase/firestore";
 import { useState } from "react";
 import { Badge, Button, Card, ErrorText, Input, PageTitle, Select, statusTone, useAction } from "@/components/ui";
@@ -16,8 +18,9 @@ type Application = {
 
 export default function ApplicationsPage() {
   const [filter, setFilter] = useState("submitted");
+  const [range, setRange] = useState<Range>(ALL_TIME);
   const { data } = useCollection<Application>(Col.merchantApplications, [orderBy("createdAt", "desc")]);
-  const rows = data.filter((a) => filter === "all" || a.status === filter);
+  const rows = data.filter((a) => (filter === "all" || a.status === filter) && inRange(a.createdAt, range));
   return (
     <>
       <PageTitle actions={
@@ -26,6 +29,7 @@ export default function ApplicationsPage() {
           <option value="rejected">Rejected</option><option value="all">All</option>
         </Select>
       }>Merchant Applications</PageTitle>
+      <div className="mb-4"><DateRange value={range} onChange={setRange} /></div>
       {!rows.length && <p className="text-zinc-500">No applications.</p>}
       {rows.map((a) => <ApplicationCard key={a.id} a={a} />)}
     </>

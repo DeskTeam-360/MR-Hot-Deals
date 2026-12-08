@@ -1,5 +1,7 @@
 "use client";
 
+import { DateRange } from "@/components/DateRange";
+import { ALL_TIME, endOf, startOf, type Range } from "@/lib/range";
 import { addDoc, collection, deleteDoc, doc, orderBy, Timestamp, updateDoc, where } from "firebase/firestore";
 import { useState } from "react";
 import { Badge, Button, Card, ErrorText, Field, Input, PageTitle, Select, Table, useAction } from "@/components/ui";
@@ -37,7 +39,13 @@ export default function CampaignsPage() {
   const [f, setF] = useState(empty);
   const { busy, error, run } = useAction();
   const [tab, setTab] = useState<Tab>("active");
-  const rows = data.filter((c) => statusOf(c) === tab);
+  const [range, setRange] = useState<Range>(ALL_TIME);
+  // A campaign matches when its running period overlaps the chosen dates (open ends allowed).
+  const overlaps = (c: Campaign) => {
+    const from = startOf(range), to = endOf(range);
+    return (!from || !c.endAt || c.endAt.toDate() >= from) && (!to || !c.startAt || c.startAt.toDate() <= to);
+  };
+  const rows = data.filter((c) => statusOf(c) === tab && overlaps(c));
   const patch = (id: string, v: Record<string, unknown>) => run(() => updateDoc(doc(fb().db, Col.campaigns, id), v));
 
   function edit(c?: WithId<Campaign>) {
@@ -92,6 +100,7 @@ export default function CampaignsPage() {
           </button>
         ))}
       </div>
+      <div className="mb-4 flex flex-wrap items-center gap-2"><span className="text-sm text-zinc-500">Running between</span><DateRange value={range} onChange={setRange} /></div>
       {!editing && <ErrorText>{error}</ErrorText>}
       <Card>
         <Table head={["Banner", "Title", "Audience", "Deals", "Schedule", "Status", ""]} empty={!rows.length}>

@@ -1,5 +1,7 @@
 "use client";
 
+import { DateRange } from "@/components/DateRange";
+import { ALL_TIME, inRange, rangeWhere, type Range } from "@/lib/range";
 import { orderBy, where, type Timestamp } from "firebase/firestore";
 import Link from "next/link";
 import { useState } from "react";
@@ -15,13 +17,14 @@ type Order = { userId: string; couponId: string; storeId: string; amount: number
 export default function OrdersPage() {
   const [status, setStatus] = useState("all");
   const [storeId, setStoreId] = useState("all");
+  const [range, setRange] = useState<Range>(ALL_TIME);
   const all = usePaged<Order>(
     storeId === "all" ? Col.orders : null,
-    [...(status === "all" ? [] : [where("status", "==", status)]), orderBy("createdAt", "desc")], [status, storeId]);
+    [...(status === "all" ? [] : [where("status", "==", status)]), ...rangeWhere("createdAt", range), orderBy("createdAt", "desc")], [status, storeId, range.from, range.to]);
   // One store: load all of its orders and filter/sort here (needs no composite index).
   const one = useCollection<Order>(storeId === "all" ? null : Col.orders, [where("storeId", "==", storeId)], [storeId]);
   const data = storeId === "all" ? all.data : one.data
-    .filter((o) => status === "all" || o.status === status)
+    .filter((o) => (status === "all" || o.status === status) && inRange(o.createdAt, range))
     .sort((x, y) => (y.createdAt?.toMillis() ?? 0) - (x.createdAt?.toMillis() ?? 0));
   const loadError = storeId === "all" ? all.error : one.error;
   const hasMore = storeId === "all" && all.hasMore;
@@ -50,6 +53,7 @@ export default function OrdersPage() {
             data.map((o) => [o.createdAt?.toDate().toISOString(), title(o.couponId), store(o.storeId), o.amount / 100, o.status, o.stripePaymentIntentId]))}>Export CSV</Button>
         </>}
       >Orders</PageTitle>
+      <div className="mb-4"><DateRange value={range} onChange={setRange} /></div>
       <Card description={`${data.length}${hasMore ? "+" : ""} order(s) · paid ${money(paidTotal)}`} title={storeId === "all" ? "All stores" : store(storeId)}>
         <ErrorText>{error ?? loadError}</ErrorText>
         <Table head={["Date", "Deal", "Store", "Buyer", "Amount", "Status", ""]} empty={!data.length}>

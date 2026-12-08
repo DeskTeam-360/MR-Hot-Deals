@@ -1,6 +1,8 @@
 "use client";
 
-import { orderBy } from "firebase/firestore";
+import { DateRange } from "@/components/DateRange";
+import { ALL_TIME, inRange, type Range } from "@/lib/range";
+import { orderBy, type Timestamp } from "firebase/firestore";
 import Link from "next/link";
 import { useState } from "react";
 import { Badge, Card, LinkButton, PageTitle, Select, Table, statusTone } from "@/components/ui";
@@ -12,10 +14,11 @@ import { useCollection } from "@/lib/hooks";
 export default function CouponsPage() {
   const [filter, setFilter] = useState("review");
   const [storeId, setStoreId] = useState("all");
-  const { data } = useCollection<CouponDoc>(Col.coupons, [orderBy("createdAt", "desc")]);
+  const [range, setRange] = useState<Range>(ALL_TIME);
+  const { data } = useCollection<CouponDoc & { createdAt?: Timestamp }>(Col.coupons, [orderBy("createdAt", "desc")]);
   const { data: stores } = useCollection<{ name: string }>(Col.stores);
   const storeName = (id: string) => stores.find((s) => s.id === id)?.name ?? id;
-  const rows = data.filter((c) => storeId === "all" || c.storeId === storeId).filter((c) =>
+  const rows = data.filter((c) => (storeId === "all" || c.storeId === storeId) && inRange(c.createdAt, range)).filter((c) =>
     filter === "review" ? c.status === "pendingReview" || c.hasPendingChanges : filter === "all" || c.status === filter);
 
   return (
@@ -32,6 +35,7 @@ export default function CouponsPage() {
         </Select>
         <LinkButton href="/admin/coupons/new">+ New deal</LinkButton>
       </>}>Coupons</PageTitle>
+      <div className="mb-4 flex flex-wrap items-center gap-2"><span className="text-sm text-zinc-500">Created</span><DateRange value={range} onChange={setRange} /></div>
       <Card>
         <Table head={["Title", "Store", "Status", "Price", "Used", ""]} empty={!rows.length}>
           {rows.map((c) => (

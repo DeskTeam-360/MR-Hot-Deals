@@ -1,6 +1,9 @@
 "use client";
 
+import { DateRange } from "@/components/DateRange";
+import { ALL_TIME, rangeWhere, type Range } from "@/lib/range";
 import { limit, orderBy, where, type Timestamp } from "firebase/firestore";
+import { useState } from "react";
 import { Card, PageTitle, Table } from "@/components/ui";
 import type { StoreDoc } from "@/components/StoreForm";
 import { useAuth } from "@/lib/auth";
@@ -13,14 +16,15 @@ type Payout = { amount: number; period?: string; reference?: string; createdAt?:
 
 export default function MerchantPayoutsPage() {
   const { storeId, role } = useAuth();
+  const [range, setRange] = useState<Range>(ALL_TIME);
   const ok = role === "merchant_owner" && storeId;
   const { data: store } = useDoc<StoreDoc>(storeId ? `${Col.stores}/${storeId}` : null);
-  const { data: ledger } = useCollection<Ledger>(ok ? Col.ledger : null, [where("storeId", "==", storeId), orderBy("createdAt", "desc"), limit(200)], [storeId]);
-  const { data: payouts } = useCollection<Payout>(ok ? Col.payouts : null, [where("storeId", "==", storeId), orderBy("createdAt", "desc")], [storeId]);
+  const { data: ledger } = useCollection<Ledger>(ok ? Col.ledger : null, [where("storeId", "==", storeId), ...rangeWhere("createdAt", range), orderBy("createdAt", "desc"), limit(200)], [storeId, range.from, range.to]);
+  const { data: payouts } = useCollection<Payout>(ok ? Col.payouts : null, [where("storeId", "==", storeId), ...rangeWhere("createdAt", range), orderBy("createdAt", "desc")], [storeId, range.from, range.to]);
   if (role !== "merchant_owner") return <p>Only the store owner can see balances.</p>;
   return (
     <>
-      <PageTitle>Balance & Payouts</PageTitle>
+      <PageTitle actions={<DateRange value={range} onChange={setRange} />}>Balance & Payouts</PageTitle>
       <Card>
         <div className="text-sm text-zinc-500">Current balance owed to you</div>
         <div className="text-3xl font-bold">{money(store?.balance)}</div>

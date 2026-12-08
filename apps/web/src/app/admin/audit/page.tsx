@@ -1,5 +1,7 @@
 "use client";
 
+import { DateRange } from "@/components/DateRange";
+import { ALL_TIME, rangeWhere, type Range } from "@/lib/range";
 import { orderBy, where, type Timestamp } from "firebase/firestore";
 import { useState } from "react";
 import { ChangeList } from "@/components/ReviewHistory";
@@ -15,8 +17,9 @@ const AREAS = ["stores", "locations", "coupons", "campaigns", "categories", "are
 
 export default function AuditPage() {
   const [area, setArea] = useState("all");
+  const [range, setRange] = useState<Range>(ALL_TIME);
   const { user } = useAuth();
-  const { data, hasMore, loadMore, error } = usePaged<Log>(Col.auditLogs, [...(area === "all" ? [] : [where("collection", "==", area)]), orderBy("at", "desc")], [area]);
+  const { data, hasMore, loadMore, error } = usePaged<Log>(Col.auditLogs, [...(area === "all" ? [] : [where("collection", "==", area)]), ...rangeWhere("at", range), orderBy("at", "desc")], [area, range.from, range.to]);
   const { data: team } = useCollection<{ displayName?: string; email?: string }>(Col.merchantUsers);
   const { data: stores } = useCollection<{ name: string }>(Col.stores);
   const actor = (id?: string | null) => (!id ? "Public / system" : id === user?.uid ? "You" : nameOf(team, id));
@@ -31,6 +34,7 @@ export default function AuditPage() {
           </Select>
         }
       >Audit log</PageTitle>
+      <div className="mb-4"><DateRange value={range} onChange={setRange} /></div>
       <Card flush>
         <ErrorText>{error}</ErrorText>
         {!data.length && <p className="px-5 py-10 text-center text-sm text-zinc-500">No activity yet.</p>}
