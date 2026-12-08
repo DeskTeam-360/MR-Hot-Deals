@@ -40,7 +40,7 @@ export default function AreasPage() {
   const storeList = (list: ReturnType<typeof inside>) => (
     <div className="rounded-lg ring-1 ring-zinc-200">
       <div className="border-b border-zinc-100 px-3 py-2 text-sm font-semibold">{list.length} store(s) inside this area</div>
-      <ul className="max-h-48 overflow-auto text-sm">
+      <ul className="max-h-80 overflow-auto text-sm">
         {list.map((x) => (
           <li key={x.id} className="flex justify-between gap-3 px-3 py-1.5">
             <Link className="truncate hover:text-brand-700" href={`/admin/stores/${x.id}`}>{x.name}</Link>
@@ -116,8 +116,8 @@ export default function AreasPage() {
       <Card>
         <Table head={["Order", "Name", "Radius", "Stores", "Active", ""]} empty={!areas.length}>
           {areas.map((a) => (
-            <tr key={a.id}>
-              <td>{a.order}</td><td className="font-medium text-zinc-900">{a.name}</td><td>{a.radiusKm} km</td><td>{inside(a, a.radiusKm).length}</td>
+            <tr key={a.id} aria-current={a.id === (editing ?? viewing)} className={a.id === (editing ?? viewing) ? "[&>td]:bg-brand-50 [&>td:first-child]:shadow-[inset_4px_0_0_var(--color-brand-600)]" : undefined}>
+              <td>{a.order}</td><td className="font-medium text-zinc-900">{a.name}{a.id === (editing ?? viewing) && <span className="ml-2"><Badge tone="brand">{editing ? "editing" : "viewing"}</Badge></span>}</td><td>{a.radiusKm} km</td><td>{inside(a, a.radiusKm).length}</td>
               <td><Badge tone={a.isActive ? "green" : "neutral"}>{a.isActive ? "active" : "off"}</Badge></td>
               <td className="text-right whitespace-nowrap">
                 <Button variant="secondary" onClick={() => { setEditing(null); setViewing(a.id); }}>View</Button>{" "}
