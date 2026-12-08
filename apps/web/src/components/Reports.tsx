@@ -1,15 +1,16 @@
 "use client";
 
-import { documentId, orderBy, where } from "firebase/firestore";
+import { documentId, orderBy, where, type Timestamp } from "firebase/firestore";
 import { useMemo, useState } from "react";
 import { AnnualReport } from "./AnnualReport";
-import { BarChart } from "./BarChart";
+import { BarChart, RankBars } from "./BarChart";
 import { DateRange } from "./DateRange";
 import { RadarChart } from "./RadarChart";
 import { Button, Card, PageTitle, Select, Stat, Table } from "./ui";
 import { Col } from "@/lib/collections";
 import { downloadCsv } from "@/lib/csv";
 import { money } from "@/lib/format";
+import { peaks } from "@/lib/peaks";
 import { lastDays, rangeWhere, type Range } from "@/lib/range";
 import { useCollection } from "@/lib/hooks";
 
@@ -52,13 +53,20 @@ export function Reports({ storeId: fixed, embedded }: { storeId?: string; embedd
   const sum = (k: keyof Day) => data.reduce((n, d) => n + (d[k] ?? 0), 0);
 
   // Top deals / stores come from the redemption records in the period.
-  const { data: redemptions } = useCollection<{ couponId: string; storeId: string; amountCredited: number }>(
+  const { data: redemptions } = useCollection<{ couponId: string; storeId: string; locationId?: string; amountCredited: number; redeemedAt?: Timestamp }>(
     Col.redemptions,
     [...(storeId ? [where("storeId", "==", storeId)] : []), ...rangeWhere("redeemedAt", range), orderBy("redeemedAt", "desc")],
     [storeId, range.from, range.to],
   );
   const { data: coupons } = useCollection<{ title: string }>(Col.coupons, storeId ? [where("storeId", "==", storeId)] : [], [storeId]);
   const { data: stores } = useCollection<{ name: string }>(fixed ? null : Col.stores);
+
+  const { data: locations } = useCollection<{ label?: string; city?: string }>(storeId ? `${Col.stores}/${storeId}/${Col.locations}` : null, [], [storeId]);
+  const peak = peaks(redemptions.map((r) => r.redeemedAt));
+  const byLocation = locations.map((l) => ({
+    label: l.label || l.city || l.id,
+    value: redemptions.filter((r) => r.locationId === l.id).length,
+  })).sort((a, b) => b.value - a.value);
 
   const top = (key: "couponId" | "storeId") => {
     const m = new Map<string, number>();
@@ -142,7 +150,11 @@ export function Reports({ storeId: fixed, embedded }: { storeId?: string; embedd
         {merchant
           ? <BarChart tone="violet" title="Credited per day" data={series("credited")} format={(n) => money(n)} />
           : <BarChart tone="violet" title="Revenue per day" data={series("revenue")} format={(n) => money(n)} />}
+        <BarChart tone="teal" title="Paid purchases per day" data={series("purchases")} />
         {!storeId && <BarChart tone="amber" title="New users per day" data={series("newUsers")} />}
+        <BarChart tone="amber" title="Busiest hours (redemptions)" data={peak.hours} />
+        <RankBars title="Busiest weekdays" description="Redemptions by day of the week" data={peak.days} />
+        {storeId && <RankBars tone="violet" title="Redemptions by location" data={byLocation} />}
       </div>
 
       <div className="grid lg:grid-cols-2 gap-x-6 lg:[&>*:last-child:nth-child(odd)]:col-span-2">

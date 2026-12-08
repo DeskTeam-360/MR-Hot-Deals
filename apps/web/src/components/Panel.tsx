@@ -1,11 +1,9 @@
 "use client";
 
-import { sendPasswordResetEmail } from "firebase/auth";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Fragment, useState, type ReactNode } from "react";
+import { Fragment, type ReactNode } from "react";
 import { logout, useAuth } from "@/lib/auth";
-import { fb } from "@/lib/firebase";
 import { Wordmark } from "./ui";
 
 export type NavItem = { href: string; label: string; icon?: keyof typeof ICONS; group?: string };
@@ -39,29 +37,12 @@ function Icon({ name }: { name: keyof typeof ICONS }) {
   );
 }
 
-/** Emails the signed-in user a link to set a new password. */
-function ChangePassword({ email }: { email: string }) {
-  const [status, setStatus] = useState<"idle" | "sending" | "sent" | "failed">("idle");
-  const label = { idle: "Change password", sending: "Sending…", sent: "Check your email", failed: "Failed, try again" }[status];
-  return (
-    <button
-      type="button"
-      disabled={status === "sending" || status === "sent"}
-      className="text-xs text-zinc-500 hover:text-brand-700"
-      onClick={() => {
-        setStatus("sending");
-        sendPasswordResetEmail(fb().auth, email).then(() => setStatus("sent"), () => setStatus("failed"));
-      }}
-    >
-      {label}
-    </button>
-  );
-}
-
 /** App shell shared by the admin and merchant areas: white sidebar, brand-red accents. */
 export function Panel({ title, nav, children }: { title: string; nav: NavItem[]; children: ReactNode }) {
   const path = usePathname();
   const { user } = useAuth();
+  const accountHref = path.startsWith("/merchant") ? "/merchant/account" : "/admin/account";
+  const displayName = user?.displayName || user?.email;
   const isActive = (href: string) => href === path || (href.split("/").length > 2 && path.startsWith(href + "/")) || (href.split("/").length > 2 && path === href);
 
   return (
@@ -97,13 +78,13 @@ export function Panel({ title, nav, children }: { title: string; nav: NavItem[];
         <div className="hidden lg:block border-t border-zinc-100 p-4">
           <div className="flex items-center gap-3">
             <div className="grid h-9 w-9 place-items-center rounded-full bg-brand-100 text-sm font-semibold text-brand-700">
-              {(user?.email ?? "?").charAt(0).toUpperCase()}
+              {(displayName ?? "?").charAt(0).toUpperCase()}
             </div>
             <div className="min-w-0 flex-1">
-              <div className="truncate text-sm font-medium text-zinc-800">{user?.email}</div>
+              <Link href={accountHref} className="block truncate text-sm font-medium text-zinc-800 hover:text-brand-700">{displayName}</Link>
               <div className="flex gap-3">
                 <button onClick={logout} className="text-xs text-zinc-500 hover:text-brand-700">Sign out</button>
-                {user?.email && <ChangePassword email={user.email} />}
+                <Link href={accountHref} className="text-xs text-zinc-500 hover:text-brand-700">Account settings</Link>
               </div>
             </div>
           </div>
@@ -113,7 +94,7 @@ export function Panel({ title, nav, children }: { title: string; nav: NavItem[];
         <div className="mx-auto max-w-[1600px] px-4 py-6 sm:px-6 lg:px-10 lg:py-10">{children}</div>
         <div className="lg:hidden px-4 pb-8 text-center">
           <button onClick={logout} className="text-sm text-zinc-500 underline">Sign out ({user?.email})</button>
-          {user?.email && <div className="mt-2"><ChangePassword email={user.email} /></div>}
+          <Link href={accountHref} className="mt-2 block text-sm text-zinc-500 underline">Account settings</Link>
         </div>
       </main>
     </div>

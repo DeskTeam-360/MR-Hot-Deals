@@ -2,6 +2,7 @@
 
 import { collection, getCountFromServer, query, where, type QueryConstraint } from "firebase/firestore";
 import { useEffect, useState } from "react";
+import { Trends } from "@/components/Trends";
 import { PageTitle, Stat } from "@/components/ui";
 import { Col } from "@/lib/collections";
 import { fb } from "@/lib/firebase";
@@ -52,6 +53,7 @@ export default function AdminDashboard() {
           </div>
         </section>
       ))}
+      <Trends />
     </>
   );
 }

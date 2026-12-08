@@ -48,3 +48,27 @@ export function BarChart({ title, data, tone = "blue", format = (n) => n.toLocal
     </Card>
   );
 }
+
+/** Horizontal bars for named categories (weekday, location, …). */
+export function RankBars({ title, description, data, tone = "blue" }: { title: string; description?: string; data: Point[]; tone?: keyof typeof TONES }) {
+  const max = Math.max(1, ...data.map((d) => d.value));
+  return (
+    <Card title={title} description={description}>
+      {data.every((d) => d.value === 0) ? (
+        <div className="grid h-40 place-items-center text-sm text-zinc-400">No data in this period.</div>
+      ) : (
+        <ul className="space-y-2">
+          {data.map((d) => (
+            <li key={d.label} className="flex items-center gap-3 text-sm">
+              <span className="w-32 shrink-0 truncate text-zinc-600" title={d.label}>{d.label}</span>
+              <span className="h-3 flex-1 rounded bg-zinc-100">
+                <span className="block h-3 rounded" style={{ width: `${(d.value / max) * 100}%`, background: TONES[tone] }} />
+              </span>
+              <span className="w-10 shrink-0 text-right tabular-nums text-zinc-800">{d.value.toLocaleString("en-US")}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Card>
+  );
+}

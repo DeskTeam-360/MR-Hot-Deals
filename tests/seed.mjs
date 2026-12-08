@@ -27,4 +27,10 @@ for (let i = 0; i < 30; i++) {
   const n = 3 + ((i * 7) % 11);
   await db.doc(`statsDaily/${day}`).set({ day, redemptions: n, claims: n + 4, purchases: n % 4, revenue: n * 350, credited: n * 280, newUsers: n % 5 });
 }
+for (let i = 0; i < 40; i++) {
+  const when = new Date(Date.now() - (i % 20) * 86400000 - (i % 9) * 3600000);
+  const day = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Los_Angeles" }).format(when);
+  await db.doc(`redemptions/demo-r${i}`).set({ storeId: "joes", couponId: "kids", userId: "buyer", locationId: "l1", amountCredited: 280, redeemedAt: Timestamp.fromDate(when) });
+  await db.doc(`stores/joes/statsDaily/${day}`).set({ day, storeId: "joes", redemptions: 2, credited: 560, claims: 3, purchases: 1 }, { merge: true });
+}
 console.log("seeded");
