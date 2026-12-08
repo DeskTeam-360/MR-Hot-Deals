@@ -1,0 +1,7 @@
+# Firebase App Hosting config. Backend root directory: apps/web
+runConfig:
+  minInstances: 0
+env:
+  - variable: NEXT_PUBLIC_FIREBASE_PROJECT_ID
+    value: REPLACE_ME
+    availability: [BUILD, RUNTIME]

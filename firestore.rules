@@ -1,0 +1,79 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{db}/documents {
+    function signedIn() { return request.auth != null; }
+    function role() { return signedIn() ? request.auth.token.role : null; }
+    function isAdmin() { return role() == 'admin'; }
+    function isMerchant() { return role() in ['merchant_owner', 'merchant_staff']; }
+    function isOwner() { return role() == 'merchant_owner'; }
+    function myStore() { return request.auth.token.storeId; }
+    function onlyChanges(keys) { return request.resource.data.diff(resource.data).affectedKeys().hasOnly(keys); }
+
+    // ---- Public catalog -------------------------------------------------
+    match /categories/{id} { allow read: if true; allow write: if isAdmin(); }
+    match /campaigns/{id}  { allow read: if true; allow write: if isAdmin(); }
+
+    match /stores/{storeId} {
+      allow read: if resource.data.status == 'approved' || isAdmin()
+                  || (isMerchant() && myStore() == storeId);
+      allow create, delete: if isAdmin();
+      // Owners edit their profile but not status/commission/balance/owner.
+      allow update: if isAdmin() || (isOwner() && myStore() == storeId
+                  && !request.resource.data.diff(resource.data).affectedKeys()
+                      .hasAny(['status', 'commissionRate', 'balance', 'ownerUid']));
+
+      match /locations/{locId} {
+        allow read: if true;
+        allow write: if isAdmin() || (isOwner() && myStore() == storeId);
+      }
+    }
+
+    match /coupons/{id} {
+      allow read: if resource.data.status == 'published' || isAdmin()
+                  || (isMerchant() && resource.data.storeId == myStore());
+      allow write: if isAdmin();
+      // Owners create/edit drafts and submit for review; never publish themselves.
+      // usedCount is server-managed.
+      allow create: if isOwner() && request.resource.data.storeId == myStore()
+                    && request.resource.data.status in ['draft', 'pendingReview']
+                    && request.resource.data.usedCount == 0;
+      allow update: if isOwner() && resource.data.storeId == myStore()
+                    && request.resource.data.storeId == myStore()
+                    && request.resource.data.status in ['draft', 'pendingReview', 'ended']
+                    && request.resource.data.usedCount == resource.data.usedCount;
+    }
+
+    // ---- User data -------------------------------------------------------
+    match /users/{uid} {
+      allow read: if isAdmin() || (signedIn() && request.auth.uid == uid);
+      allow create: if signedIn() && request.auth.uid == uid
+                    && !('stripeCustomerId' in request.resource.data);
+      allow update: if signedIn() && request.auth.uid == uid
+                    && !request.resource.data.diff(resource.data).affectedKeys()
+                        .hasAny(['stripeCustomerId', 'isNewUser']);
+    }
+    // Written only by Cloud Functions.
+    match /userCoupons/{id} { allow read: if isAdmin() || (signedIn() && resource.data.userId == request.auth.uid); allow write: if false; }
+    match /orders/{id}      { allow read: if isAdmin() || (signedIn() && resource.data.userId == request.auth.uid); allow write: if false; }
+    match /redemptions/{id} {
+      allow read: if isAdmin() || (signedIn() && resource.data.userId == request.auth.uid)
+                  || (isMerchant() && resource.data.storeId == myStore());
+      allow write: if false;
+    }
+    match /redeemTokens/{id} { allow read, write: if false; }
+
+    // ---- Merchant / admin -----------------------------------------------
+    match /merchantUsers/{uid} {
+      allow read: if isAdmin() || (signedIn() && request.auth.uid == uid)
+                  || (isOwner() && resource.data.storeId == myStore());
+      allow update: if isOwner() && resource.data.storeId == myStore() && onlyChanges(['allowedLocationIds']);
+      allow create, delete: if isAdmin();
+    }
+    match /merchantApplications/{id} {
+      allow create: if request.resource.data.status == 'submitted';
+      allow read, update, delete: if isAdmin();
+    }
+    match /ledger/{id}  { allow read: if isAdmin() || (isOwner() && resource.data.storeId == myStore()); allow write: if false; }
+    match /payouts/{id} { allow read: if isAdmin() || (isOwner() && resource.data.storeId == myStore()); allow write: if isAdmin(); }
+  }
+}

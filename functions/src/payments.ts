@@ -1,0 +1,107 @@
+/**
+ * Stripe: funds are collected into the platform account (no Connect).
+ * Store balances are credited later, on redemption (see redeem.ts).
+ *
+ * Secrets: firebase functions:secrets:set STRIPE_SECRET_KEY / STRIPE_WEBHOOK_SECRET
+ */
+import { FieldValue } from "firebase-admin/firestore";
+import { defineSecret } from "firebase-functions/params";
+import { HttpsError, onCall, onRequest } from "firebase-functions/v2/https";
+import Stripe from "stripe";
+import { Col } from "./collections";
+import { db, requireUser } from "./common";
+
+const STRIPE_SECRET_KEY = defineSecret("STRIPE_SECRET_KEY");
+const STRIPE_WEBHOOK_SECRET = defineSecret("STRIPE_WEBHOOK_SECRET");
+const stripe = () => new Stripe(STRIPE_SECRET_KEY.value());
+
+async function loadPublishedCoupon(couponId: string) {
+  const coupon = (await db.collection(Col.coupons).doc(couponId).get()).data();
+  if (!coupon || coupon.status !== "published") {
+    throw new HttpsError("not-found", "Deal not available.");
+  }
+  return coupon;
+}
+
+async function grantCoupon(userId: string, couponId: string, storeId: string, orderId: string | null) {
+  await db.collection(Col.userCoupons).add({
+    userId, couponId, storeId, orderId, status: "active",
+    acquiredAt: FieldValue.serverTimestamp(),
+  });
+}
+
+/** Free deals: add straight to the wallet. */
+export const claimCoupon = onCall(async (req) => {
+  const uid = requireUser(req);
+  const couponId = String(req.data?.couponId ?? "");
+  const coupon = await loadPublishedCoupon(couponId);
+  if ((coupon.price ?? 0) > 0) throw new HttpsError("failed-precondition", "This deal must be purchased.");
+  const existing = await db.collection(Col.userCoupons)
+    .where("userId", "==", uid).where("couponId", "==", couponId).limit(1).get();
+  if (!existing.empty) throw new HttpsError("already-exists", "Already in your wallet.");
+  // TODO: enforce newUserOnly (users/{uid}.isNewUser) and quota.
+  await grantCoupon(uid, couponId, coupon.storeId, null);
+  return { ok: true };
+});
+
+/** Paid deals: returns PaymentSheet params for flutter_stripe. */
+export const createPaymentIntent = onCall({ secrets: [STRIPE_SECRET_KEY] }, async (req) => {
+  const uid = requireUser(req);
+  const couponId = String(req.data?.couponId ?? "");
+  const coupon = await loadPublishedCoupon(couponId);
+  if (!(coupon.price > 0)) throw new HttpsError("failed-precondition", "This deal is free.");
+
+  const s = stripe();
+  const userRef = db.collection(Col.users).doc(uid);
+  let customerId = (await userRef.get()).data()?.stripeCustomerId as string | undefined;
+  if (!customerId) {
+    customerId = (await s.customers.create({ metadata: { uid } })).id;
+    await userRef.set({ stripeCustomerId: customerId }, { merge: true });
+  }
+
+  const orderRef = db.collection(Col.orders).doc();
+  const intent = await s.paymentIntents.create({
+    amount: coupon.price,
+    currency: coupon.currency ?? "usd",
+    customer: customerId,
+    automatic_payment_methods: { enabled: true },
+    metadata: { uid, couponId, storeId: coupon.storeId, orderId: orderRef.id },
+  }, { idempotencyKey: orderRef.id });
+
+  await orderRef.set({
+    userId: uid, couponId, storeId: coupon.storeId, amount: coupon.price,
+    currency: coupon.currency ?? "usd", stripePaymentIntentId: intent.id,
+    status: "pending", createdAt: FieldValue.serverTimestamp(),
+  });
+  const ephemeralKey = await s.ephemeralKeys.create({ customer: customerId }, { apiVersion: "2025-08-27.basil" });
+  return { clientSecret: intent.client_secret, customerId, ephemeralKey: ephemeralKey.secret, orderId: orderRef.id };
+});
+
+export const stripeWebhook = onRequest({ secrets: [STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET] }, async (req, res) => {
+  let event: Stripe.Event;
+  try {
+    event = stripe().webhooks.constructEvent(
+      req.rawBody, req.headers["stripe-signature"] as string, STRIPE_WEBHOOK_SECRET.value());
+  } catch (e) {
+    res.status(400).send(`Webhook error: ${(e as Error).message}`);
+    return;
+  }
+
+  if (event.type === "payment_intent.succeeded") {
+    const pi = event.data.object;
+    const { uid, couponId, storeId, orderId } = pi.metadata;
+    const orderRef = db.collection(Col.orders).doc(orderId);
+    // Idempotent: Stripe may deliver the same event more than once.
+    const granted = await db.runTransaction(async (tx) => {
+      const order = (await tx.get(orderRef)).data();
+      if (!order || order.status === "paid") return false;
+      tx.update(orderRef, { status: "paid", paidAt: FieldValue.serverTimestamp() });
+      return true;
+    });
+    if (granted) await grantCoupon(uid, couponId, storeId, orderId);
+  } else if (event.type === "payment_intent.payment_failed") {
+    const { orderId } = event.data.object.metadata;
+    if (orderId) await db.collection(Col.orders).doc(orderId).update({ status: "failed" });
+  }
+  res.json({ received: true });
+});

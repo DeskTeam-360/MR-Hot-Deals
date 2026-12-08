@@ -1,0 +1,15 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+    match /public/{all=**} { allow read: if true; }
+    // stores/{storeId}/... images: owner of that store or admin
+    match /public/stores/{storeId}/{file=**} {
+      allow write: if request.auth != null && request.resource.size < 5 * 1024 * 1024
+        && request.resource.contentType.matches('image/.*')
+        && (request.auth.token.role == 'admin'
+            || (request.auth.token.role == 'merchant_owner' && request.auth.token.storeId == storeId));
+    }
+    match /public/{other=**} { allow write: if request.auth != null && request.auth.token.role == 'admin'; }
+    match /applications/{file=**} { allow create: if request.resource.size < 10 * 1024 * 1024; allow read: if request.auth.token.role == 'admin'; }
+  }
+}

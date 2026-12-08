@@ -1,0 +1,20 @@
+{
+  "indexes": [
+    { "collectionGroup": "coupons", "queryScope": "COLLECTION", "fields": [
+      { "fieldPath": "storeId", "order": "ASCENDING" }, { "fieldPath": "status", "order": "ASCENDING" } ] },
+    { "collectionGroup": "coupons", "queryScope": "COLLECTION", "fields": [
+      { "fieldPath": "status", "order": "ASCENDING" }, { "fieldPath": "categoryIds", "arrayConfig": "CONTAINS" } ] },
+    { "collectionGroup": "userCoupons", "queryScope": "COLLECTION", "fields": [
+      { "fieldPath": "userId", "order": "ASCENDING" }, { "fieldPath": "acquiredAt", "order": "DESCENDING" } ] },
+    { "collectionGroup": "redeemTokens", "queryScope": "COLLECTION", "fields": [
+      { "fieldPath": "storeId", "order": "ASCENDING" }, { "fieldPath": "code", "order": "ASCENDING" },
+      { "fieldPath": "expiresAt", "order": "ASCENDING" } ] },
+    { "collectionGroup": "redemptions", "queryScope": "COLLECTION", "fields": [
+      { "fieldPath": "storeId", "order": "ASCENDING" }, { "fieldPath": "redeemedAt", "order": "DESCENDING" } ] },
+    { "collectionGroup": "locations", "queryScope": "COLLECTION_GROUP", "fields": [
+      { "fieldPath": "geo.geohash", "order": "ASCENDING" } ] }
+  ],
+  "fieldOverrides": [
+    { "collectionGroup": "redeemTokens", "fieldPath": "expiresAt", "ttl": true, "indexes": [] }
+  ]
+}
