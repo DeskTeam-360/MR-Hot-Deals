@@ -22,4 +22,14 @@ void main() {
     expect(haversineKm(0, 0, 0, 1), closeTo(111.19, 0.1));
     expect(haversineKm(33.7, -116.2, 33.7, -116.2), 0);
   });
+
+  test('opening hours, including past midnight', () {
+    final l = StoreLocation.fromMap('l', 's', {
+      'openingHours': {'mon': {'open': '18:00', 'close': '02:00'}},
+    });
+    expect(l.isOpenAt(DateTime(2026, 12, 7, 19)), isTrue); // Monday
+    expect(l.isOpenAt(DateTime(2026, 12, 8, 1)), isTrue); // Tue 01:00
+    expect(l.isOpenAt(DateTime(2026, 12, 8, 3)), isFalse);
+    expect(StoreLocation.fromMap('l', 's', {}).isOpenAt(DateTime.now()), isNull);
+  });
 }

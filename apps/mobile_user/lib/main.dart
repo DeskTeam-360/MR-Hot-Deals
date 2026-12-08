@@ -1,18 +1,15 @@
-import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'core/router.dart';
 import 'core/theme.dart';
+import 'data/push.dart';
+import 'firebase_options.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  try {
-    // TODO: run `flutterfire configure` and pass DefaultFirebaseOptions.currentPlatform.
-    await Firebase.initializeApp();
-  } catch (e) {
-    debugPrint('Firebase not configured yet, running on mock data: $e');
-  }
+  await initFirebase();
+  Push.init();
   runApp(const ProviderScope(child: MrHotDealsApp()));
 }
 

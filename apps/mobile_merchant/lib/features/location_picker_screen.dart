@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:shared_models/shared_models.dart';
 
@@ -17,7 +18,9 @@ class LocationPickerScreen extends StatelessWidget {
         .doc(storeId)
         .collection(Col.locations);
     return Scaffold(
-      appBar: AppBar(title: const Text('Select Location')),
+      appBar: AppBar(title: const Text('Select Location'), actions: [
+        IconButton(tooltip: 'Sign out', onPressed: () => FirebaseAuth.instance.signOut(), icon: const Icon(Icons.logout)),
+      ]),
       body: StreamBuilder(
         stream: query.snapshots(),
         builder: (context, snap) {

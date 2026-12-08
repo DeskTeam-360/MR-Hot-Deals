@@ -40,7 +40,12 @@ export const claimCoupon = onCall(async (req) => {
   const existing = await db.collection(Col.userCoupons)
     .where("userId", "==", uid).where("couponId", "==", couponId).limit(1).get();
   if (!existing.empty) throw new HttpsError("already-exists", "Already in your wallet.");
-  // TODO: enforce newUserOnly (users/{uid}.isNewUser) and quota.
+  if (coupon.quota != null && (coupon.usedCount ?? 0) >= coupon.quota) throw new HttpsError("failed-precondition", "This deal is sold out.");
+  if (coupon.endAt && coupon.endAt.toDate() < new Date()) throw new HttpsError("failed-precondition", "This deal has ended.");
+  if (coupon.newUserOnly) {
+    const redeemed = await db.collection(Col.redemptions).where("userId", "==", uid).limit(1).get();
+    if (!redeemed.empty) throw new HttpsError("failed-precondition", "This deal is for new users only.");
+  }
   await grantCoupon(uid, couponId, coupon.storeId, null);
   return { ok: true };
 });

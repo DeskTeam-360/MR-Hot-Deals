@@ -82,11 +82,15 @@ class StoreLocation {
     required this.lng,
     required this.geohash,
     this.label,
+    this.openingHours = const {},
   });
 
   final String id;
   final String storeId;
   final String? label;
+
+  /// {"mon": {"open": "10:00", "close": "21:00"} | null, ... "sun"}
+  final Map<String, dynamic> openingHours;
   final String address;
   final String city;
   final String state;
@@ -99,6 +103,28 @@ class StoreLocation {
   final String geohash;
 
   String get fullAddress => '$address, $city, $state $zip';
+
+  bool get hasCoordinates => !(lat == 0 && lng == 0);
+
+  /// Open at [now] (the store's wall-clock time)? null when hours are unknown.
+  bool? isOpenAt(DateTime now) {
+    const days = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'];
+    if (!days.any((d) => openingHours[d] != null)) return null;
+    final i = now.weekday - 1;
+    final time = '${now.hour.toString().padLeft(2, '0')}:${now.minute.toString().padLeft(2, '0')}';
+    final today = openingHours[days[i]] as Map?;
+    final yesterday = openingHours[days[(i + 6) % 7]] as Map?;
+    // Yesterday's shift that runs past midnight.
+    if (yesterday != null &&
+        (yesterday['close'] as String).compareTo(yesterday['open'] as String) <= 0 &&
+        time.compareTo(yesterday['close'] as String) < 0) {
+      return true;
+    }
+    if (today == null) return false;
+    final open = today['open'] as String, close = today['close'] as String;
+    if (close.compareTo(open) <= 0) return time.compareTo(open) >= 0;
+    return time.compareTo(open) >= 0 && time.compareTo(close) < 0;
+  }
 
   factory StoreLocation.fromMap(
           String id, String storeId, Map<String, dynamic> m) =>
@@ -113,6 +139,7 @@ class StoreLocation {
         lat: readDouble(m['lat']),
         lng: readDouble(m['lng']),
         geohash: (m['geo'] as Map?)?['geohash'] as String? ?? '',
+        openingHours: (m['openingHours'] as Map?)?.cast<String, dynamic>() ?? const {},
       );
 
   Map<String, dynamic> toMap() => {

@@ -1,10 +1,8 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
-import 'location_picker_screen.dart';
 
-/// Staff sign-in. Accounts are created by the store owner / admin; the user
-/// must carry the `merchant_owner` or `merchant_staff` custom claim.
+/// Staff sign-in. Accounts are created by the store owner / admin.
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
 
@@ -24,20 +22,13 @@ class _LoginScreenState extends State<LoginScreen> {
       _error = null;
     });
     try {
-      final cred = await FirebaseAuth.instance.signInWithEmailAndPassword(
+      // AuthGate reacts to the sign-in and checks the merchant role.
+      await FirebaseAuth.instance.signInWithEmailAndPassword(
           email: _email.text.trim(), password: _password.text);
-      final claims = (await cred.user!.getIdTokenResult()).claims ?? {};
-      final role = claims['role'];
-      if (role != 'merchant_owner' && role != 'merchant_staff') {
-        await FirebaseAuth.instance.signOut();
-        throw Exception('This account is not a merchant account.');
-      }
-      if (!mounted) return;
-      Navigator.of(context).pushReplacement(MaterialPageRoute(
-          builder: (_) =>
-              LocationPickerScreen(storeId: claims['storeId'] as String)));
+    } on FirebaseAuthException catch (e) {
+      if (mounted) setState(() => _error = e.message ?? 'Sign-in failed.');
     } catch (e) {
-      setState(() => _error = e.toString());
+      if (mounted) setState(() => _error = e.toString());
     } finally {
       if (mounted) setState(() => _busy = false);
     }

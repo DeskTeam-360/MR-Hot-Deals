@@ -1,18 +1,13 @@
-import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 
-import 'features/login_screen.dart';
+import 'features/auth_gate.dart';
+import 'firebase_options.dart';
 
-const brandRed = Color(0xFFD7092B);
+const brandRed = Color(0xFFDC1F3E);
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  try {
-    // TODO: `flutterfire configure` -> DefaultFirebaseOptions.currentPlatform
-    await Firebase.initializeApp();
-  } catch (e) {
-    debugPrint('Firebase not configured yet: $e');
-  }
+  await initFirebase();
   runApp(const MerchantApp());
 }
 
@@ -33,6 +28,6 @@ class MerchantApp extends StatelessWidget {
                 shape: const StadiumBorder()),
           ),
         ),
-        home: const LoginScreen(),
+        home: const AuthGate(),
       );
 }

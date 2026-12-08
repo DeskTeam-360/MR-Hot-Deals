@@ -2,6 +2,7 @@ import 'package:cloud_functions/cloud_functions.dart';
 import 'package:flutter/material.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 
+import 'history_screen.dart';
 import 'verify_screen.dart';
 
 /// Scans the user's rotating QR (or accepts the 6-digit fallback code) and
@@ -73,7 +74,13 @@ class _ScanScreenState extends State<ScanScreen> {
   @override
   Widget build(BuildContext context) => Scaffold(
         appBar: AppBar(title: const Text('Scan Coupon'), actions: [
-          IconButton(onPressed: _enterCode, icon: const Icon(Icons.dialpad)),
+          IconButton(tooltip: 'Enter code', onPressed: _enterCode, icon: const Icon(Icons.dialpad)),
+          IconButton(
+            tooltip: 'History',
+            icon: const Icon(Icons.history),
+            onPressed: () => Navigator.of(context).push(MaterialPageRoute(
+                builder: (_) => HistoryScreen(storeId: widget.storeId, locationId: widget.locationId))),
+          ),
         ]),
         body: Stack(children: [
           MobileScanner(

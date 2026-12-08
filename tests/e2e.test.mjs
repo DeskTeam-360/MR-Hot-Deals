@@ -176,6 +176,16 @@ test("refund: redeemed coupons are refused", async () => {
   assert.equal((await aDb.doc("orders/o1").get()).data().status, "paid");
 });
 
+test("claim: free deal once; sold-out and new-user rules enforced", async () => {
+  await aDb.doc("coupons/free").set({ ...baseCoupon, price: 0, status: "published" });
+  await aDb.doc("coupons/soldout").set({ ...baseCoupon, price: 0, status: "published", quota: 1, usedCount: 1 });
+  await aDb.doc("coupons/newbie").set({ ...baseCoupon, price: 0, status: "published", newUserOnly: true });
+  await shopper.call("claimCoupon", { couponId: "free" });
+  await failsWith(shopper.call("claimCoupon", { couponId: "free" }), /already/i);
+  await failsWith(shopper.call("claimCoupon", { couponId: "soldout" }), /sold out/i);
+  await failsWith(shopper.call("claimCoupon", { couponId: "newbie" }), /new users/i);
+});
+
 test("users: list, block and admin role management are admin-only", async () => {
   await denied(owner.call("adminListUsers", {}));
   const { users } = await admin.call("adminListUsers", {});

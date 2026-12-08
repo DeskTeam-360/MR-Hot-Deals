@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 
 abstract final class AppColors {
-  static const red = Color(0xFFD7092B);
-  static const redDark = Color(0xFFA8001C);
-  static const redSoft = Color(0xFFFDECEE);
+  static const red = Color(0xFFDC1F3E);
+  static const redDark = Color(0xFF9A1532);
+  static const redSoft = Color(0xFFFFF1F3);
   static const ink = Color(0xFF1B1B1F);
   static const muted = Color(0xFF6B6B73);
   static const surface = Color(0xFFF6F6F8);

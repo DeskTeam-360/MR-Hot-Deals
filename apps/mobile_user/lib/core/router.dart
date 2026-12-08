@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../features/auth/login_screen.dart';
 import '../features/categories/categories_screen.dart';
 import '../features/coupons/coupons_screen.dart';
 import '../features/coupons/redeem_qr_screen.dart';
@@ -9,6 +10,7 @@ import '../features/deal/store_detail_screen.dart';
 import '../features/home/home_screen.dart';
 import '../features/maps/maps_screen.dart';
 import '../features/profile/profile_screen.dart';
+import '../features/search/search_screen.dart';
 
 final appRouter = GoRouter(
   initialLocation: '/home',
@@ -22,6 +24,13 @@ final appRouter = GoRouter(
         _branch('/coupons', const CouponsScreen()),
         _branch('/profile', const ProfileScreen()),
       ],
+    ),
+    GoRoute(path: '/login', builder: (_, _) => const LoginScreen()),
+    GoRoute(path: '/search', builder: (_, _) => const SearchScreen()),
+    GoRoute(path: '/saved', builder: (_, _) => const SavedDealsScreen()),
+    GoRoute(
+      path: '/category/:id',
+      builder: (_, s) => CategoryDealsScreen(categoryId: s.pathParameters['id']!),
     ),
     GoRoute(
       path: '/store/:id',
