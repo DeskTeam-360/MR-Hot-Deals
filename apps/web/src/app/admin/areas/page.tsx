@@ -4,11 +4,12 @@ import { addDoc, collection, deleteDoc, doc, orderBy, updateDoc } from "firebase
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useState } from "react";
+import { PlaceSearch } from "@/components/PlaceSearch";
 import type { LocationDoc } from "@/components/LocationsManager";
 import { Badge, Button, Card, ErrorText, Field, Input, PageTitle, Table, useAction } from "@/components/ui";
 import { Col } from "@/lib/collections";
 import { fb } from "@/lib/firebase";
-import { geocode, haversineKm, parseLatLng } from "@/lib/geo";
+import { haversineKm, parseLatLng } from "@/lib/geo";
 import { useCollection, useCollectionGroup, type WithId } from "@/lib/hooks";
 
 const AreaMap = dynamic(() => import("@/components/AreaMap"), { ssr: false, loading: () => <div className="h-[360px] rounded-lg bg-zinc-100" /> });
@@ -80,19 +81,19 @@ export default function AreasPage() {
         <Card title={editing === "new" ? "New area" : "Edit area"}>
           <form className="grid lg:grid-cols-2 gap-6" onSubmit={(e) => { e.preventDefault(); run(save); }}>
             <div className="space-y-4">
+              <Field label="Search a place" group>
+                {/* Picking a result sets the centre, and the name if it is still empty. */}
+                <PlaceSearch near={() => center ?? undefined} onPick={(p, name) => {
+                  setCoords(p);
+                  if (name) setF((prev) => (prev.name.trim() ? prev : { ...prev, name }));
+                }} />
+              </Field>
               <Field label="Name"><Input required value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} placeholder="Coachella Valley, CA" /></Field>
               <div className="grid grid-cols-2 gap-3">
                 <Field label="Latitude"><Input required inputMode="decimal" placeholder="33.7206" value={f.lat} onChange={(e) => typeCoord("lat", e.target.value)} /></Field>
                 <Field label="Longitude"><Input required inputMode="decimal" placeholder="-116.2156" value={f.lng} onChange={(e) => typeCoord("lng", e.target.value)} /></Field>
               </div>
-              <div className="flex flex-wrap items-center gap-2 text-xs text-zinc-500">
-                <Button type="button" variant="secondary" onClick={() => run(async () => {
-                  const r = await geocode(f.name);
-                  if (!r) throw new Error("Place not found.");
-                  setCoords(r);
-                })}>Find from name</Button>
-                or click the map, or paste &quot;lat, lng&quot;.
-              </div>
+              <p className="text-xs text-zinc-500">Search above, click the map, or paste &quot;lat, lng&quot;.</p>
               <Field label={`Radius: ${f.radiusKm} km`}><input type="range" min="2" max="200" value={f.radiusKm} onChange={(e) => setF({ ...f, radiusKm: e.target.value })} className="w-full accent-brand-600" /></Field>
               <Field label="Order"><Input type="number" value={f.order} onChange={(e) => setF({ ...f, order: e.target.value })} /></Field>
               <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={f.isActive} onChange={(e) => setF({ ...f, isActive: e.target.checked })} />Active</label>

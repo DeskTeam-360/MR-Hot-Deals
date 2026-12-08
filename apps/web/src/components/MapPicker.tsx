@@ -3,7 +3,7 @@
 import "leaflet/dist/leaflet.css";
 import L from "leaflet";
 import { useEffect, useState } from "react";
-import { parseLatLng, searchPlaces, type PlaceResult } from "@/lib/geo";
+import { PlaceSearch } from "./PlaceSearch";
 import { MapContainer, Marker, TileLayer, useMap, useMapEvents } from "react-leaflet";
 
 export type LatLng = { lat: number; lng: number };
@@ -32,58 +32,6 @@ function Follow({ value }: { value: LatLng | null }) {
   return null;
 }
 
-/** Search box: places via Nominatim, or a pasted "lat, lng" / Google Maps link. */
-function SearchBox({ onPick, near }: { onPick: (p: LatLng) => void; near: () => LatLng }) {
-  const [q, setQ] = useState("");
-  const [results, setResults] = useState<PlaceResult[] | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  async function search() {
-    const text = q.trim();
-    if (!text) return;
-    const pair = parseLatLng(text);
-    if (pair) { onPick(pair); setResults(null); return; }
-    setBusy(true); setError(null);
-    try { setResults(await searchPlaces(text, near())); }
-    catch (e) { setError((e as Error).message); }
-    finally { setBusy(false); }
-  }
-
-  return (
-    <div className="relative mb-2">
-      <div className="flex gap-2">
-        <input
-          value={q}
-          onChange={(e) => setQ(e.target.value)}
-          // The picker sits inside the location <form>: Enter must search, not submit.
-          onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); search(); } if (e.key === "Escape") setResults(null); }}
-          placeholder="Search a place or address, or paste lat, lng"
-          className="w-full rounded-md border border-zinc-300 bg-white px-2 py-1.5 text-sm"
-        />
-        <button type="button" onClick={search} disabled={busy}
-          className="rounded-md border border-zinc-300 bg-white px-3 py-1.5 text-sm hover:bg-zinc-100 disabled:opacity-50">
-          {busy ? "…" : "Search"}
-        </button>
-      </div>
-      {error && <p className="text-xs text-red-600 mt-1">{error}</p>}
-      {results && (
-        <ul className="absolute z-[1000] mt-1 w-full max-h-64 overflow-auto rounded-md border bg-white shadow-lg text-sm">
-          {results.length === 0 && <li className="px-3 py-2 text-zinc-500">No places found.</li>}
-          {results.map((r) => (
-            <li key={`${r.lat},${r.lng}`}>
-              <button type="button" className="w-full text-left px-3 py-2 hover:bg-zinc-100"
-                onClick={() => { onPick({ lat: r.lat, lng: r.lng }); setResults(null); setQ(r.name.split(",")[0]); }}>
-                {r.name}
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
-    </div>
-  );
-}
-
 /** Exposes the live map centre to the search box (for nearby-biased results). */
 function TrackCenter({ onMove }: { onMove: (p: LatLng) => void }) {
   const map = useMapEvents({ moveend: () => { const c = map.getCenter(); onMove({ lat: c.lat, lng: c.lng }); } });
@@ -98,7 +46,7 @@ export default function MapPicker({ value, onChange, height = 320 }: {
   const [viewCenter, setViewCenter] = useState<LatLng>(center);
   return (
     <div>
-    <SearchBox onPick={onChange} near={() => viewCenter} />
+    <PlaceSearch onPick={onChange} near={() => viewCenter} />
     <div style={{ height }} className="rounded-md overflow-hidden border border-zinc-300 relative z-0">
       <MapContainer center={[center.lat, center.lng]} zoom={value ? 15 : 10} style={{ height: "100%", width: "100%" }}>
         <TileLayer
