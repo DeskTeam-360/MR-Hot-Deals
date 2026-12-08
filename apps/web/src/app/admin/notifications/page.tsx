@@ -4,7 +4,7 @@ import { DateRange } from "@/components/DateRange";
 import { ALL_TIME, rangeWhere, type Range } from "@/lib/range";
 import { orderBy, where, type Timestamp } from "firebase/firestore";
 import { useState } from "react";
-import { Button, Card, ErrorText, Field, Input, Notice, PageTitle, Select, Table, Textarea, useAction } from "@/components/ui";
+import { Button, Card, ErrorText, Field, Input, PageTitle, Select, Table, Textarea, useAction } from "@/components/ui";
 import { Col } from "@/lib/collections";
 import { call } from "@/lib/firebase";
 import { date } from "@/lib/format";
@@ -32,7 +32,6 @@ export default function NotificationsPage() {
   return (
     <>
       <PageTitle description="Push notifications to the mobile app.">Notifications</PageTitle>
-      <div className="mb-4"><Notice>Phones receive these only once the mobile app registers for push (topics &quot;all&quot; and &quot;area_…&quot;). That part of the app is not built yet.</Notice></div>
       <Card title="New notification">
         <form className="grid md:grid-cols-2 gap-5" onSubmit={(e) => { e.preventDefault(); setDone(false); send(); }}>
           <Field label="Title" hint={`${f.title.length}/60`}><Input required maxLength={60} value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} /></Field>
