@@ -106,7 +106,7 @@ export function Reports({ storeId: fixed, embedded }: { storeId?: string; embedd
         ]}
       />
 
-      <div className="grid lg:grid-cols-2 gap-x-6">
+      <div className="grid lg:grid-cols-2 gap-x-6 lg:[&>*:last-child:nth-child(odd)]:col-span-2">
         <BarChart title="Redemptions per day" data={series("redemptions")} />
         <BarChart tone="teal" title="Free claims per day" data={series("claims")} />
         {merchant
@@ -115,7 +115,7 @@ export function Reports({ storeId: fixed, embedded }: { storeId?: string; embedd
         {!storeId && <BarChart tone="amber" title="New users per day" data={series("newUsers")} />}
       </div>
 
-      <div className="grid lg:grid-cols-2 gap-x-6">
+      <div className="grid lg:grid-cols-2 gap-x-6 lg:[&>*:last-child:nth-child(odd)]:col-span-2">
         <Card title="Top deals" description="By redemptions in the period">
           <Table head={["Deal", "Redemptions"]} empty={!redemptions.length}>
             {top("couponId").map(([id, n]) => <tr key={id}><td>{title(id)}</td><td>{n}</td></tr>)}
