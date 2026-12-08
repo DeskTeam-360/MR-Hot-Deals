@@ -3,6 +3,7 @@
 import { doc, orderBy, serverTimestamp, setDoc, where } from "firebase/firestore";
 import { useState } from "react";
 import { DealPicker } from "@/components/DealPicker";
+import { HomePreview } from "@/components/HomePreview";
 import { ImageUpload } from "@/components/ImageUpload";
 import { Button, Card, ErrorText, Field, Input, Notice, PageTitle, Select, useAction } from "@/components/ui";
 import { Col } from "@/lib/collections";
@@ -30,8 +31,8 @@ function Editor({ initial }: { initial: Section[] }) {
   const [sections, setSections] = useState<Section[]>(initial);
   const [saved, setSaved] = useState(false);
   const [addType, setAddType] = useState<SectionType>("featured");
-  const { data: campaigns } = useCollection<{ title: string; deletedAt?: unknown }>(Col.campaigns, [orderBy("order")]);
-  const { data: coupons } = useCollection<{ title: string; storeId: string }>(Col.coupons, [where("status", "==", "published")]);
+  const { data: campaigns } = useCollection<{ title: string; deletedAt?: unknown; bannerUrl?: string | null; couponIds?: string[] }>(Col.campaigns, [orderBy("order")]);
+  const { data: coupons } = useCollection<{ title: string; storeId: string; images?: string[] }>(Col.coupons, [where("status", "==", "published")]);
   const { busy, error, run } = useAction();
 
   const change = (next: Section[]) => { setSections(next); setSaved(false); };
@@ -90,30 +91,9 @@ function Editor({ initial }: { initial: Section[] }) {
             <Button variant="secondary" onClick={() => change([...sections, { id: `${addType}-${Date.now()}`, type: addType, title: TYPES[addType], enabled: true }])}>+ Add section</Button>
           </div>
         </div>
-        <div className="shrink-0 self-center xl:self-start xl:sticky xl:top-6 w-[260px] overflow-hidden rounded-[2rem] border-[6px] border-zinc-900 bg-white">
-          <div className="bg-brand-600 p-4 text-white">
-            <div className="text-xl font-black italic">Mr. Hot Deals</div>
-            <div className="mt-2 rounded-full bg-white px-3 py-1.5 text-xs text-zinc-400">Search Places</div>
-          </div>
-          <div className="h-[420px] space-y-3 overflow-y-auto p-3">
-            {sections.filter((s) => s.enabled).map((s) => (
-              <div key={s.id}>
-                {s.type !== "banner" && <div className="mb-1 text-xs font-semibold">{s.title}</div>}
-                {s.type === "banner" ? (
-                  s.imageUrl
-                    // eslint-disable-next-line @next/next/no-img-element
-                    ? <img src={s.imageUrl} alt={s.title} className="h-20 w-full rounded-lg object-cover" />
-                    : <div className="grid h-20 place-items-center rounded-lg bg-brand-50 text-xs text-brand-400">Banner</div>
-                ) : (
-                  <div className={s.type === "nearby" ? "grid grid-cols-2 gap-2" : "flex gap-2"}>
-                    {Array.from({ length: s.type === "categories" || s.type === "nearby" ? 4 : 2 }, (_, k) => (
-                      <div key={k} className={`rounded-lg bg-zinc-100 ${s.type === "categories" ? "h-10 w-10" : s.type === "nearby" ? "h-20" : "h-14 flex-1"}`} />
-                    ))}
-                  </div>
-                )}
-              </div>
-            ))}
-          </div>
+        <div className="shrink-0 self-center xl:self-start xl:sticky xl:top-6">
+          <HomePreview sections={sections} coupons={coupons} campaigns={campaigns} />
+          <p className="mt-2 text-center text-xs text-zinc-400">&quot;Nearby&quot; shows any 4 live deals here.</p>
         </div>
       </div>
     </>
