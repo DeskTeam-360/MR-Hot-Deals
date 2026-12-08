@@ -75,16 +75,6 @@
       ]
     },
     {
-      "collectionGroup": "locations",
-      "queryScope": "COLLECTION_GROUP",
-      "fields": [
-        {
-          "fieldPath": "geo.geohash",
-          "order": "ASCENDING"
-        }
-      ]
-    },
-    {
       "collectionGroup": "ledger",
       "queryScope": "COLLECTION",
       "fields": [
@@ -133,6 +123,24 @@
       "fieldPath": "expiresAt",
       "ttl": true,
       "indexes": []
+    },
+    {
+      "collectionGroup": "locations",
+      "fieldPath": "geo.geohash",
+      "indexes": [
+        {
+          "order": "ASCENDING",
+          "queryScope": "COLLECTION"
+        },
+        {
+          "order": "DESCENDING",
+          "queryScope": "COLLECTION"
+        },
+        {
+          "order": "ASCENDING",
+          "queryScope": "COLLECTION_GROUP"
+        }
+      ]
     }
   ]
 }
