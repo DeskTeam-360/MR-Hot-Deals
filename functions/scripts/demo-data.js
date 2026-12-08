@@ -2,6 +2,9 @@
 //
 //   node scripts/demo-data.js          add demo data
 //   node scripts/demo-data.js remove   delete what the last run added
+//   node scripts/demo-data.js images   add random photos to existing demo data
+//
+// Photos are random placeholders served by picsum.photos (not related to the deal).
 //
 // Uses your Firebase CLI login. Every id starts with "demo-", emails use
 // example.test and accounts get no password, so nobody can sign in with them.
@@ -190,6 +193,29 @@ async function commit(writes) {
   for (let i = 0; i < writes.length; i += 400) await post(`${FS_BASE}/${DOCS}:commit`, { writes: writes.slice(i, i + 400) });
 }
 
+// Stable random photo per record, in the recommended sizes.
+const photo = (seed, w, h) => `https://picsum.photos/seed/${seed}/${w}/${h}`;
+function imagesFor(p) {
+  const [col, id, sub] = p.split("/");
+  if (sub) return null;
+  if (col === "stores") return { logoUrl: photo(`${id}-logo`, 512, 512), coverImages: [photo(`${id}-cover`, 1200, 600)] };
+  if (col === "coupons") return { images: [photo(id, 1200, 800)] };
+  if (col === "campaigns") return { bannerUrl: photo(id, 1200, 400) };
+  return null;
+}
+
+async function images() {
+  if (!fs.existsSync(MANIFEST)) throw new Error("No manifest found: run `node scripts/demo-data.js` first.");
+  const { paths } = JSON.parse(fs.readFileSync(MANIFEST, "utf8"));
+  const writes = paths.filter(imagesFor).map((p) => {
+    const data = imagesFor(p);
+    // updateMask: only image fields change; deleted records are not recreated.
+    return { update: { name: `${DOCS}/${p}`, fields: fields(data) }, updateMask: { fieldPaths: Object.keys(data) }, currentDocument: { exists: true } };
+  });
+  await commit(writes);
+  console.log(`Added photos to ${writes.length} demo records in ${PROJECT}.`);
+}
+
 async function add() {
   const { docs, users } = build();
   // statsDaily ids are dates, so refuse to overwrite real counters.
@@ -198,6 +224,7 @@ async function add() {
   realDays.forEach((p) => delete docs[p]);
 
   const paths = Object.keys(docs);
+  paths.forEach((p) => Object.assign(docs[p], imagesFor(p)));
   fs.writeFileSync(MANIFEST, JSON.stringify({ paths, users: users.map((u) => u.localId) }));
   for (const { claims, ...u } of users) {
     await post(`${AUTH_BASE}/projects/${PROJECT}/accounts`, u).catch((e) => { if (!/DUPLICATE|EXISTS/.test(e.message)) throw e; });
@@ -218,5 +245,5 @@ async function remove() {
 
 (async () => {
   token = await accessToken();
-  await (process.argv[2] === "remove" ? remove() : add());
+  await ({ remove, images }[process.argv[2]] ?? add)();
 })().catch((e) => { console.error(e.message); process.exit(1); });
