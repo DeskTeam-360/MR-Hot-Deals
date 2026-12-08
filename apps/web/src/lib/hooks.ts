@@ -42,14 +42,19 @@ export function useCollection<T = DocumentData>(
 export function useDoc<T = DocumentData>(path: string | null) {
   const [data, setData] = useState<WithId<T> | null>(null);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   useEffect(() => {
     if (!path) return;
     return onSnapshot(doc(fb().db, path), (snap) => {
       setData(snap.exists() ? { id: snap.id, ...(snap.data() as T) } : null);
+      setError(null);
+      setLoading(false);
+    }, (e) => {
+      setError(e.message);
       setLoading(false);
     });
   }, [path]);
-  return { data, loading };
+  return { data, loading, error };
 }
 
 /** Live collection-group query, e.g. every `locations` subcollection. */

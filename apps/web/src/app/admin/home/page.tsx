@@ -18,8 +18,10 @@ const DEFAULTS: Section[] = [
 ];
 
 export default function HomeLayoutPage() {
-  const { data, loading } = useDoc<{ sections: Section[] }>(`${Col.appConfig}/home`);
+  const { data, loading, error } = useDoc<{ sections: Section[] }>(`${Col.appConfig}/home`);
   if (loading) return <p className="text-zinc-500">Loading…</p>;
+  // Never fall back to defaults on a failed read: publishing would overwrite the real layout.
+  if (error) return <ErrorText>Could not load the layout: {error}</ErrorText>;
   return <Editor initial={data?.sections ?? DEFAULTS} />;
 }
 
