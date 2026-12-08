@@ -38,4 +38,14 @@ for (const [index, [name, lat, lng, radiusKm, count]] of areas.entries()) {
     });
   }
 }
+// A few months of earnings and payouts for the test merchant (Joe's).
+for (let i = 0; i < 6; i++) {
+  const at = Timestamp.fromDate(new Date(Date.now() - i * 30 * 86400000));
+  await db.doc(`ledger/demo-led-c${i}`).set({ storeId: "joes", type: "redeem_credit", amount: 4000 + Math.round(rand(9000)), createdAt: at });
+  if (i > 0) {
+    const amount = 3000 + Math.round(rand(6000));
+    await db.doc(`payouts/demo-pay-${i}`).set({ storeId: "joes", amount, period: at.toDate().toISOString().slice(0, 7), reference: `BANK-${1000 + i}`, status: "paid", createdAt: at });
+    await db.doc(`ledger/demo-led-p${i}`).set({ storeId: "joes", type: "payout", amount: -amount, createdAt: at });
+  }
+}
 console.log(`added ${areas.length} areas and ${n} stores`);
