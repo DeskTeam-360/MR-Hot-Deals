@@ -1,6 +1,7 @@
 "use client";
 
 import { orderBy } from "firebase/firestore";
+import { PhoneFrame } from "./PhoneFrame";
 import { Col } from "@/lib/collections";
 import { useCollection } from "@/lib/hooks";
 
@@ -38,12 +39,7 @@ export function HomePreview({ sections, coupons, campaigns }: { sections: Sectio
   );
 
   return (
-    <div className="w-[340px] 2xl:w-[390px] max-w-full overflow-hidden rounded-[2.5rem] border-[8px] border-zinc-900 bg-white">
-      <div className="bg-brand-600 p-4 text-white">
-        <div className="text-2xl font-black italic">Mr. Hot Deals</div>
-        <div className="mt-2 rounded-full bg-white px-3 py-1.5 text-xs text-zinc-400">Search Places</div>
-      </div>
-      <div className="h-[max(480px,calc(100vh-290px))] space-y-4 overflow-y-auto p-4 [scrollbar-width:none]">
+    <PhoneFrame header={<div className="mt-2 rounded-full bg-white px-3 py-1.5 text-xs text-zinc-400">Search Places</div>}>
         {sections.filter((s) => s.enabled).map((s) => {
           const campaign = s.type === "campaign" ? campaigns.find((c) => c.id === s.campaignId) : undefined;
           return (
@@ -80,7 +76,6 @@ export function HomePreview({ sections, coupons, campaigns }: { sections: Sectio
             </div>
           );
         })}
-      </div>
-    </div>
+    </PhoneFrame>
   );
 }
