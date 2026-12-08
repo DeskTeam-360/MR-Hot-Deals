@@ -10,6 +10,10 @@ import { geocode, geohash, parseLatLng } from "@/lib/geo";
 import { useCollection, type WithId } from "@/lib/hooks";
 
 // Leaflet touches `window`, so the map only renders in the browser.
+const StoresMap = dynamic(() => import("./StoresMap"), {
+  ssr: false,
+  loading: () => <div className="h-72 rounded-md border bg-neutral-100 grid place-items-center text-sm text-neutral-500">Loading map…</div>,
+});
 const MapPicker = dynamic(() => import("./MapPicker"), {
   ssr: false,
   loading: () => <div className="h-80 rounded-md border bg-neutral-100 grid place-items-center text-sm text-neutral-500">Loading map…</div>,
@@ -24,7 +28,9 @@ const empty = { label: "", address: "", city: "", state: "", zip: "", lat: "", l
 const hasCoords = (l: LocationDoc) => !l.needsCoordinates && !(l.lat === 0 && l.lng === 0);
 
 /** CRUD for stores/{storeId}/locations: map picker, smart paste, OSM geocoding, geohash. */
-export function LocationsManager({ storeId, readOnly }: { storeId: string; readOnly?: boolean }) {
+export type StoreInfo = { name: string; status?: string; logoUrl?: string | null; tags?: string[]; phone?: string | null };
+
+export function LocationsManager({ storeId, readOnly, store }: { storeId: string; readOnly?: boolean; store?: StoreInfo | null }) {
   const path = `${Col.stores}/${storeId}/${Col.locations}`;
   const { data, loading } = useCollection<LocationDoc>(path);
   const [editing, setEditing] = useState<string | "new" | null>(null);
@@ -82,8 +88,16 @@ export function LocationsManager({ storeId, readOnly }: { storeId: string; readO
     setEditing(null);
   }
 
+  const points = data.filter(hasCoords).map((l) => ({
+    key: l.id, storeId, storeName: store?.name ?? "Location", status: store?.status,
+    logoUrl: store?.logoUrl, tags: store?.tags, phone: store?.phone, label: l.label,
+    address: [l.address, l.city, l.state, l.zip].filter(Boolean).join(", "), lat: l.lat, lng: l.lng,
+    onAction: readOnly ? undefined : { label: "Edit this location", run: () => edit(l) },
+  }));
+
   return (
     <Card title={`Locations (${data.length})`} actions={!readOnly && !editing && <Button onClick={() => edit()}>+ Add location</Button>}>
+      {!editing && points.length > 0 && <div className="mb-4"><StoresMap points={points} height={300} /></div>}
       <Table head={["Label", "Address", "Coordinates", ""]} empty={!loading && !data.length}>
         {data.map((l) => (
           <tr key={l.id}>

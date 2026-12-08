@@ -47,7 +47,7 @@ export default function StoreDetailPage() {
         <ErrorText>{error}</ErrorText>
       </Card>
 
-      <LocationsManager storeId={id} />
+      <LocationsManager storeId={id} store={store} />
 
       <Card title={`Deals (${coupons.length})`} actions={<Link className="underline text-sm" href={`/admin/coupons/new?storeId=${id}`}>+ New deal</Link>}>
         <Table head={["Title", "Status", "Price", "Used", ""]} empty={!coupons.length}>

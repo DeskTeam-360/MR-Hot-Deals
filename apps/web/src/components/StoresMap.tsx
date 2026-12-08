@@ -18,8 +18,10 @@ export type StorePoint = {
   address: string;
   lat: number;
   lng: number;
-  liveDeals: number;
-  href: string;
+  liveDeals?: number;
+  href?: string;
+  /** Optional action rendered at the bottom of the popup (e.g. Edit). */
+  onAction?: { label: string; run: () => void };
 };
 
 const COLORS: Record<string, string> = { approved: "#D7092B", pending: "#D97706", suspended: "#6B7280" };
@@ -78,10 +80,15 @@ export default function StoresMap({ points, height = 420 }: { points: StorePoint
                 <div>{p.address}</div>
                 {p.phone && <div>{p.phone}</div>}
                 <div>
-                  Status: <b style={{ color: COLORS[p.status ?? "approved"] }}>{p.status ?? "—"}</b> · Live deals: <b>{p.liveDeals}</b>
+                  Status: <b style={{ color: COLORS[p.status ?? "approved"] }}>{p.status ?? "—"}</b>
+                  {p.liveDeals != null && <> · Live deals: <b>{p.liveDeals}</b></>}
                 </div>
+                <div className="text-neutral-500">{p.lat.toFixed(5)}, {p.lng.toFixed(5)}</div>
               </div>
-              <Link href={p.href} className="inline-block mt-2 text-xs font-medium text-[#D7092B] underline">Manage store →</Link>
+              {p.href && <Link href={p.href} className="inline-block mt-2 text-xs font-medium text-[#D7092B] underline">Manage store →</Link>}
+              {p.onAction && (
+                <button type="button" onClick={p.onAction.run} className="mt-2 text-xs font-medium text-[#D7092B] underline">{p.onAction.label}</button>
+              )}
             </Popup>
           </Marker>
         ))}
