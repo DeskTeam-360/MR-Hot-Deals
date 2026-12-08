@@ -27,7 +27,7 @@ export default function AreasPage() {
 
   const center = parseLatLng(`${f.lat}, ${f.lng}`);
   const placed = locations.filter((l) => !(l.lat === 0 && l.lng === 0))
-    .map((l) => ({ key: l.id, storeId: l.parentId, lat: l.lat, lng: l.lng, name: stores.find((s) => s.id === l.parentId)?.name ?? "Store" }));
+    .map((l) => ({ key: `${l.parentId}/${l.id}`, storeId: l.parentId, lat: l.lat, lng: l.lng, name: stores.find((s) => s.id === l.parentId)?.name ?? "Store" }));
   /** Stores with at least one location inside the circle, nearest first. */
   const inside = (a: { lat: number; lng: number }, km: number) => {
     const nearest = new Map<string, { name: string; km: number }>();
