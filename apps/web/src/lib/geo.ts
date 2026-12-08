@@ -26,3 +26,19 @@ export async function geocode(address: string): Promise<{ lat: number; lng: numb
   const json = (await res.json()) as { lat: string; lon: string }[];
   return json[0] ? { lat: Number(json[0].lat), lng: Number(json[0].lon) } : null;
 }
+
+/**
+ * Parses a pasted coordinate pair into lat/lng. Accepts
+ *   "11.4,11.2" · "11.4, 11.2" · "11.4 11.2" · "(11.4, 11.2)"
+ *   Google Maps URLs containing "@11.4,11.2" or "?q=11.4,11.2".
+ * Returns null when the text is a single number (normal typing).
+ */
+export function parseLatLng(text: string): { lat: number; lng: number } | null {
+  const fromUrl = text.match(/[@=](-?\d+(?:\.\d+)?),\s*(-?\d+(?:\.\d+)?)/);
+  const plain = text.trim().replace(/^\(|\)$/g, "").match(/^(-?\d+(?:\.\d+)?)\s*[,;\s]\s*(-?\d+(?:\.\d+)?)$/);
+  const m = fromUrl ?? plain;
+  if (!m) return null;
+  const lat = Number(m[1]), lng = Number(m[2]);
+  if (Math.abs(lat) > 90 || Math.abs(lng) > 180) return null;
+  return { lat, lng };
+}
