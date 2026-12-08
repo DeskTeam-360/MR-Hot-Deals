@@ -14,8 +14,19 @@ type Order = { userId: string; couponId: string; storeId: string; amount: number
 
 export default function OrdersPage() {
   const [status, setStatus] = useState("all");
-  const { data, hasMore, loadMore, error: loadError } = usePaged<Order>(
-    Col.orders, [...(status === "all" ? [] : [where("status", "==", status)]), orderBy("createdAt", "desc")], [status]);
+  const [storeId, setStoreId] = useState("all");
+  const all = usePaged<Order>(
+    storeId === "all" ? Col.orders : null,
+    [...(status === "all" ? [] : [where("status", "==", status)]), orderBy("createdAt", "desc")], [status, storeId]);
+  // One store: load all of its orders and filter/sort here (needs no composite index).
+  const one = useCollection<Order>(storeId === "all" ? null : Col.orders, [where("storeId", "==", storeId)], [storeId]);
+  const data = storeId === "all" ? all.data : one.data
+    .filter((o) => status === "all" || o.status === status)
+    .sort((x, y) => (y.createdAt?.toMillis() ?? 0) - (x.createdAt?.toMillis() ?? 0));
+  const loadError = storeId === "all" ? all.error : one.error;
+  const hasMore = storeId === "all" && all.hasMore;
+  const loadMore = all.loadMore;
+  const paidTotal = data.filter((o) => o.status === "paid").reduce((n, o) => n + o.amount, 0);
   const { data: coupons } = useCollection<{ title: string }>(Col.coupons);
   const { data: stores } = useCollection<{ name: string }>(Col.stores);
   const { busy, error, run } = useAction();
@@ -27,6 +38,10 @@ export default function OrdersPage() {
       <PageTitle
         description="Coupon purchases. Only coupons that were never redeemed can be refunded."
         actions={<>
+          <Select style={{ width: "auto" }} value={storeId} onChange={(e) => setStoreId(e.target.value)} aria-label="Store">
+            <option value="all">All stores</option>
+            {[...stores].sort((x, y) => x.name.localeCompare(y.name)).map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+          </Select>
           <Select style={{ width: "auto" }} value={status} onChange={(e) => setStatus(e.target.value)}>
             <option value="all">All statuses</option><option value="paid">Paid</option><option value="pending">Pending</option>
             <option value="failed">Failed</option><option value="refunded">Refunded</option>
@@ -35,7 +50,7 @@ export default function OrdersPage() {
             data.map((o) => [o.createdAt?.toDate().toISOString(), title(o.couponId), store(o.storeId), o.amount / 100, o.status, o.stripePaymentIntentId]))}>Export CSV</Button>
         </>}
       >Orders</PageTitle>
-      <Card>
+      <Card description={`${data.length}${hasMore ? "+" : ""} order(s) · paid ${money(paidTotal)}`} title={storeId === "all" ? "All stores" : store(storeId)}>
         <ErrorText>{error ?? loadError}</ErrorText>
         <Table head={["Date", "Deal", "Store", "Buyer", "Amount", "Status", ""]} empty={!data.length}>
           {data.map((o) => (
