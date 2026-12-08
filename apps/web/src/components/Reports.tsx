@@ -2,6 +2,7 @@
 
 import { documentId, orderBy, where } from "firebase/firestore";
 import { useMemo, useState } from "react";
+import { AnnualReport } from "./AnnualReport";
 import { BarChart } from "./BarChart";
 import { DateRange } from "./DateRange";
 import { RadarChart } from "./RadarChart";
@@ -20,6 +21,7 @@ const dayKey = (d: Date) => new Intl.DateTimeFormat("en-CA", { timeZone: "Americ
 export function Reports({ storeId: fixed, embedded }: { storeId?: string; embedded?: boolean }) {
   // `embedded`: shown inside the admin store page, so keep admin wording and drop the page header.
   const [picked, setPicked] = useState("");
+  const [view, setView] = useState<"period" | "annual">("period");
   const storeId = fixed ?? (picked || undefined);
   const merchant = !!fixed && !embedded;
   const [range, setRange] = useState<Range>(() => lastDays(30));
@@ -74,21 +76,44 @@ export function Reports({ storeId: fixed, embedded }: { storeId?: string; embedd
         return [d, x.redemptions ?? 0, x.claims ?? 0, x.purchases ?? 0, (x.revenue ?? 0) / 100, (x.credited ?? 0) / 100, (x.refunded ?? 0) / 100, x.newUsers ?? 0];
       }));
 
+  const tabs = (
+    <div className="mb-6 flex gap-1 border-b border-zinc-200 print:hidden">
+      {([["period", "By date range"], ["annual", "Annual"]] as const).map(([key, label]) => (
+        <button key={key} onClick={() => setView(key)}
+          className={`-mb-px border-b-2 px-4 py-2 text-sm font-semibold ${view === key ? "border-brand-600 text-brand-700" : "border-transparent text-zinc-500 hover:text-zinc-800"}`}>
+          {label}
+        </button>
+      ))}
+    </div>
+  );
+  const storePicker = !fixed && (
+    <Select value={picked} onChange={(e) => setPicked(e.target.value)} style={{ width: "auto" }} aria-label="Store">
+      <option value="">All stores</option>
+      {[...stores].sort((a, b) => a.name.localeCompare(b.name)).map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
+    </Select>
+  );
+
+  if (view === "annual") {
+    return (
+      <>
+        <PageTitle actions={storePicker || undefined}>{embedded ? "" : "Reports"}</PageTitle>
+        {tabs}
+        <AnnualReport storeId={storeId} merchant={merchant} />
+      </>
+    );
+  }
+
   return (
     <>
       <PageTitle
         description={embedded ? undefined : merchant ? "Performance of your deals." : storeId ? `Performance of ${storeName(storeId)}.` : "Marketplace performance."}
         actions={<>
-          {!fixed && (
-            <Select value={picked} onChange={(e) => setPicked(e.target.value)} style={{ width: "auto" }} aria-label="Store">
-              <option value="">All stores</option>
-              {[...stores].sort((a, b) => a.name.localeCompare(b.name)).map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
-            </Select>
-          )}
+          {storePicker}
           <DateRange value={range} onChange={setRange} initial="d30" allowAll={false} />
           <Button variant="secondary" onClick={exportCsv}>Export CSV</Button>
         </>}
       >{embedded ? "" : "Reports"}</PageTitle>
+      {tabs}
       {error && <p className="mb-4 text-sm text-red-600">{error}</p>}
 
       <div className="mb-6 grid grid-cols-2 lg:grid-cols-4 gap-4">
