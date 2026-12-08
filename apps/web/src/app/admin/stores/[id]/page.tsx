@@ -2,7 +2,7 @@
 
 import { where } from "firebase/firestore";
 import Link from "next/link";
-import { useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import { useState } from "react";
 import { Badge, Button, Card, ErrorText, Input, PageTitle, Table, statusTone, useAction } from "@/components/ui";
 import type { CouponDoc } from "@/components/CouponForm";
@@ -10,6 +10,7 @@ import { Reports } from "@/components/Reports";
 import { LocationsManager } from "@/components/LocationsManager";
 import { Onboarding } from "@/components/Onboarding";
 import { StoreForm, type StoreDoc } from "@/components/StoreForm";
+import { setActingStore } from "@/lib/acting";
 import { Col } from "@/lib/collections";
 import { call } from "@/lib/firebase";
 import { money } from "@/lib/format";
@@ -17,6 +18,7 @@ import { useCollection, useDoc } from "@/lib/hooks";
 
 export default function StoreDetailPage() {
   const { id } = useParams<{ id: string }>();
+  const router = useRouter();
   const { data: store, loading } = useDoc<StoreDoc>(`${Col.stores}/${id}`);
   const { data: coupons } = useCollection<CouponDoc>(Col.coupons, [where("storeId", "==", id)], [id]);
   const { data: team } = useCollection<{ role: string; email?: string; displayName?: string }>(Col.merchantUsers, [where("storeId", "==", id)], [id]);
@@ -30,7 +32,7 @@ export default function StoreDetailPage() {
 
   return (
     <>
-      <PageTitle>{store.name} <span className="text-base font-normal text-zinc-500">· balance {money(store.balance)}</span></PageTitle>
+      <PageTitle actions={<Button variant="secondary" onClick={() => { setActingStore(id); router.push("/merchant"); }}>Open merchant portal</Button>}>{store.name} <span className="text-base font-normal text-zinc-500">· balance {money(store.balance)}</span></PageTitle>
       <div className="mb-6 flex gap-1 border-b border-zinc-200">
         {([["manage", "Store"], ["reports", "Reports"]] as const).map(([key, label]) => (
           <button key={key} onClick={() => setTab(key)}

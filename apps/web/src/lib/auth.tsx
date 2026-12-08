@@ -6,7 +6,7 @@ import { createContext, useContext, useEffect, useState, type ReactNode } from "
 import { fb } from "./firebase";
 import type { Role } from "./collections";
 
-type AuthState = { user: User | null; role: Role | null; storeId: string | null; loading: boolean };
+type AuthState = { user: User | null; role: Role | null; storeId: string | null; loading: boolean; actingAsAdmin?: boolean };
 const Ctx = createContext<AuthState>({ user: null, role: null, storeId: null, loading: true });
 
 export function AuthProvider({ children }: { children: ReactNode }) {
@@ -29,6 +29,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 }
 
 export const useAuth = () => useContext(Ctx);
+/** Overrides what `useAuth` returns below it (admin working inside the merchant portal). */
+export const AuthOverride = Ctx.Provider;
 export const logout = () => signOut(fb().auth);
 
 /** Renders children only for the given roles; otherwise redirects to /login. */

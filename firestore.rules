@@ -98,7 +98,7 @@ service cloud.firestore {
     match /merchantUsers/{uid} {
       allow read: if isAdmin() || (signedIn() && request.auth.uid == uid)
                   || (isMerchant() && resource.data.storeId == myStore());
-      allow update: if isOwner() && resource.data.storeId == myStore() && onlyChanges(['allowedLocationIds']);
+      allow update: if (isAdmin() || (isOwner() && resource.data.storeId == myStore())) && onlyChanges(['allowedLocationIds']);
       allow create, delete: if isAdmin();
     }
     match /merchantApplications/{id} {

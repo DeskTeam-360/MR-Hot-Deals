@@ -204,3 +204,9 @@ test("users: admin creates accounts; others cannot; no overwrite", async () => {
   await failsWith(admin.call("adminCreateUser", { email: "newstaff@example.test", type: "admin" }), /already exists/i);
   await failsWith(admin.call("adminCreateUser", { email: "o2@example.test", type: "merchant_owner", storeId: "s1" }), /already has an owner/i);
 });
+
+test("admin view of a merchant: may manage staff locations, may not redeem", async () => {
+  await updateDoc(doc(admin.db, "merchantUsers/staff1"), { allowedLocationIds: ["l1"] });
+  await denied(updateDoc(doc(admin.db, "merchantUsers/staff1"), { storeId: "s2" }));
+  await denied(admin.call("verifyRedeem", { token: "x", locationId: "l1" }));
+});

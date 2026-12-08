@@ -12,7 +12,7 @@ import { useCollection } from "@/lib/hooks";
 type Member = { role: "owner" | "staff"; email?: string; displayName?: string; allowedLocationIds: string[] };
 
 export default function StaffPage() {
-  const { storeId, role } = useAuth();
+  const { storeId, role, actingAsAdmin } = useAuth();
   const { data: team } = useCollection<Member>(storeId ? Col.merchantUsers : null, [where("storeId", "==", storeId)], [storeId]);
   const { data: locations } = useCollection<LocationDoc>(storeId ? `${Col.stores}/${storeId}/${Col.locations}` : null, [], [storeId]);
   const [email, setEmail] = useState("");
@@ -35,7 +35,10 @@ export default function StaffPage() {
         <form className="flex flex-wrap items-end gap-2" onSubmit={(e) => {
           e.preventDefault();
           run(async () => {
-            setInvite((await call<{ inviteLink: string }>("createStaff", { email, displayName: name })).inviteLink);
+            const r = actingAsAdmin
+              ? await call<{ inviteLink: string }>("adminCreateUser", { email, displayName: name, type: "merchant_staff", storeId })
+              : await call<{ inviteLink: string }>("createStaff", { email, displayName: name });
+            setInvite(r.inviteLink);
             setEmail(""); setName("");
           });
         }}>
