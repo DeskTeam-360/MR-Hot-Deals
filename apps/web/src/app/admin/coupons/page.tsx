@@ -1,5 +1,7 @@
 "use client";
 
+import { CustomerCoupons } from "@/components/CustomerCoupons";
+import { COUPON_TABS, Tabs, type CouponTab } from "@/components/Tabs";
 import { DateRange } from "@/components/DateRange";
 import { ALL_TIME, inRange, type Range } from "@/lib/range";
 import { orderBy, type Timestamp } from "firebase/firestore";
@@ -12,6 +14,7 @@ import { money } from "@/lib/format";
 import { useCollection } from "@/lib/hooks";
 
 export default function CouponsPage() {
+  const [tab, setTab] = useState<CouponTab>("deals");
   const [filter, setFilter] = useState("review");
   const [storeId, setStoreId] = useState("all");
   const [range, setRange] = useState<Range>(ALL_TIME);
@@ -28,13 +31,15 @@ export default function CouponsPage() {
           <option value="all">All stores</option>
           {[...stores].sort((x, y) => x.name.localeCompare(y.name)).map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
         </Select>
-        <Select value={filter} onChange={(e) => setFilter(e.target.value)} style={{ width: "auto" }}>
+        {tab === "deals" && <Select value={filter} onChange={(e) => setFilter(e.target.value)} style={{ width: "auto" }}>
           <option value="review">Needs review</option><option value="published">Published</option>
           <option value="draft">Draft</option><option value="rejected">Rejected</option>
           <option value="ended">Ended</option><option value="all">All</option>
-        </Select>
+        </Select>}
         <LinkButton href="/admin/coupons/new">+ New deal</LinkButton>
       </>}>Coupons</PageTitle>
+      <Tabs value={tab} onChange={setTab} items={COUPON_TABS} />
+      {tab !== "deals" ? <CustomerCoupons admin redeemed={tab === "redeemed"} storeId={storeId === "all" ? undefined : storeId} /> : <>
       <div className="mb-4 flex flex-wrap items-center gap-2"><span className="text-sm text-zinc-500">Created</span><DateRange value={range} onChange={setRange} /></div>
       <Card>
         <Table head={["Title", "Store", "Status", "Price", "Used", ""]} empty={!rows.length}>
@@ -50,6 +55,7 @@ export default function CouponsPage() {
           ))}
         </Table>
       </Card>
+      </>}
     </>
   );
 }

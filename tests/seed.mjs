@@ -33,4 +33,9 @@ for (let i = 0; i < 40; i++) {
   await db.doc(`redemptions/demo-r${i}`).set({ storeId: "joes", couponId: "kids", userId: "buyer", locationId: "l1", amountCredited: 280, redeemedAt: Timestamp.fromDate(when) });
   await db.doc(`stores/joes/statsDaily/${day}`).set({ day, storeId: "joes", redemptions: 2, credited: 560, claims: 3, purchases: 1 }, { merge: true });
 }
+await db.doc("users/buyer").set({ name: "Test Buyer", email: "buyer@example.test" }, { merge: true });
+for (let i = 0; i < 6; i++) {
+  const at = Timestamp.fromDate(new Date(Date.now() - i * 86400000));
+  await db.doc(`userCoupons/demo-uc${i}`).set({ userId: "buyer", couponId: "kids", storeId: "joes", status: i % 2 ? "redeemed" : "active", acquiredAt: at, redeemedAt: i % 2 ? at : null });
+}
 console.log("seeded");

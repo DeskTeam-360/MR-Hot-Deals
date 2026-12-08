@@ -1,5 +1,7 @@
 "use client";
 
+import { CustomerCoupons } from "@/components/CustomerCoupons";
+import { COUPON_TABS, Tabs, type CouponTab } from "@/components/Tabs";
 import { DateRange } from "@/components/DateRange";
 import { ALL_TIME, inRange, type Range } from "@/lib/range";
 import { where, type Timestamp } from "firebase/firestore";
@@ -14,6 +16,7 @@ import { useCollection } from "@/lib/hooks";
 
 export default function MyDealsPage() {
   const { storeId, role } = useAuth();
+  const [tab, setTab] = useState<CouponTab>("deals");
   const [range, setRange] = useState<Range>(ALL_TIME);
   const { data: all } = useCollection<CouponDoc & { createdAt?: Timestamp }>(storeId ? Col.coupons : null, [where("storeId", "==", storeId)], [storeId]);
   const data = all.filter((c) => inRange(c.createdAt, range));
@@ -23,6 +26,8 @@ export default function MyDealsPage() {
         <LinkButton href="/merchant/coupons/new">+ New deal</LinkButton>}>
         My Deals
       </PageTitle>
+      <Tabs value={tab} onChange={setTab} items={COUPON_TABS} />
+      {tab !== "deals" ? storeId && <CustomerCoupons redeemed={tab === "redeemed"} storeId={storeId} /> : <>
       <div className="mb-4 flex flex-wrap items-center gap-2"><span className="text-sm text-zinc-500">Created</span><DateRange value={range} onChange={setRange} /></div>
       <Card>
         <Table head={["Title", "Status", "Price", "Used", ""]} empty={!data.length}>
@@ -40,6 +45,7 @@ export default function MyDealsPage() {
           ))}
         </Table>
       </Card>
+      </>}
     </>
   );
 }

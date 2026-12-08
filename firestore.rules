@@ -85,7 +85,11 @@ service cloud.firestore {
                         .hasAny(['stripeCustomerId', 'isNewUser', 'blocked', 'blockedReason']);
     }
     // Written only by Cloud Functions.
-    match /userCoupons/{id} { allow read: if isAdmin() || (signedIn() && resource.data.userId == request.auth.uid); allow write: if false; }
+    match /userCoupons/{id} {
+      allow read: if isAdmin() || (signedIn() && resource.data.userId == request.auth.uid)
+                  || (isMerchant() && resource.data.storeId == myStore());
+      allow write: if false;
+    }
     match /orders/{id}      { allow read: if isAdmin() || (signedIn() && resource.data.userId == request.auth.uid); allow write: if false; }
     match /redemptions/{id} {
       allow read: if isAdmin() || (signedIn() && resource.data.userId == request.auth.uid)

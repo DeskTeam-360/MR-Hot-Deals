@@ -10,11 +10,12 @@ export const IMAGE_SPECS = {
   logo: "Best: 512 × 512 px (1:1), PNG, keep some margin around the logo.",
   cover: "Best: 1200 × 600 px (2:1), JPG. Keep the subject centred.",
   deal: "Best: 1200 × 800 px (3:2), JPG. First photo is the main one; keep the subject centred.",
+  category: "Best: 1200 × 400 px (3:1), JPG. Keep the subject centred; the name is drawn on top.",
   banner: "Best: 1200 × 400 px (3:1), JPG or PNG. Avoid small text.",
 } as const;
 
-export function ImageUpload({ folder, value, onChange, spec, multiple = false }: {
-  spec: keyof typeof IMAGE_SPECS; folder: string; value: string[]; onChange: (urls: string[]) => void; multiple?: boolean;
+export function ImageUpload({ folder, value, onChange, spec, multiple = false, compact = false }: {
+  spec: keyof typeof IMAGE_SPECS; folder: string; value: string[]; onChange: (urls: string[]) => void; multiple?: boolean; compact?: boolean;
 }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -47,7 +48,7 @@ export function ImageUpload({ folder, value, onChange, spec, multiple = false }:
         ))}
       </div>
       <input type="file" accept="image/*" multiple={multiple} disabled={busy} onChange={(e) => upload(e.target.files)} className="block text-sm text-zinc-600 file:mr-3 file:rounded-lg file:border-0 file:bg-brand-50 file:px-3 file:py-2 file:text-sm file:font-semibold file:text-brand-700 hover:file:bg-brand-100" />
-      <p className="mt-1 text-xs text-zinc-500">{IMAGE_SPECS[spec]} Max 5 MB.</p>
+      {!compact && <p className="mt-1 text-xs text-zinc-500">{IMAGE_SPECS[spec]} Max 5 MB.</p>}
       {busy && <span className="text-xs text-zinc-500 ml-2">Uploading…</span>}
       {error && <p className="text-xs text-red-600">{error}</p>}
     </div>
