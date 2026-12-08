@@ -3,7 +3,7 @@
 import { sendPasswordResetEmail, signInWithEmailAndPassword } from "firebase/auth";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { Button, ErrorText, Field, Input, Wordmark, useAction } from "@/components/ui";
+import { Button, ErrorText, Field, Input, PasswordInput, Wordmark, useAction } from "@/components/ui";
 import { useAuth } from "@/lib/auth";
 import { fb } from "@/lib/firebase";
 
@@ -33,7 +33,7 @@ export default function LoginPage() {
           <h1 className="mt-2 text-sm text-zinc-500">Sign in to the partner &amp; admin portal</h1>
         </div>
         <Field label="Email"><Input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} /></Field>
-        <Field label="Password"><Input type="password" required value={password} onChange={(e) => setPassword(e.target.value)} /></Field>
+        <Field label="Password"><PasswordInput required value={password} onChange={(e) => setPassword(e.target.value)} /></Field>
         <ErrorText>{error}</ErrorText>
         {info && <p className="text-sm text-emerald-700">{info}</p>}
         <Button disabled={busy} className="w-full">{busy ? "Signing in…" : "Sign in"}</Button>

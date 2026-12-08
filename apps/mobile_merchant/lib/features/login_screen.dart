@@ -14,6 +14,7 @@ class _LoginScreenState extends State<LoginScreen> {
   final _email = TextEditingController();
   final _password = TextEditingController();
   bool _busy = false;
+  bool _showPassword = false;
   String? _error;
 
   Future<void> _signIn() async {
@@ -46,8 +47,15 @@ class _LoginScreenState extends State<LoginScreen> {
                 decoration: const InputDecoration(labelText: 'Email')),
             TextField(
                 controller: _password,
-                obscureText: true,
-                decoration: const InputDecoration(labelText: 'Password')),
+                obscureText: !_showPassword,
+                decoration: InputDecoration(
+                  labelText: 'Password',
+                  suffixIcon: IconButton(
+                    tooltip: _showPassword ? 'Hide password' : 'Show password',
+                    icon: Icon(_showPassword ? Icons.visibility_off : Icons.visibility),
+                    onPressed: () => setState(() => _showPassword = !_showPassword),
+                  ),
+                )),
             const SizedBox(height: 24),
             FilledButton(
                 onPressed: _busy ? null : _signIn,

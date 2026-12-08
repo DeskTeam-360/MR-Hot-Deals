@@ -3,7 +3,7 @@
 import { EmailAuthProvider, reauthenticateWithCredential, sendPasswordResetEmail, updatePassword, updateProfile } from "firebase/auth";
 import { useState } from "react";
 import { AvatarPicker } from "./AvatarPicker";
-import { Button, Card, ErrorText, Field, Input, PageTitle, useAction } from "./ui";
+import { Button, Card, ErrorText, Field, Input, PageTitle, PasswordInput, useAction } from "./ui";
 import { useAuth } from "@/lib/auth";
 import { fb } from "@/lib/firebase";
 
@@ -56,7 +56,7 @@ export function AccountSettings() {
 
   const field = (key: keyof typeof pw, label: string, autoComplete: string, hint?: string) => (
     <Field label={label} hint={hint}>
-      <Input type="password" required minLength={key === "current" ? undefined : 8} autoComplete={autoComplete}
+      <PasswordInput required minLength={key === "current" ? undefined : 8} autoComplete={autoComplete}
         value={pw[key]} onChange={(e) => setPw({ ...pw, [key]: e.target.value })} />
     </Field>
   );

@@ -19,6 +19,7 @@ class _LoginScreenState extends State<LoginScreen> {
   final _password = TextEditingController();
   bool _create = false;
   bool _busy = false;
+  bool _showPassword = false;
   String? _message;
 
   @override
@@ -89,8 +90,15 @@ class _LoginScreenState extends State<LoginScreen> {
             ),
             TextFormField(
               controller: _password,
-              obscureText: true,
-              decoration: const InputDecoration(labelText: 'Password'),
+              obscureText: !_showPassword,
+              decoration: InputDecoration(
+                labelText: 'Password',
+                suffixIcon: IconButton(
+                  tooltip: _showPassword ? 'Hide password' : 'Show password',
+                  icon: Icon(_showPassword ? Icons.visibility_off : Icons.visibility),
+                  onPressed: () => setState(() => _showPassword = !_showPassword),
+                ),
+              ),
               validator: (v) => (v ?? '').length >= 6 ? null : 'At least 6 characters',
               onFieldSubmitted: (_) => _submit(),
             ),
