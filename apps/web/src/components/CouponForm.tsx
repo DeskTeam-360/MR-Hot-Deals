@@ -130,7 +130,7 @@ export function CouponForm({ coupon, storeId, mode, onSaved }: {
       <Field label="Conditions" hint="One per line, shown on the deal page"><Textarea rows={5} value={f.conditions} onChange={set("conditions")} /></Field>
       <div className="space-y-3">
         <Field label="Badges" hint="Comma separated, e.g. Monday Only, Every 7 Days"><Input value={f.badges} onChange={set("badges")} /></Field>
-        <Field label="Images"><ImageUpload folder={`stores/${f.storeId || "unassigned"}/coupons`} multiple value={f.images} onChange={(v) => setF({ ...f, images: v })} /></Field>
+        <Field label="Images"><ImageUpload spec="deal" folder={`stores/${f.storeId || "unassigned"}/coupons`} multiple value={f.images} onChange={(v) => setF({ ...f, images: v })} /></Field>
       </div>
       <Field label="Price (USD)" hint="0 = free to claim"><Input type="number" min="0" step="0.01" value={f.price} onChange={set("price")} /></Field>
       <div className="grid grid-cols-2 gap-3">

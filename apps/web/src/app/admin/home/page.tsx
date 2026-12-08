@@ -74,7 +74,7 @@ function Editor({ initial }: { initial: Section[] }) {
                 {s.type === "banner" && (
                   <>
                     <Field label="Link (URL or deal id)"><Input value={s.link ?? ""} onChange={(e) => patch(i, { link: e.target.value })} /></Field>
-                    <Field label="Image"><ImageUpload folder="home" value={s.imageUrl ? [s.imageUrl] : []} onChange={(v) => patch(i, { imageUrl: v[0] ?? "" })} /></Field>
+                    <Field label="Image"><ImageUpload spec="banner" folder="home" value={s.imageUrl ? [s.imageUrl] : []} onChange={(v) => patch(i, { imageUrl: v[0] ?? "" })} /></Field>
                   </>
                 )}
                 {s.type === "featured" && (

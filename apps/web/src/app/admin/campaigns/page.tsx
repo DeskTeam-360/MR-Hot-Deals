@@ -56,7 +56,7 @@ export default function CampaignsPage() {
             <Field label="Ends"><Input type="datetime-local" value={f.endAt} onChange={(e) => setF({ ...f, endAt: e.target.value })} /></Field>
             <Field label="Order"><Input type="number" value={f.order} onChange={(e) => setF({ ...f, order: e.target.value })} /></Field>
             <Field label="Active"><input type="checkbox" checked={f.isActive} onChange={(e) => setF({ ...f, isActive: e.target.checked })} /></Field>
-            <Field label="Banner"><ImageUpload folder="campaigns" value={f.bannerUrl} onChange={(v) => setF({ ...f, bannerUrl: v })} /></Field>
+            <Field label="Banner"><ImageUpload spec="banner" folder="campaigns" value={f.bannerUrl} onChange={(v) => setF({ ...f, bannerUrl: v })} /></Field>
             <DealPicker label="Deals in this campaign (published only)" deals={coupons} value={f.couponIds} onChange={(couponIds) => setF({ ...f, couponIds })} />
             <div className="md:col-span-2 flex gap-2">
               <Button disabled={busy}>Save</Button>

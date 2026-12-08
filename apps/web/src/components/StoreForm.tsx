@@ -81,8 +81,8 @@ export function StoreForm({ store, admin, onSaved }: { store?: WithId<StoreDoc>;
           ))}
         </div>
       </Field>
-      <Field label="Logo"><ImageUpload folder={folder} value={f.logoUrl} onChange={(v) => setF({ ...f, logoUrl: v })} /></Field>
-      <Field label="Cover images"><ImageUpload folder={folder} multiple value={f.coverImages} onChange={(v) => setF({ ...f, coverImages: v })} /></Field>
+      <Field label="Logo"><ImageUpload spec="logo" folder={folder} value={f.logoUrl} onChange={(v) => setF({ ...f, logoUrl: v })} /></Field>
+      <Field label="Cover images"><ImageUpload spec="cover" folder={folder} multiple value={f.coverImages} onChange={(v) => setF({ ...f, coverImages: v })} /></Field>
       <div className="md:col-span-2 flex items-center gap-3">
         <Button disabled={busy}>{busy ? "Saving…" : store ? "Save changes" : "Create store"}</Button>
         <ErrorText>{error}</ErrorText>
