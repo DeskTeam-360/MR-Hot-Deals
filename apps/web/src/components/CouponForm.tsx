@@ -8,6 +8,7 @@ import type { LocationDoc } from "./LocationsManager";
 import { PhonePreview } from "./PhonePreview";
 import { Col, type CouponStatus } from "@/lib/collections";
 import { fb } from "@/lib/firebase";
+import { saving } from "@/lib/deals";
 import { fromCents, lines, splitList, toCents } from "@/lib/format";
 import { notDeleted } from "@/lib/stores";
 import { useCollection, type WithId } from "@/lib/hooks";
@@ -20,6 +21,7 @@ export type CouponDoc = {
   allowedWeekdays?: number[]; locationIds?: string[]; categoryIds?: string[];
   newUserOnly?: boolean; startAt?: Timestamp | null; endAt?: Timestamp | null;
   quota?: number | null; usedCount?: number; status?: CouponStatus; rejectReason?: string | null;
+  faceValue?: number | null; minSpend?: number | null; usage?: "any" | "both" | "dineIn" | "takeout";
   pendingChanges?: Record<string, unknown> | null; hasPendingChanges?: boolean;
 };
 
@@ -49,6 +51,8 @@ export function CouponForm({ coupon, storeId, mode, onSaved }: {
     allowedWeekdays: src.allowedWeekdays ?? [], locationIds: src.locationIds ?? [], categoryIds: src.categoryIds ?? [],
     startAt: toLocal(src.startAt), endAt: toLocal(src.endAt),
     quota: src.quota != null ? String(src.quota) : "",
+    faceValue: src.faceValue ? fromCents(src.faceValue) : "", minSpend: src.minSpend ? fromCents(src.minSpend) : "",
+    usage: src.usage ?? "any",
     status: coupon?.status ?? (mode === "admin" ? "published" : "draft"),
   });
   const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value });
@@ -62,6 +66,7 @@ export function CouponForm({ coupon, storeId, mode, onSaved }: {
 
   function payload() {
     if (!f.storeId) throw new Error("Pick a store.");
+    if (f.faceValue && toCents(f.faceValue) < toCents(f.price)) throw new Error("Original value must be at least the price.");
     return {
       title: f.title.trim(), subtitle: f.subtitle || null, images: f.images,
       conditions: lines(f.conditions), badges: splitList(f.badges),
@@ -70,6 +75,7 @@ export function CouponForm({ coupon, storeId, mode, onSaved }: {
       oneTimeOnly: f.oneTimeOnly, combinable: f.combinable, newUserOnly: f.newUserOnly,
       allowedWeekdays: [...f.allowedWeekdays].sort(), locationIds: f.locationIds, categoryIds: f.categoryIds,
       startAt: fromLocal(f.startAt), endAt: fromLocal(f.endAt), quota: f.quota ? Number(f.quota) : null,
+      faceValue: f.faceValue ? toCents(f.faceValue) : null, minSpend: f.minSpend ? toCents(f.minSpend) : null, usage: f.usage,
     };
   }
 
@@ -100,6 +106,7 @@ export function CouponForm({ coupon, storeId, mode, onSaved }: {
       <PhonePreview deal={{
         title: f.title, subtitle: f.subtitle, images: f.images, conditions: lines(f.conditions), badges: splitList(f.badges),
         price: toCents(f.price), storeName: stores.find((s) => s.id === f.storeId)?.name,
+        faceValue: f.faceValue ? toCents(f.faceValue) : null, minSpend: f.minSpend ? toCents(f.minSpend) : null, usage: f.usage,
       }} />
     </div>
     <form className="grid flex-1 content-start md:grid-cols-2 gap-x-6 gap-y-5" onSubmit={(e) => { e.preventDefault(); run(() => save(true)); }}>
@@ -134,6 +141,17 @@ export function CouponForm({ coupon, storeId, mode, onSaved }: {
         <Field label="Images"><ImageUpload spec="deal" folder={`stores/${f.storeId || "unassigned"}/coupons`} multiple value={f.images} onChange={(v) => setF({ ...f, images: v })} /></Field>
       </div>
       <Field label="Price (USD)" hint="0 = free to claim"><Input type="number" min="0" step="0.01" value={f.price} onChange={set("price")} /></Field>
+      <Field label="Original value (USD)" hint={f.faceValue && toCents(f.faceValue) > toCents(f.price)
+        ? `Customer saves $${(saving({ price: toCents(f.price), faceValue: toCents(f.faceValue) }) / 100).toFixed(2)}` : "Optional. Shown struck through next to the price"}>
+        <Input type="number" min="0" step="0.01" value={f.faceValue} onChange={set("faceValue")} placeholder="25.00" />
+      </Field>
+      <Field label="Minimum spend (USD)" hint="Optional. Empty = no minimum"><Input type="number" min="0" step="0.01" value={f.minSpend} onChange={set("minSpend")} /></Field>
+      <Field label="How it can be used">
+        <Select value={f.usage} onChange={set("usage")}>
+          <option value="any">Any use</option><option value="both">Dine-in or takeout</option>
+          <option value="dineIn">Dine-in only</option><option value="takeout">Takeout only</option>
+        </Select>
+      </Field>
       <div className="grid grid-cols-2 gap-3">
         <Field label="Discount type">
           <Select value={f.discountType} onChange={set("discountType")}>

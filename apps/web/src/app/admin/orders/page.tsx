@@ -12,6 +12,8 @@ import { call } from "@/lib/firebase";
 import { date, money } from "@/lib/format";
 import { useCollection, usePaged } from "@/lib/hooks";
 
+const orderNo = (id: string) => `MH-${id.slice(0, 6).toUpperCase()}`;
+
 type Order = { userId: string; couponId: string; storeId: string; amount: number; status: string; createdAt?: Timestamp; stripePaymentIntentId?: string };
 
 export default function OrdersPage() {
@@ -49,17 +51,17 @@ export default function OrdersPage() {
             <option value="all">All statuses</option><option value="paid">Paid</option><option value="pending">Pending</option>
             <option value="failed">Failed</option><option value="refunded">Refunded</option>
           </Select>
-          <Button variant="secondary" onClick={() => downloadCsv("orders.csv", ["Date", "Deal", "Store", "Amount", "Status", "Stripe payment"],
-            data.map((o) => [o.createdAt?.toDate().toISOString(), title(o.couponId), store(o.storeId), o.amount / 100, o.status, o.stripePaymentIntentId]))}>Export CSV</Button>
+          <Button variant="secondary" onClick={() => downloadCsv("orders.csv", ["Order", "Date", "Deal", "Store", "Amount", "Status", "Stripe payment"],
+            data.map((o) => [orderNo(o.id), o.createdAt?.toDate().toISOString(), title(o.couponId), store(o.storeId), o.amount / 100, o.status, o.stripePaymentIntentId]))}>Export CSV</Button>
         </>}
       >Orders</PageTitle>
       <div className="mb-4"><DateRange value={range} onChange={setRange} /></div>
       <Card description={`${data.length}${hasMore ? "+" : ""} order(s) · paid ${money(paidTotal)}`} title={storeId === "all" ? "All stores" : store(storeId)}>
         <ErrorText>{error ?? loadError}</ErrorText>
-        <Table head={["Date", "Deal", "Store", "Buyer", "Amount", "Status", ""]} empty={!data.length}>
+        <Table head={["Order", "Date", "Deal", "Store", "Buyer", "Amount", "Status", ""]} empty={!data.length}>
           {data.map((o) => (
             <tr key={o.id}>
-              <td>{date(o.createdAt)}</td><td>{title(o.couponId)}</td><td>{store(o.storeId)}</td>
+              <td className="font-mono text-xs">{orderNo(o.id)}</td><td>{date(o.createdAt)}</td><td>{title(o.couponId)}</td><td>{store(o.storeId)}</td>
               <td><Link className="font-medium text-brand-600 hover:text-brand-800" href={`/admin/users/${o.userId}`}>View</Link></td>
               <td>{money(o.amount)}</td>
               <td><Badge tone={statusTone(o.status)}>{o.status}</Badge></td>

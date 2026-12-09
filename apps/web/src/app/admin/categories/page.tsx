@@ -1,6 +1,6 @@
 "use client";
 
-import { addDoc, collection, deleteDoc, doc, orderBy, updateDoc } from "firebase/firestore";
+import { addDoc, collection, deleteDoc, doc, orderBy, updateDoc, where } from "firebase/firestore";
 import { useState } from "react";
 import { CategoriesPreview } from "@/components/CategoriesPreview";
 import { ImageUpload } from "@/components/ImageUpload";
@@ -13,6 +13,7 @@ type Cat = { name: string; imageUrl?: string | null; order: number; isActive: bo
 
 export default function CategoriesPage() {
   const { data } = useCollection<Cat>(Col.categories, [orderBy("order")]);
+  const { data: live } = useCollection<{ categoryIds?: string[] }>(Col.coupons, [where("status", "==", "published")]);
   const [name, setName] = useState("");
   const [image, setImage] = useState<string[]>([]);
   const { busy, error, run } = useAction();
@@ -40,12 +41,13 @@ export default function CategoriesPage() {
         <ErrorText>{error}</ErrorText>
       </Card>
       <Card>
-        <Table head={["Order", "Image", "Name", "Active", ""]} empty={!data.length}>
+        <Table head={["Order", "Image", "Name", "Live deals", "Active", ""]} empty={!data.length}>
           {data.map((c) => (
             <tr key={c.id}>
               <td><Input type="number" className="w-20" defaultValue={c.order} onBlur={(e) => upd(c.id, { order: Number(e.target.value) })} /></td>
               <td><ImageUpload compact folder="categories" spec="category" value={c.imageUrl ? [c.imageUrl] : []} onChange={(urls) => upd(c.id, { imageUrl: urls[0] ?? null })} /></td>
               <td><Input defaultValue={c.name} onBlur={(e) => e.target.value !== c.name && upd(c.id, { name: e.target.value })} /></td>
+              <td>{live.filter((d) => d.categoryIds?.includes(c.id)).length}</td>
               <td><input type="checkbox" checked={c.isActive} onChange={(e) => upd(c.id, { isActive: e.target.checked })} /></td>
               <td className="text-right">
                 <Button variant="danger" onClick={() => confirm(`Delete ${c.name}?`) && run(() => deleteDoc(doc(fb().db, Col.categories, c.id)))}>Delete</Button>

@@ -14,6 +14,7 @@ import { StoreForm, type StoreDoc } from "@/components/StoreForm";
 import { setActingStore } from "@/lib/acting";
 import { Col } from "@/lib/collections";
 import { call } from "@/lib/firebase";
+import { PriceCell, SoldCell, useSales } from "@/lib/deals";
 import { money } from "@/lib/format";
 import { isDeleted } from "@/lib/stores";
 import { useCollection, useDoc } from "@/lib/hooks";
@@ -24,6 +25,7 @@ export default function StoreDetailPage() {
   const { data: store, loading } = useDoc<StoreDoc>(`${Col.stores}/${id}`);
   const { data: coupons } = useCollection<CouponDoc>(Col.coupons, [where("storeId", "==", id)], [id]);
   const { data: team } = useCollection<{ role: string; email?: string; displayName?: string }>(Col.merchantUsers, [where("storeId", "==", id)], [id]);
+  const { sold, redeemed } = useSales(id);
   const [email, setEmail] = useState("");
   const [invite, setInvite] = useState<string | null>(null);
   const { busy, error, run } = useAction();
@@ -69,13 +71,14 @@ export default function StoreDetailPage() {
 
 
       <Card title={`Deals (${coupons.length})`} actions={<Link className="text-sm font-semibold text-brand-600 hover:text-brand-800" href={`/admin/coupons/new?storeId=${id}`}>+ New deal</Link>}>
-        <Table head={["Title", "Status", "Price", "Used", ""]} empty={!coupons.length}>
+        <Table head={["Title", "Status", "Price", "Sold", "Redeemed", ""]} empty={!coupons.length}>
           {coupons.map((c) => (
             <tr key={c.id}>
               <td>{c.title}</td>
               <td><Badge tone={statusTone(c.status)}>{c.status}</Badge> {c.hasPendingChanges && <Badge tone="amber">edit pending</Badge>}</td>
-              <td>{c.price ? money(c.price) : "Free"}</td>
-              <td>{c.usedCount ?? 0}{c.quota ? ` / ${c.quota}` : ""}</td>
+              <td><PriceCell price={c.price} faceValue={c.faceValue} /></td>
+              <td><SoldCell sold={sold[c.id] ?? 0} quota={c.quota} /></td>
+              <td>{redeemed[c.id] ?? c.usedCount ?? 0}</td>
               <td className="text-right"><Link className="font-medium text-brand-600 hover:text-brand-800" href={`/admin/coupons/${c.id}`}>Open</Link></td>
             </tr>
           ))}

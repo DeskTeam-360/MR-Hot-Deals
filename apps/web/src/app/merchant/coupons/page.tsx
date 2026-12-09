@@ -10,8 +10,8 @@ import { useState } from "react";
 import { Badge, Card, LinkButton, PageTitle, Table, statusTone } from "@/components/ui";
 import type { CouponDoc } from "@/components/CouponForm";
 import { useAuth } from "@/lib/auth";
+import { PriceCell, SoldCell, useSales } from "@/lib/deals";
 import { Col } from "@/lib/collections";
-import { money } from "@/lib/format";
 import { useCollection } from "@/lib/hooks";
 
 export default function MyDealsPage() {
@@ -19,6 +19,7 @@ export default function MyDealsPage() {
   const [tab, setTab] = useState<CouponTab>("deals");
   const [range, setRange] = useState<Range>(ALL_TIME);
   const { data: all } = useCollection<CouponDoc & { createdAt?: Timestamp }>(storeId ? Col.coupons : null, [where("storeId", "==", storeId)], [storeId]);
+  const { sold, redeemed } = useSales(storeId);
   const data = all.filter((c) => inRange(c.createdAt, range));
   return (
     <>
@@ -30,7 +31,7 @@ export default function MyDealsPage() {
       {tab !== "deals" ? storeId && <CustomerCoupons redeemed={tab === "redeemed"} storeId={storeId} /> : <>
       <div className="mb-4 flex flex-wrap items-center gap-2"><span className="text-sm text-zinc-500">Created</span><DateRange value={range} onChange={setRange} /></div>
       <Card>
-        <Table head={["Title", "Status", "Price", "Used", ""]} empty={!data.length}>
+        <Table head={["Title", "Status", "Price", "Sold", "Redeemed", ""]} empty={!data.length}>
           {data.map((c) => (
             <tr key={c.id}>
               <td className="font-medium">{c.title}</td>
@@ -38,8 +39,9 @@ export default function MyDealsPage() {
                 <Badge tone={statusTone(c.status)}>{c.status === "pendingReview" ? "in review" : c.status}</Badge>{" "}
                 {c.hasPendingChanges && <Badge tone="amber">edit in review</Badge>}
               </td>
-              <td>{c.price ? money(c.price) : "Free"}</td>
-              <td>{c.usedCount ?? 0}{c.quota ? ` / ${c.quota}` : ""}</td>
+              <td><PriceCell price={c.price} faceValue={c.faceValue} /></td>
+              <td><SoldCell sold={sold[c.id] ?? 0} quota={c.quota} /></td>
+              <td>{redeemed[c.id] ?? c.usedCount ?? 0}</td>
               <td className="text-right"><Link className="font-medium text-brand-600 hover:text-brand-800" href={`/merchant/coupons/${c.id}`}>{role === "merchant_owner" ? "Edit" : "View"}</Link></td>
             </tr>
           ))}

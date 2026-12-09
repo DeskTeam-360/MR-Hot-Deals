@@ -1,10 +1,12 @@
 "use client";
 
 import { useState } from "react";
+import { saving, USAGE_LABEL } from "@/lib/deals";
 
 export type PreviewDeal = {
   title: string; subtitle?: string | null; images: string[]; conditions: string[]; badges: string[];
   price: number; storeName?: string; cooldownDays?: number | null;
+  faceValue?: number | null; minSpend?: number | null; usage?: string;
 };
 
 /** Approximation of how the deal looks in the mobile app (card + detail screen). */
@@ -37,6 +39,16 @@ export function PhonePreview({ deal }: { deal: PreviewDeal }) {
               <div className="p-3">
                 <div className="text-lg font-extrabold leading-tight break-words">{deal.title || "Deal title"}</div>
                 {deal.subtitle && <div className="text-xs text-zinc-500">{deal.subtitle}</div>}
+                {saving(deal) > 0 && (
+                  <div className="mt-1 text-[11px] text-zinc-600">
+                    Value ${(deal.faceValue! / 100).toFixed(2)} · Price <b className="text-brand-600">${(deal.price / 100).toFixed(2)}</b> · Save <b className="text-brand-600">${(saving(deal) / 100).toFixed(2)}</b>
+                  </div>
+                )}
+                {((deal.usage && deal.usage !== "any") || !!deal.minSpend) && (
+                  <div className="mt-1 text-[11px] text-zinc-500">
+                    {[deal.usage && deal.usage !== "any" ? USAGE_LABEL[deal.usage] : null, deal.minSpend ? `Min. spend $${(deal.minSpend / 100).toFixed(2)}` : null].filter(Boolean).join(" · ")}
+                  </div>
+                )}
                 {deal.conditions.length > 0 && (
                   <ul className="mt-2 space-y-1 rounded-xl bg-brand-50 p-2.5 text-[11px]">
                     {deal.conditions.map((c, i) => <li key={i}>✓ {c}</li>)}
