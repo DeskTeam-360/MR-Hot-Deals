@@ -40,6 +40,23 @@ class _NearScreenState extends ConsumerState<NearScreen> with WidgetsBindingObse
   }
 
   Future<void> _turnOnLocation() async {
+    // Explain why before the system asks for the permission.
+    if (await Geolocator.checkPermission() == LocationPermission.denied) {
+      if (!mounted) return;
+      final ok = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          icon: const Icon(Icons.location_on, color: AppColors.red, size: 36),
+          title: const Text('Find deals near you?'),
+          content: const Text('Mr. Hot Deals uses your location to show the closest deals first. We only use it while the app is open.'),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Not now')),
+            FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Allow')),
+          ],
+        ),
+      );
+      if (ok != true) return;
+    }
     await ref.read(selectedAreaProvider.notifier).select(null);
     await ref.read(locationSharingProvider.notifier).set(true);
     ref.invalidate(positionProvider);

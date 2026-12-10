@@ -6,6 +6,7 @@ import '../data/catalog.dart';
 import '../data/deal_filter.dart';
 import '../data/providers.dart';
 import '../data/push.dart';
+import 'brand_header.dart' show Pill;
 
 const _sheetShape = RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24)));
 
@@ -51,6 +52,7 @@ class _OptionTile extends StatelessWidget {
 /// "Choose your home area" sheet. Applies the choice itself.
 Future<void> showAreaSheet(BuildContext context, WidgetRef ref) async {
   final areas = ref.read(areasProvider).value ?? const <Area>[];
+  final comingSoon = ref.read(comingSoonAreasProvider).value ?? const <String>[];
   final current = ref.read(selectedAreaProvider);
   final picked = await showModalBottomSheet<String>(
     context: context,
@@ -81,6 +83,17 @@ Future<void> showAreaSheet(BuildContext context, WidgetRef ref) async {
               selected: current == a.id,
               trailing: current == a.id ? const Text('Selected', style: TextStyle(color: AppColors.red, fontWeight: FontWeight.w700)) : null,
               onTap: () => Navigator.pop(ctx, a.id),
+            ),
+          for (final name in comingSoon)
+            Opacity(
+              opacity: 0.55,
+              child: _OptionTile(
+                title: name,
+                subtitle: 'Coming soon',
+                selected: false,
+                trailing: const Pill('SOON', color: AppColors.muted, background: Colors.black12),
+                onTap: () {},
+              ),
             ),
         ]),
       ),

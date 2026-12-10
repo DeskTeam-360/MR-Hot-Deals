@@ -55,6 +55,12 @@ final areasProvider = StreamProvider<List<Area>>((_) => _db.collection('areas').
 final categoriesLayoutProvider = StreamProvider<String>(
     (_) => _db.doc('appConfig/categories').snapshots().map((d) => d.data()?['layout'] == 'column' ? 'column' : 'grid'));
 
+/// Areas switched off in the admin: listed in the area picker as "Coming soon".
+final comingSoonAreasProvider = StreamProvider<List<String>>((_) => _db.collection('areas').orderBy('order').snapshots().map((s) => [
+      for (final d in s.docs)
+        if (d.data()['isActive'] == false) d.data()['name'] as String? ?? '',
+    ].where((n) => n.isNotEmpty).toList()));
+
 final homeSectionsProvider = StreamProvider<List<HomeSection>>((_) => _db.doc('appConfig/home').snapshots().map((d) {
       final raw = d.data()?['sections'] as List?;
       if (raw == null) return HomeSection.defaults;

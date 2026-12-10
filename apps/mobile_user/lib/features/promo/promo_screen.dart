@@ -1,12 +1,22 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:share_plus/share_plus.dart';
 import 'package:shared_models/shared_models.dart';
 
 import '../../core/theme.dart';
 import '../../data/catalog.dart';
 import '../../data/providers.dart' as data;
 import '../../widgets/brand_header.dart';
+import '../../widgets/deal_cards.dart' show repeatLabel;
+
+/// Campaign that ends within the next 7 days.
+bool _endsThisWeek(Campaign c) {
+  final end = c.endAt;
+  if (end == null) return false;
+  final left = end.difference(DateTime.now());
+  return !left.isNegative && left.inDays < 7;
+}
 
 /// One campaign ("promotion") and the deals in it.
 class PromoScreen extends StatelessWidget {
@@ -30,12 +40,22 @@ class PromoScreen extends StatelessWidget {
                     : DecorationImage(image: NetworkImage(campaign.bannerUrl!), fit: BoxFit.cover, colorFilter: const ColorFilter.mode(Color(0x99000000), BlendMode.darken)),
               ),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                IconButton(
-                  onPressed: () => context.canPop() ? context.pop() : context.go('/home'),
-                  icon: const Icon(Icons.arrow_back),
-                  style: IconButton.styleFrom(backgroundColor: Colors.white),
-                ),
+                Row(children: [
+                  IconButton(
+                    onPressed: () => context.canPop() ? context.pop() : context.go('/home'),
+                    icon: const Icon(Icons.arrow_back),
+                    style: IconButton.styleFrom(backgroundColor: Colors.white),
+                  ),
+                  const Spacer(),
+                  IconButton(
+                    onPressed: () => SharePlus.instance.share(ShareParams(text: '${campaign.title} on Mr. Hot Deals: ${deals.length} deals near you.')),
+                    icon: const Icon(Icons.ios_share),
+                    style: IconButton.styleFrom(backgroundColor: Colors.white),
+                  ),
+                ]),
                 const Spacer(),
+                if (_endsThisWeek(campaign))
+                  const Padding(padding: EdgeInsets.only(bottom: 8), child: Pill('THIS WEEK', color: Colors.white, background: AppColors.red)),
                 Text(campaign.title, style: const TextStyle(color: Colors.white, fontSize: 28, fontWeight: FontWeight.w800)),
               ]),
             ),
@@ -76,6 +96,7 @@ class PromoDealCard extends ConsumerWidget {
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(where, style: const TextStyle(fontSize: 12, color: AppColors.muted)),
               Text(coupon.title, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+              if (repeatLabel(coupon) != null) Text(repeatLabel(coupon)!, style: const TextStyle(fontSize: 12, color: AppColors.red, fontWeight: FontWeight.w700)),
               if (coupon.subtitle != null) Text(coupon.subtitle!, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12, color: AppColors.muted)),
               const SizedBox(height: 8),
               Row(children: [

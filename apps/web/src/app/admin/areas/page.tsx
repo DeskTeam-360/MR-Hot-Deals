@@ -98,7 +98,7 @@ export default function AreasPage() {
               <p className="text-xs text-zinc-500">Search above, click the map, or paste &quot;lat, lng&quot;.</p>
               <Field label={`Radius: ${f.radiusKm} km`}><input type="range" min="2" max="200" value={f.radiusKm} onChange={(e) => setF({ ...f, radiusKm: e.target.value })} className="w-full accent-brand-600" /></Field>
               <Field label="Order"><Input type="number" value={f.order} onChange={(e) => setF({ ...f, order: e.target.value })} /></Field>
-              <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={f.isActive} onChange={(e) => setF({ ...f, isActive: e.target.checked })} />Active</label>
+              <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={f.isActive} onChange={(e) => setF({ ...f, isActive: e.target.checked })} />Active <span className="text-zinc-500">(off = shown as &quot;Coming soon&quot; in the app)</span></label>
               {center && storeList(inside(center, Number(f.radiusKm)))}
               <ErrorText>{error}</ErrorText>
               <div className="flex gap-2"><Button disabled={busy}>Save</Button><Button type="button" variant="secondary" onClick={() => setEditing(null)}>Cancel</Button></div>

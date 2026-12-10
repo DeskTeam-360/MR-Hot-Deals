@@ -9,6 +9,14 @@ import '../data/providers.dart' as data;
 import 'brand_header.dart';
 
 String distanceLabel(double? km) => km == null ? '' : '${(km * 0.621371).toStringAsFixed(1)} mi';
+/// "One-time" / "Every 7 days" label for a deal's reuse rule; null when it has none.
+String? repeatLabel(Coupon c) {
+  if (c.oneTimeOnly) return 'One-time';
+  final d = c.cooldownDays;
+  if (d == null || d <= 0) return null;
+  return d == 1 ? 'Every day' : 'Every $d days';
+}
+
 String priceLabel(Coupon c) => c.isFree ? 'Free' : '\$${(c.price / 100).toStringAsFixed(2)}';
 
 /// Square-ish card used in grids and horizontal rows.
@@ -76,10 +84,13 @@ class HotDealCard extends ConsumerWidget {
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Stack(children: [
               ImageBox(url: coupon.images.firstOrNull ?? store?.logoUrl, height: 130),
-              if (locations.length > 1)
+              if (locations.length > 1 || repeatLabel(coupon) != null)
                 Positioned(
                   left: 10, top: 10,
-                  child: Pill('${locations.length} locations', color: AppColors.ink, background: Colors.white),
+                  child: Wrap(spacing: 6, children: [
+                    if (locations.length > 1) Pill('${locations.length} locations', color: AppColors.ink, background: Colors.white),
+                    if (repeatLabel(coupon) != null) Pill(repeatLabel(coupon)!, color: Colors.white, background: AppColors.red),
+                  ]),
                 ),
               Positioned(
                 right: 8, top: 8,
