@@ -121,9 +121,15 @@ final positionProvider = FutureProvider<LatLngPoint?>((ref) async {
     var permission = await Geolocator.checkPermission();
     if (permission == LocationPermission.denied) permission = await Geolocator.requestPermission();
     if (permission == LocationPermission.denied || permission == LocationPermission.deniedForever) return null;
-    final p = await Geolocator.getCurrentPosition(
-        locationSettings: const LocationSettings(accuracy: LocationAccuracy.medium, timeLimit: Duration(seconds: 10)));
-    return (lat: p.latitude, lng: p.longitude);
+    try {
+      final p = await Geolocator.getCurrentPosition(
+          locationSettings: const LocationSettings(accuracy: LocationAccuracy.low, timeLimit: Duration(seconds: 15)));
+      return (lat: p.latitude, lng: p.longitude);
+    } catch (_) {
+      // A fresh fix can time out indoors: fall back to the last one the phone knows.
+      final last = await Geolocator.getLastKnownPosition();
+      return last == null ? null : (lat: last.latitude, lng: last.longitude);
+    }
   } catch (_) {
     return null;
   }
