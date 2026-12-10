@@ -45,10 +45,9 @@ class _CategoryDealsScreenState extends ConsumerState<CategoryDealsScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        body: Column(children: [
-          HomeHeader(onFilters: _openFilters),
-          Expanded(
-            child: CatalogBuilder(builder: (context, catalog) {
+        body: NestedScrollView(
+          headerSliverBuilder: (_, _) => [HomeHeaderSliver(onFilters: _openFilters)],
+          body: CatalogBuilder(builder: (context, catalog) {
               final areas = ref.watch(areasProvider).value ?? const <Area>[];
               final deals = applyFilter(catalog, _filter, areas);
               final title = _title(catalog);
@@ -104,8 +103,7 @@ class _CategoryDealsScreenState extends ConsumerState<CategoryDealsScreen> {
                 ],
               ]);
             }),
-          ),
-        ]),
+        ),
       );
 }
 

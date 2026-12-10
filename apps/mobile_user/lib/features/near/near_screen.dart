@@ -22,10 +22,9 @@ class _NearScreenState extends ConsumerState<NearScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        body: Column(children: [
-          const HomeHeader(title: 'Near Me'),
-          Expanded(
-            child: CatalogBuilder(builder: (context, catalog) {
+        body: NestedScrollView(
+          headerSliverBuilder: (_, _) => const [HomeHeaderSliver(title: 'Near Me')],
+          body: CatalogBuilder(builder: (context, catalog) {
               final located = catalog.position != null && catalog.area == null;
               final deals = applyFilter(catalog, DealFilter(sort: _sort), ref.watch(areasProvider).value ?? const []);
               final areaName = catalog.area?.name ?? 'your area';
@@ -87,7 +86,6 @@ class _NearScreenState extends ConsumerState<NearScreen> {
                     Padding(padding: const EdgeInsets.only(top: 14), child: HotDealCard(catalog: catalog, coupon: c, width: double.infinity)),
               ]);
             }),
-          ),
-        ]),
+        ),
       );
 }

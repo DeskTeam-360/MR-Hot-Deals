@@ -34,3 +34,5 @@ Next, in this order:
 - Done: Log out confirmation dialog and logged-out profile screen. Still missing: Delete account (needs backend), Subscription screens.
 - Done: Delete account (confirm + deleted screen; removes the sign-in only). Profile details: contact number (saved in users doc), Location sharing toggle (local, stops GPS use), Deal alerts toggle (saved as users.dealAlerts; push sender does not read it yet).
 - Needs backend: wipe user data on account deletion (users doc, saved deals, wallet) via a Cloud Function; subscription expiration row; honour dealAlerts in push.
+- Done: Notifications list now reads the `notifications` collection (broadcasts for all/the chosen area + ones sent to the user); read state kept on device. Needs deploy: firestore.rules + firestore.indexes.json (user approval). Not yet: per-user history for automatic reminders (only admin-sent pushes are logged).
+- Done: header collapses to the search + Filters row on scroll (Categories, Near Me, category deals); same logo size on every tab.

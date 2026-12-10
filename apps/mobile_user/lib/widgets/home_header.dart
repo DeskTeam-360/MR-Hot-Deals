@@ -9,8 +9,97 @@ import '../data/providers.dart';
 import 'brand_header.dart';
 import 'sheets.dart';
 
-/// Red hero header: wordmark, bell, area picker, search + Filters.
-class HomeHeader extends ConsumerWidget {
+const _headerDecoration = BoxDecoration(
+  gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [AppColors.redDark, AppColors.red]),
+  image: DecorationImage(image: AssetImage('assets/brand/header_bg.png'), fit: BoxFit.cover, alignment: Alignment.bottomCenter),
+  borderRadius: BorderRadius.vertical(bottom: Radius.circular(24)),
+);
+
+Future<void> _defaultFilters(BuildContext context, WidgetRef ref) async {
+  final picked = await showFilterSheet(context, ref, const DealFilter());
+  if (picked != null && context.mounted) context.push('/deals', extra: picked);
+}
+
+/// Wordmark + notifications bell.
+class _TopRow extends StatelessWidget {
+  const _TopRow({this.title});
+  final String? title;
+
+  @override
+  Widget build(BuildContext context) => Row(children: [
+        Expanded(child: const Wordmark(size: 32)),
+        IconButton(
+          tooltip: 'Notifications',
+          onPressed: () => context.push('/notifications'),
+          icon: const Icon(Icons.notifications_none, color: Colors.white),
+          style: IconButton.styleFrom(backgroundColor: Colors.white24),
+        ),
+      ]);
+}
+
+/// Current area, tap to change.
+class _AreaRow extends ConsumerWidget {
+  const _AreaRow();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final areaId = ref.watch(selectedAreaProvider);
+    final area = (ref.watch(areasProvider).value ?? const <Area>[]).where((a) => a.id == areaId).firstOrNull;
+    return Align(
+      alignment: Alignment.centerLeft,
+      child: InkWell(
+        onTap: () => showAreaSheet(context, ref),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 8),
+          child: Row(mainAxisSize: MainAxisSize.min, children: [
+            const Icon(Icons.place, color: Colors.white, size: 16),
+            const SizedBox(width: 4),
+            Text(area?.name ?? 'All areas', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600)),
+            const Icon(Icons.keyboard_arrow_down, color: Colors.white, size: 20),
+          ]),
+        ),
+      ),
+    );
+  }
+}
+
+/// Search pill + Filters button.
+class _SearchRow extends ConsumerWidget {
+  const _SearchRow({this.onFilters});
+  final VoidCallback? onFilters;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) => Row(children: [
+        Expanded(
+          child: GestureDetector(
+            onTap: () => context.push('/search'),
+            child: Container(
+              height: 46,
+              padding: const EdgeInsets.symmetric(horizontal: 14),
+              decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(24)),
+              child: const Row(children: [
+                Icon(Icons.search, color: AppColors.red),
+                SizedBox(width: 8),
+                Expanded(child: Text('Search pizza, nail salon…', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: AppColors.muted))),
+              ]),
+            ),
+          ),
+        ),
+        const SizedBox(width: 8),
+        SizedBox(
+          height: 46,
+          child: FilledButton.icon(
+            onPressed: onFilters ?? () => _defaultFilters(context, ref),
+            icon: const Icon(Icons.tune, size: 18),
+            label: const Text('Filters'),
+            style: FilledButton.styleFrom(backgroundColor: AppColors.redDark, minimumSize: const Size(0, 46), padding: const EdgeInsets.symmetric(horizontal: 14)),
+          ),
+        ),
+      ]);
+}
+
+/// Red hero header: wordmark, bell, area picker, search + Filters (not scrolling).
+class HomeHeader extends StatelessWidget {
   const HomeHeader({super.key, this.title, this.onFilters});
 
   /// Shown instead of the big wordmark when set (inner tabs).
@@ -19,77 +108,67 @@ class HomeHeader extends ConsumerWidget {
   /// Overrides the Filters button (default: pick filters, then show the results).
   final VoidCallback? onFilters;
 
-  Future<void> _defaultFilters(BuildContext context, WidgetRef ref) async {
-    final picked = await showFilterSheet(context, ref, const DealFilter());
-    if (picked != null && context.mounted) context.push('/deals', extra: picked);
-  }
+  @override
+  Widget build(BuildContext context) => Container(
+        width: double.infinity,
+        padding: EdgeInsets.fromLTRB(16, MediaQuery.paddingOf(context).top + 10, 16, 18),
+        decoration: _headerDecoration,
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          _TopRow(title: title),
+          const _AreaRow(),
+          _SearchRow(onFilters: onFilters),
+        ]),
+      );
+}
+
+/// The same header for scrolling screens: the wordmark and area row scroll away
+/// and only the search + Filters row stays pinned. Use inside a NestedScrollView.
+class HomeHeaderSliver extends StatelessWidget {
+  const HomeHeaderSliver({super.key, this.title, this.onFilters});
+  final String? title;
+  final VoidCallback? onFilters;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final areaId = ref.watch(selectedAreaProvider);
-    final area = (ref.watch(areasProvider).value ?? const <Area>[]).where((a) => a.id == areaId).firstOrNull;
+  Widget build(BuildContext context) => SliverPersistentHeader(
+        pinned: true,
+        delegate: _HeaderDelegate(topPad: MediaQuery.paddingOf(context).top, title: title, onFilters: onFilters),
+      );
+}
+
+class _HeaderDelegate extends SliverPersistentHeaderDelegate {
+  _HeaderDelegate({required this.topPad, this.title, this.onFilters});
+  final double topPad;
+  final String? title;
+  final VoidCallback? onFilters;
+
+  static const _search = 46.0;
+
+  @override
+  double get maxExtent => topPad + 10 + 54 + 36 + _search + 18;
+
+  @override
+  double get minExtent => topPad + 10 + _search + 14;
+
+  @override
+  Widget build(BuildContext context, double shrinkOffset, bool overlapsContent) {
+    final span = maxExtent - minExtent;
+    final t = span <= 0 ? 1.0 : (shrinkOffset / span).clamp(0.0, 1.0);
     return Container(
-      width: double.infinity,
-      padding: EdgeInsets.fromLTRB(16, MediaQuery.paddingOf(context).top + 10, 16, 18),
-      decoration: const BoxDecoration(
-        gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [AppColors.redDark, AppColors.red]),
-        image: DecorationImage(image: AssetImage('assets/brand/header_bg.png'), fit: BoxFit.cover, alignment: Alignment.bottomCenter),
-        borderRadius: BorderRadius.vertical(bottom: Radius.circular(24)),
-      ),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Row(children: [
-          Expanded(child: Wordmark(size: title == null ? 32 : 24)),
-          IconButton(
-            tooltip: 'Notifications',
-            onPressed: () => context.push('/notifications'),
-            icon: const Icon(Icons.notifications_none, color: Colors.white),
-            style: IconButton.styleFrom(backgroundColor: Colors.white24),
-          ),
-        ]),
-        InkWell(
-          onTap: () => showAreaSheet(context, ref),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 8),
-            child: Row(mainAxisSize: MainAxisSize.min, children: [
-              const Icon(Icons.place, color: Colors.white, size: 16),
-              const SizedBox(width: 4),
-              Text(area?.name ?? 'All areas', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600)),
-              const Icon(Icons.keyboard_arrow_down, color: Colors.white, size: 20),
-            ]),
+      decoration: _headerDecoration,
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      child: Stack(children: [
+        Positioned(
+          top: topPad + 10, left: 0, right: 0,
+          child: Opacity(
+            opacity: 1 - t,
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [_TopRow(title: title), const _AreaRow()]),
           ),
         ),
-        Row(children: [
-          Expanded(
-            child: GestureDetector(
-              onTap: () => context.push('/search'),
-              child: Container(
-                height: 46,
-                padding: const EdgeInsets.symmetric(horizontal: 14),
-                decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(24)),
-                child: const Row(children: [
-                  Icon(Icons.search, color: AppColors.red),
-                  SizedBox(width: 8),
-                  Expanded(child: Text('Search pizza, nail salon…', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: AppColors.muted))),
-                ]),
-              ),
-            ),
-          ),
-          const SizedBox(width: 8),
-          SizedBox(
-            height: 46,
-            child: FilledButton.icon(
-              onPressed: onFilters ?? () => _defaultFilters(context, ref),
-              icon: const Icon(Icons.tune, size: 18),
-              label: const Text('Filters'),
-              style: FilledButton.styleFrom(
-                backgroundColor: AppColors.redDark,
-                minimumSize: const Size(0, 46),
-                padding: const EdgeInsets.symmetric(horizontal: 14),
-              ),
-            ),
-          ),
-        ]),
+        Positioned(left: 0, right: 0, bottom: 18 - 4 * t, child: _SearchRow(onFilters: onFilters)),
       ]),
     );
   }
+
+  @override
+  bool shouldRebuild(_HeaderDelegate old) => old.topPad != topPad || old.title != title || old.onFilters != onFilters;
 }

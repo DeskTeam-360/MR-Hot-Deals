@@ -19,10 +19,9 @@ class HomeScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final sections = ref.watch(homeSectionsProvider).value ?? HomeSection.defaults;
     return Scaffold(
-      body: Column(children: [
-        const HomeHeader(),
-        Expanded(
-          child: CatalogBuilder(
+      body: NestedScrollView(
+        headerSliverBuilder: (_, _) => const [HomeHeaderSliver()],
+        body: CatalogBuilder(
             builder: (context, catalog) {
               if (catalog.nearby().isEmpty) {
                 return const EmptyState('No deals in this area yet. Try another area.');
@@ -46,8 +45,7 @@ class HomeScreen extends ConsumerWidget {
               return ListView(padding: const EdgeInsets.only(bottom: 24), children: children);
             },
           ),
-        ),
-      ]),
+      ),
     );
   }
 
