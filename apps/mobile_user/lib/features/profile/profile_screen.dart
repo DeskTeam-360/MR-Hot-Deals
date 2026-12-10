@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:cloud_functions/cloud_functions.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -59,15 +60,14 @@ class ProfileScreen extends ConsumerWidget {
     );
     if (ok != true || !context.mounted) return;
     try {
-      await FirebaseAuth.instance.currentUser?.delete();
+      await FirebaseFunctions.instance.httpsCallable('deleteAccount').call();
+      try {
+        await FirebaseAuth.instance.signOut();
+      } catch (_) {}
       if (context.mounted) context.go('/account-deleted');
-    } on FirebaseAuthException catch (e) {
+    } catch (_) {
       if (!context.mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-        content: Text(e.code == 'requires-recent-login'
-            ? 'For your security, log out and log back in, then try again.'
-            : 'Could not delete the account. Please try again.'),
-      ));
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Could not delete the account. Please try again.')));
     }
   }
 

@@ -93,3 +93,26 @@ export const adminCreateUser = onCall(async (req) => {
   await audit({ actorUid: actor, action: "create_user", collection: "users", docId: user.uid, storeId: merchant ? storeId : null, summary: `${email} (${type})` });
   return { uid: user.uid, inviteLink };
 });
+
+/**
+ * Buyer: delete my own account. Removes the profile (incl. saved deals and device tokens),
+ * unused wallet coupons and the sign-in. Orders, redemptions and redeemed coupons stay,
+ * because stores and the ledger need them for their records.
+ */
+export const deleteAccount = onCall(async (req) => {
+  if (!req.auth) throw new HttpsError("unauthenticated", "Sign in first.");
+  const uid = req.auth.uid;
+  const role = (req.auth.token.role as string | undefined) ?? "user";
+  if (role !== "user") throw new HttpsError("failed-precondition", "Staff accounts are removed by an admin.");
+  await db.recursiveDelete(db.collection(Col.users).doc(uid));
+  const wallet = await db.collection(Col.userCoupons).where("userId", "==", uid).get();
+  const unused = wallet.docs.filter((d) => d.data().status !== "redeemed");
+  for (let i = 0; i < unused.length; i += 400) {
+    const batch = db.batch();
+    unused.slice(i, i + 400).forEach((d) => batch.delete(d.ref));
+    await batch.commit();
+  }
+  await audit({ actorUid: uid, action: "delete_account", collection: "users", docId: uid, summary: "Buyer deleted own account" });
+  await auth.deleteUser(uid);
+  return { ok: true };
+});
