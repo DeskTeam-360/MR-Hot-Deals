@@ -6,6 +6,9 @@ import '../../core/links.dart';
 import '../../core/theme.dart';
 import '../../data/catalog.dart';
 import '../../widgets/brand_header.dart';
+import '../../widgets/slider_dots.dart';
+import '../../widgets/store_links.dart';
+import '../../widgets/store_marker.dart';
 import '../promo/promo_screen.dart';
 import 'location_tile.dart';
 
@@ -28,12 +31,7 @@ class _StoreDetailScreenState extends State<StoreDetailScreen> {
           final deals = catalog.couponsOfStore(widget.storeId);
           final locations = catalog.locationsOf(widget.storeId);
           final shown = _allLocations ? locations : locations.take(1).toList();
-          final actions = [
-            if (store.phone != null) (Icons.call, 'Call', 'tel:${store.phone!.replaceAll(RegExp(r'[^0-9+]'), '')}'),
-            if (store.website != null) (Icons.public, 'Website', webUrl(store.website!)),
-            if (store.menuUrl != null) (Icons.description_outlined, 'View Menu', webUrl(store.menuUrl!)),
-            if (store.instagram != null) (Icons.camera_alt_outlined, 'Instagram', webUrl(store.instagram!)),
-          ];
+          final actions = storeActions(store);
           return ListView(padding: EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom + 24), children: [
             Stack(children: [
               ImageBox(url: store.coverImages.firstOrNull, height: 200, icon: Icons.storefront),
@@ -60,32 +58,38 @@ class _StoreDetailScreenState extends State<StoreDetailScreen> {
                         Expanded(
                           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                             Text(store.name, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
+                            if (store.premium) const Padding(padding: EdgeInsets.only(top: 4, bottom: 2), child: PremiumPill()),
                             if (store.tags.isNotEmpty) Text(store.tags.join(' • '), style: const TextStyle(color: AppColors.muted, fontSize: 12)),
                           ]),
                         ),
                       ]),
                       if (actions.isNotEmpty) ...[
                         const SizedBox(height: 12),
-                        Row(children: [
-                          for (final (icon, label, url) in actions)
-                            Expanded(
-                              child: Card(
-                                color: AppColors.redSoft,
-                                elevation: 0,
-                                child: InkWell(
+                        // Up to four buttons per row; more wrap onto the next row.
+                        LayoutBuilder(builder: (context, box) {
+                          final w = (box.maxWidth - 8 * 3) / 4;
+                          return Wrap(spacing: 8, runSpacing: 8, children: [
+                            for (final (icon, label, url) in actions)
+                              SizedBox(
+                                width: actions.length >= 4 ? w : (box.maxWidth - 8 * (actions.length - 1)) / actions.length,
+                                child: Material(
+                                  color: AppColors.redSoft,
                                   borderRadius: BorderRadius.circular(12),
-                                  onTap: () => openLink(context, url),
-                                  child: Padding(
-                                    padding: const EdgeInsets.symmetric(vertical: 10),
-                                    child: Column(children: [
-                                      Icon(icon, color: AppColors.red),
-                                      Text(label, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600)),
-                                    ]),
+                                  child: InkWell(
+                                    borderRadius: BorderRadius.circular(12),
+                                    onTap: () => openLink(context, url),
+                                    child: Padding(
+                                      padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 2),
+                                      child: Column(children: [
+                                        Icon(icon, color: AppColors.red),
+                                        Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600)),
+                                      ]),
+                                    ),
                                   ),
                                 ),
                               ),
-                            ),
-                        ]),
+                          ]);
+                        }),
                       ],
                     ]),
                   ),
@@ -156,14 +160,13 @@ class _StoreDetailScreenState extends State<StoreDetailScreen> {
           if (images.isEmpty) continue;
           out.addAll([
             heading(title.isEmpty ? 'Photos' : title),
-            SizedBox(
+            SliderRow(
               height: 140,
-              child: ListView.separated(
-                scrollDirection: Axis.horizontal,
-                itemCount: images.length,
-                separatorBuilder: (_, _) => const SizedBox(width: 10),
-                itemBuilder: (_, i) => ClipRRect(borderRadius: BorderRadius.circular(14), child: ImageBox(url: images[i], width: 200, height: 140)),
-              ),
+              itemCount: images.length,
+              itemWidth: 200,
+              gap: 10,
+              padding: EdgeInsets.zero,
+              itemBuilder: (_, i) => ClipRRect(borderRadius: BorderRadius.circular(14), child: ImageBox(url: images[i], width: 200, height: 140)),
             ),
           ]);
         case 'banner':

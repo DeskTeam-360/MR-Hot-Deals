@@ -1,5 +1,6 @@
 "use client";
 
+import jsQR from "jsqr";
 import { useEffect, useRef, useState } from "react";
 import type { LocationDoc } from "@/components/LocationsManager";
 import { Button, Card, ErrorText, Field, Input, Notice, PageTitle, Select, useAction } from "@/components/ui";
@@ -23,7 +24,7 @@ export default function WebScanPage() {
   const video = useRef<HTMLVideoElement>(null);
   const { busy, error, run, setError } = useAction();
   const locationId = picked || locations[0]?.id || "";
-  const canScan = typeof window !== "undefined" && "BarcodeDetector" in window;
+  const canScan = typeof navigator !== "undefined" && !!navigator.mediaDevices?.getUserMedia;
 
   const verify = (data: { token?: string; code?: string }) => run(async () => {
     setDone(false);
@@ -39,11 +40,22 @@ export default function WebScanPage() {
         if (stop || !video.current) return stream.getTracks().forEach((t) => t.stop());
         video.current.srcObject = stream;
         await video.current.play();
-        const D = (window as unknown as { BarcodeDetector: new (o: object) => Detector }).BarcodeDetector;
-        const detector = new D({ formats: ["qr_code"] });
+        // Native detector where the browser has one; jsQR on a canvas everywhere else.
+        const D = (window as unknown as { BarcodeDetector?: new (o: object) => Detector }).BarcodeDetector;
+        const detector = D ? new D({ formats: ["qr_code"] }) : null;
+        const canvas = document.createElement("canvas");
+        const ctx = canvas.getContext("2d", { willReadFrequently: true });
         while (!stop) {
-          const found = await detector.detect(video.current!).catch(() => []);
-          if (found[0]) { setCamera(false); verify({ token: found[0].rawValue }); break; }
+          const v = video.current!;
+          let value: string | undefined;
+          if (detector) {
+            value = (await detector.detect(v).catch(() => []))[0]?.rawValue;
+          } else if (ctx && v.videoWidth) {
+            canvas.width = v.videoWidth; canvas.height = v.videoHeight;
+            ctx.drawImage(v, 0, 0);
+            value = jsQR(ctx.getImageData(0, 0, canvas.width, canvas.height).data, canvas.width, canvas.height)?.data;
+          }
+          if (value) { setCamera(false); verify({ token: value }); break; }
           await new Promise((r) => setTimeout(r, 300));
         }
       } catch (e) { setError((e as Error).message); setCamera(false); }
@@ -53,7 +65,7 @@ export default function WebScanPage() {
 
   return (
     <>
-      <PageTitle description="Use this if the merchant app is not available.">Redeem a coupon</PageTitle>
+      <PageTitle description="Backup option: type the customer's 6-digit code or scan their QR with this device's camera.">Redeem a coupon</PageTitle>
       <Card>
         <div className="grid md:grid-cols-2 gap-5">
           <Field label="Your location">

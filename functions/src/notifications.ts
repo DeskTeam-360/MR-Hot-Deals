@@ -15,6 +15,7 @@ export const sendNotification = onCall(async (req) => {
   const title = String(req.data?.title ?? "").trim();
   const body = String(req.data?.body ?? "").trim();
   const target = String(req.data?.target ?? "all") as "all" | "area" | "user";
+  const kind = req.data?.kind === "promo" ? "promo" : "important";
   if (!title || !body) throw new HttpsError("invalid-argument", "Title and message are required.");
 
   const data: Record<string, string> = {};
@@ -26,10 +27,16 @@ export const sendNotification = onCall(async (req) => {
   let result: Record<string, unknown>;
   if (target === "user") {
     const userId = String(req.data?.userId ?? "");
-    const tokens: string[] = (await db.collection(Col.users).doc(userId).get()).data()?.fcmTokens ?? [];
+    const profile = (await db.collection(Col.users).doc(userId).get()).data();
+    const tokens: string[] = profile?.fcmTokens ?? [];
     if (!tokens.length) throw new HttpsError("failed-precondition", "This user has no registered devices.");
-    const r = await messaging.sendEachForMulticast({ tokens, notification, data });
-    result = { successCount: r.successCount, failureCount: r.failureCount };
+    // "important" messages (orders, refunds, account) always go out; promotions respect Deal alerts.
+    if (kind === "promo" && profile?.dealAlerts === false) {
+      result = { successCount: 0, failureCount: 0, skipped: "deal_alerts_off" };
+    } else {
+      const r = await messaging.sendEachForMulticast({ tokens, notification, data });
+      result = { successCount: r.successCount, failureCount: r.failureCount };
+    }
   } else {
     const topic = target === "area" ? `area_${String(req.data?.areaId ?? "")}` : "all";
     if (topic === "area_") throw new HttpsError("invalid-argument", "Pick an area.");
@@ -37,7 +44,7 @@ export const sendNotification = onCall(async (req) => {
   }
 
   const ref = await db.collection(Col.notifications).add({
-    title, body, target, areaId: req.data?.areaId ?? null, userId: req.data?.userId ?? null,
+    title, body, target, kind, areaId: req.data?.areaId ?? null, userId: req.data?.userId ?? null,
     couponId: req.data?.couponId ?? null, storeId: req.data?.storeId ?? null, imageUrl: req.data?.imageUrl ?? null,
     result, sentBy: uid, sentAt: FieldValue.serverTimestamp(),
   });

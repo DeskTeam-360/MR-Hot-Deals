@@ -13,4 +13,8 @@ Future<void> openLink(BuildContext context, String url) async {
 /// Accepts "example.com" as well as full URLs; only web links are allowed.
 String webUrl(String value) => value.startsWith('http://') || value.startsWith('https://') ? value : 'https://$value';
 
-String directionsUrl(double lat, double lng) => 'https://www.openstreetmap.org/?mlat=$lat&mlon=$lng#map=17/$lat/$lng';
+/// Opens Google Maps (the Maps app when installed) with directions to the spot.
+String directionsUrl(double lat, double lng) => 'https://www.google.com/maps/dir/?api=1&destination=$lat,$lng';
+
+/// Same, for a location that has no coordinates yet.
+String addressUrl(String address) => 'https://www.google.com/maps/search/?api=1&query=${Uri.encodeComponent(address)}';

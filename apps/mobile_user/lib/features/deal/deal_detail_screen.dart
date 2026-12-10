@@ -5,10 +5,12 @@ import 'package:go_router/go_router.dart';
 import 'package:shared_models/shared_models.dart';
 
 import '../../core/theme.dart';
+import '../../data/membership.dart';
 import '../../data/payments.dart';
 import '../../data/providers.dart' as data;
 import '../../widgets/brand_header.dart';
 import '../../widgets/deal_cards.dart';
+import '../../widgets/store_marker.dart';
 import 'location_tile.dart';
 
 class DealDetailScreen extends ConsumerStatefulWidget {
@@ -42,9 +44,12 @@ class _DealDetailScreenState extends ConsumerState<DealDetailScreen> {
   @override
   Widget build(BuildContext context) {
     final signedIn = ref.watch(data.authProvider).value != null;
+    final needsMembership = ref.watch(membershipRequiredProvider);
     final saved = (ref.watch(data.savedDealsProvider).value ?? const []).contains(widget.couponId);
     final wallet = ref.watch(data.walletProvider).value ?? const <UserCoupon>[];
-    final owned = wallet.where((w) => w.couponId == widget.couponId && w.status == UserCouponStatus.active).firstOrNull;
+    final mine = wallet.where((w) => w.couponId == widget.couponId).toList();
+    final owned = mine.where((w) => w.status == UserCouponStatus.active).firstOrNull;
+    final past = owned == null ? mine.where((w) => w.status == UserCouponStatus.redeemed || w.status == UserCouponStatus.expired).firstOrNull : null;
 
     void toggleSave() => signedIn ? _run(() => data.Actions.toggleSaved(widget.couponId, saved)) : context.push('/login');
 
@@ -66,6 +71,12 @@ class _DealDetailScreenState extends ConsumerState<DealDetailScreen> {
           final next = owned.nextAvailableAt;
           label = waiting ? 'Available again ${next!.month}/${next.day}' : 'Redeem Now';
           onPressed = waiting ? null : () => _confirmRedeem(c, owned);
+        } else if (past != null) {
+          label = past.status == UserCouponStatus.redeemed ? 'Already redeemed' : 'Expired';
+          onPressed = null;
+        } else if (needsMembership) {
+          label = 'Become a member to ${c.isFree ? 'claim' : 'buy'}';
+          onPressed = () => context.push('/membership');
         } else if (c.isFree) {
           label = 'Claim Deal';
           onPressed = () => _run(() async {
@@ -116,6 +127,10 @@ class _DealDetailScreenState extends ConsumerState<DealDetailScreen> {
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 14, 16, 24),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  if (signedIn) ...[
+                    _statusBanner(c, owned: owned, past: past, saved: saved, waiting: waiting),
+                    const SizedBox(height: 14),
+                  ],
                   if (store != null)
                     InkWell(
                       onTap: () => context.push('/store/${store.id}'),
@@ -124,7 +139,10 @@ class _DealDetailScreenState extends ConsumerState<DealDetailScreen> {
                         const SizedBox(width: 10),
                         Expanded(
                           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                            Text(store.name, style: const TextStyle(fontWeight: FontWeight.w800)),
+                            Row(children: [
+                              Flexible(child: Text(store.name, style: const TextStyle(fontWeight: FontWeight.w800))),
+                              if (store.premium) ...[const SizedBox(width: 6), const PremiumPill()],
+                            ]),
                             if (where.isNotEmpty) Text(where, style: const TextStyle(fontSize: 12, color: AppColors.muted)),
                           ]),
                         ),
@@ -133,20 +151,52 @@ class _DealDetailScreenState extends ConsumerState<DealDetailScreen> {
                     ),
                   const SizedBox(height: 14),
                   Text(c.title, style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w800)),
-                  if (c.subtitle != null) Text(c.subtitle!, style: const TextStyle(color: AppColors.muted, fontSize: 15)),
-                  if (c.conditions.isNotEmpty || c.cooldownDays != null) ...[
+                  if (c.subtitle != null || (c.minSpend ?? 0) > 0)
+                    Text(c.subtitle ?? 'With the purchase of \$${((c.minSpend ?? 0) / 100).toStringAsFixed(c.minSpend! % 100 == 0 ? 0 : 2)} or more.',
+                        style: const TextStyle(color: AppColors.muted, fontSize: 15)),
+                  if (c.saving > 0)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 6),
+                      child: Text('Worth \$${(c.faceValue! / 100).toStringAsFixed(2)} \u00b7 you save \$${(c.saving / 100).toStringAsFixed(2)}',
+                          style: const TextStyle(color: Color(0xFF1F7A45), fontWeight: FontWeight.w700)),
+                    ),
+                  if (c.conditions.isNotEmpty || c.cooldownDays != null || weekdayLabel(c) != null || c.usage != 'any' || !c.combinable || (c.minSpend ?? 0) > 0) ...[
                     heading('DEAL CONDITIONS'),
                     Card(
                       margin: EdgeInsets.zero,
                       child: Column(children: [
                         for (final rule in c.conditions)
                           ListTile(dense: true, leading: const Icon(Icons.check_circle_outline, size: 20, color: AppColors.red), title: Text(rule)),
+                        if (weekdayLabel(c) != null)
+                          ListTile(
+                            dense: true,
+                            leading: const Icon(Icons.calendar_today_outlined, size: 20, color: AppColors.red),
+                            title: Text(_daysText(c)),
+                          ),
+                        if ((c.minSpend ?? 0) > 0)
+                          ListTile(
+                            dense: true,
+                            leading: const Icon(Icons.receipt_long_outlined, size: 20, color: AppColors.red),
+                            title: Text('Minimum spend \$${(c.minSpend! / 100).toStringAsFixed(c.minSpend! % 100 == 0 ? 0 : 2)}'),
+                          ),
                         if (c.cooldownDays != null)
                           ListTile(
                             dense: true,
                             leading: const Icon(Icons.repeat, size: 20, color: AppColors.red),
                             title: Text('Redeemable once every ${c.cooldownDays} days'),
                             subtitle: const Text('From your last redemption'),
+                          ),
+                        if (c.usage != 'any')
+                          ListTile(
+                            dense: true,
+                            leading: Icon(c.usage == 'takeout' ? Icons.takeout_dining_outlined : Icons.restaurant, size: 20, color: AppColors.red),
+                            title: Text(switch (c.usage) { 'dineIn' => 'Dine-in only', 'takeout' => 'Takeout only', _ => 'Dine-in or takeout' }),
+                          ),
+                        if (!c.combinable)
+                          const ListTile(
+                            dense: true,
+                            leading: Icon(Icons.block, size: 20, color: AppColors.red),
+                            title: Text('Cannot be combined with any other offer.'),
                           ),
                       ]),
                     ),
@@ -189,6 +239,65 @@ class _DealDetailScreenState extends ConsumerState<DealDetailScreen> {
           ),
         ]);
       }),
+    );
+  }
+
+  static String _daysText(Coupon c) {
+    const full = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+    final days = ({...c.allowedWeekdays}.where((d) => d >= 1 && d <= 7).toList()..sort()).map((d) => full[d - 1]).toList();
+    return days.length == 1 ? '${days.first} only' : '${days.sublist(0, days.length - 1).join(', ')} and ${days.last} only';
+  }
+
+  static String _md(DateTime d) => '${d.month}/${d.day}';
+
+  /// What this deal is to the buyer right now: in the wallet, redeemed, expired or just saved.
+  Widget _statusBanner(Coupon c, {UserCoupon? owned, UserCoupon? past, required bool saved, required bool waiting}) {
+    const green = Color(0xFF1F7A45);
+    IconData icon;
+    Color color;
+    String title;
+    String? sub;
+    if (owned != null) {
+      icon = Icons.confirmation_number_outlined;
+      color = AppColors.red;
+      title = 'In your wallet';
+      sub = waiting
+          ? 'Available again ${_md(owned.nextAvailableAt!)}.'
+          : owned.redeemedAt != null
+              ? 'Last used ${_md(owned.redeemedAt!)}. Ready to redeem again.'
+              : 'Ready to redeem at any participating location.';
+    } else if (past != null && past.status == UserCouponStatus.redeemed) {
+      icon = Icons.check_circle;
+      color = green;
+      title = past.redeemedAt == null ? 'Redeemed' : 'Redeemed ${_md(past.redeemedAt!)}';
+      sub = c.saving > 0 ? 'You saved \$${(c.saving / 100).toStringAsFixed(2)} on this deal.' : null;
+    } else if (past != null) {
+      icon = Icons.timer_off_outlined;
+      color = AppColors.muted;
+      title = 'Expired';
+      sub = 'This coupon was not used in time.';
+    } else if (saved) {
+      icon = Icons.favorite;
+      color = AppColors.red;
+      title = 'Saved for later';
+      sub = c.isFree ? 'Claim it when you are ready.' : 'Buy it when you are ready.';
+    } else {
+      return const SizedBox.shrink();
+    }
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(color: color.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(12)),
+      child: Row(children: [
+        Icon(icon, color: color),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(title, style: TextStyle(fontWeight: FontWeight.w800, color: color)),
+            if (sub != null) Text(sub, style: const TextStyle(fontSize: 12, color: AppColors.ink)),
+          ]),
+        ),
+      ]),
     );
   }
 

@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../core/theme.dart';
 import '../../data/providers.dart';
+import '../../data/membership.dart';
 import '../../data/push.dart';
 import '../../widgets/brand_header.dart';
 import '../../widgets/deal_cards.dart';
@@ -194,6 +195,16 @@ class ProfileScreen extends ConsumerWidget {
                     Push.setAlerts(v);
                   },
                 ),
+                if (ref.watch(membershipConfigProvider).value?.enabled == true)
+                  ListTile(
+                    leading: const Icon(Icons.workspace_premium_outlined, color: AppColors.red),
+                    title: const Text('Membership', style: TextStyle(fontWeight: FontWeight.w700)),
+                    subtitle: Text(ref.watch(membershipProvider).active
+                        ? (ref.watch(membershipProvider).cancelAtPeriodEnd ? 'Cancelled \u00b7 ends soon' : 'Active')
+                        : 'Not a member yet'),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () => context.push('/membership'),
+                  ),
                 ListTile(
                   leading: const Icon(Icons.bookmark_border, color: AppColors.red),
                   title: Text('Saved Deals (${saved.length})', style: const TextStyle(fontWeight: FontWeight.w700)),

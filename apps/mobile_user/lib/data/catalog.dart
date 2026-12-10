@@ -1,6 +1,17 @@
 import 'package:shared_models/shared_models.dart';
 
 /// One section of the Home screen, configured in the web admin (appConfig/home).
+/// One slide of a banner section: an image that may open a deal or a merchant.
+class BannerSlide {
+  const BannerSlide({required this.imageUrl, this.dealId, this.storeId});
+  final String imageUrl;
+  final String? dealId;
+  final String? storeId;
+
+  /// App route this slide opens, or null when it is not clickable.
+  String? get route => dealId != null ? '/deal/$dealId' : storeId != null ? '/store/$storeId' : null;
+}
+
 class HomeSection {
   const HomeSection({
     required this.type,
@@ -9,6 +20,7 @@ class HomeSection {
     this.campaignId,
     this.couponIds = const [],
     this.imageUrl,
+    this.slides = const [],
     this.startAt,
     this.endAt,
   });
@@ -21,6 +33,9 @@ class HomeSection {
   final String? campaignId;
   final List<String> couponIds;
   final String? imageUrl;
+
+  /// Banner slides (swipeable). Older single-image banners become one slide.
+  final List<BannerSlide> slides;
 
   /// Optional schedule: the section is shown only between these times.
   final DateTime? startAt;

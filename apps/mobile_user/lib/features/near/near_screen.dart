@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:geolocator/geolocator.dart';
 
 import '../../core/theme.dart';
+import '../../data/search_scope.dart';
 import '../../data/deal_filter.dart';
 import '../../data/providers.dart';
 import '../../widgets/brand_header.dart';
@@ -71,7 +72,7 @@ class _NearScreenState extends ConsumerState<NearScreen> with WidgetsBindingObse
   @override
   Widget build(BuildContext context) => Scaffold(
         body: NestedScrollView(
-          headerSliverBuilder: (_, _) => const [HomeHeaderSliver(title: 'Near Me')],
+          headerSliverBuilder: (_, _) => [HomeHeaderSliver(title: 'Near Me', searchScope: const SearchScope(hint: 'Search deals near you\u2026', nearestFirst: true))],
           body: CatalogBuilder(builder: (context, catalog) {
               final chosen = catalog.area != null; // a home area picked by hand wins over GPS
               final located = catalog.position != null && !chosen;

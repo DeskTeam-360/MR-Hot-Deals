@@ -44,7 +44,11 @@ class LocationTile extends StatelessWidget {
             ),
         ])),
         trailing: const Icon(Icons.chevron_right),
-        onTap: location.hasCoordinates ? () => openLink(context, directionsUrl(location.lat, location.lng)) : null,
+        onTap: () => openLink(
+            context,
+            location.hasCoordinates
+                ? directionsUrl(location.lat, location.lng)
+                : addressUrl('${location.address}, ${location.city}, ${location.state} ${location.zip}')),
       ),
     );
   }

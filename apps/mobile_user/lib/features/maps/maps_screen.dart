@@ -8,9 +8,11 @@ import 'package:shared_models/shared_models.dart';
 import '../../core/theme.dart';
 import '../../data/catalog.dart';
 import '../../data/providers.dart';
+import '../../data/search_scope.dart';
 import '../../widgets/brand_header.dart';
 import '../../widgets/deal_cards.dart';
 import '../../widgets/home_header.dart';
+import '../../widgets/store_marker.dart';
 
 /// Stores with live deals on OpenStreetMap, filterable by category.
 /// NOTE: the public OSM tile server has a strict usage policy; switch to a
@@ -52,6 +54,24 @@ class _MapsScreenState extends ConsumerState<MapsScreen> {
         ),
       );
 
+  Marker _marker(Catalog catalog, StoreLocation l, bool isSelected) {
+    final store = catalog.store(l.storeId);
+    final icon = storeMapIcon(store?.mapIcon, premium: store?.premium ?? false);
+    final size = icon == null ? (isSelected ? 46.0 : 36.0) : (isSelected ? 44.0 : 36.0);
+    return Marker(
+      point: LatLng(l.lat, l.lng),
+      width: size,
+      height: icon == null ? (isSelected ? 60 : 48) : size,
+      alignment: icon == null ? Alignment.topCenter : Alignment.center,
+      child: GestureDetector(
+        onTap: () => setState(() => _selected = l),
+        child: icon == null
+            ? Image.asset('assets/brand/pin.png', fit: BoxFit.contain)
+            : StoreMarker(icon: icon, premium: store?.premium ?? false, selected: isSelected),
+      ),
+    );
+  }
+
   Widget _preview(Catalog catalog, StoreLocation l) {
     final store = catalog.store(l.storeId)!;
     final deals = catalog.couponsOfStore(store.id);
@@ -83,7 +103,10 @@ class _MapsScreenState extends ConsumerState<MapsScreen> {
             const SizedBox(width: 10),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(store.name, style: const TextStyle(fontWeight: FontWeight.w800)),
+                Row(children: [
+                  Flexible(child: Text(store.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w800))),
+                  if (store.premium) ...[const SizedBox(width: 6), const PremiumPill()],
+                ]),
                 Text(deal.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: AppColors.red, fontWeight: FontWeight.w700, fontSize: 13)),
                 Text([l.city, dist].where((s) => s.isNotEmpty).join(' · '), style: const TextStyle(fontSize: 12, color: AppColors.muted)),
               ]),
@@ -114,7 +137,13 @@ class _MapsScreenState extends ConsumerState<MapsScreen> {
         }));
     return Scaffold(
         body: Column(children: [
-          const HomeHeader(title: 'Map'),
+          HomeHeader(
+            title: 'Map',
+            searchScope: SearchScope(
+              hint: 'Search businesses on the map\u2026',
+              pool: (catalog) => [for (final c in catalog.nearby()) if (catalog.locationsFor(c).any((l) => l.hasCoordinates)) c],
+            ),
+          ),
           Expanded(
             child: CatalogBuilder(builder: (context, catalog) {
               bool inCategory(String storeId) {
@@ -148,16 +177,7 @@ class _MapsScreenState extends ConsumerState<MapsScreen> {
                         MarkerLayer(markers: [
                           if (me != null) Marker(point: LatLng(me.lat, me.lng), child: const Icon(Icons.my_location, color: Colors.blue)),
                           for (final l in pins)
-                            Marker(
-                              point: LatLng(l.lat, l.lng),
-                              width: selected?.id == l.id ? 46 : 36,
-                              height: selected?.id == l.id ? 60 : 48,
-                              alignment: Alignment.topCenter,
-                              child: GestureDetector(
-                                onTap: () => setState(() => _selected = l),
-                                child: Image.asset('assets/brand/pin.png', fit: BoxFit.contain),
-                              ),
-                            ),
+                            _marker(catalog, l, selected?.id == l.id),
                         ]),
                         const RichAttributionWidget(attributions: [TextSourceAttribution('OpenStreetMap contributors')]),
                       ],

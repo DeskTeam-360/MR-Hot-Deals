@@ -23,6 +23,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
           { href: "/admin/users", label: "Users", icon: "users", group: "Settings" },
           { href: "/admin/categories", label: "Categories", icon: "grid", group: "Settings" },
           { href: "/admin/areas", label: "Areas", icon: "pin", group: "Settings" },
+          { href: "/admin/subscription", label: "Membership", icon: "wallet", group: "Settings" },
           { href: "/admin/audit", label: "Audit Log", icon: "clock", group: "Settings" },
           { href: "/merchant", label: "Switch to merchant", icon: "store", group: "Merchant view" },
         ]}

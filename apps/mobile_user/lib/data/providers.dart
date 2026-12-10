@@ -74,11 +74,29 @@ final homeSectionsProvider = StreamProvider<List<HomeSection>>((_) => _db.doc('a
               campaignId: s['campaignId'] as String?,
               couponIds: (s['couponIds'] as List?)?.cast<String>() ?? const [],
               imageUrl: s['imageUrl'] as String?,
+              slides: _slides(s),
               startAt: readDate(s['startAt']),
               endAt: readDate(s['endAt']),
             ),
       ];
     }));
+
+List<BannerSlide> _slides(Map s) {
+  final raw = s['slides'];
+  if (raw is! List) {
+    final one = s['imageUrl'] as String?;
+    return one == null || one.isEmpty ? const [] : [BannerSlide(imageUrl: one)];
+  }
+  return [
+    for (final m in raw.whereType<Map>())
+      if (((m['imageUrl'] as String?) ?? '').isNotEmpty)
+        BannerSlide(
+          imageUrl: m['imageUrl'] as String,
+          dealId: m['kind'] == 'deal' && (m['targetId'] ?? '') != '' ? m['targetId'] as String : null,
+          storeId: m['kind'] == 'store' && (m['targetId'] ?? '') != '' ? m['targetId'] as String : null,
+        ),
+  ];
+}
 
 /// Area chosen by the user; null = all areas. Remembered between launches.
 class SelectedArea extends Notifier<String?> {

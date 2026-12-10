@@ -5,7 +5,7 @@ import { PhoneFrame } from "./PhoneFrame";
 import { Col } from "@/lib/collections";
 import { useCollection } from "@/lib/hooks";
 
-type Section = { id: string; type: "banner" | "categories" | "campaign" | "featured" | "nearby"; title: string; enabled: boolean; campaignId?: string; couponIds?: string[]; imageUrl?: string };
+type Section = { id: string; type: "banner" | "categories" | "campaign" | "featured" | "nearby"; title: string; enabled: boolean; campaignId?: string; couponIds?: string[]; imageUrl?: string; slides?: { imageUrl: string }[] };
 export type PreviewCoupon = { id: string; title: string; storeId: string; images?: string[] };
 export type PreviewCampaign = { id: string; bannerUrl?: string | null; couponIds?: string[] };
 
@@ -45,7 +45,7 @@ export function HomePreview({ sections, coupons, campaigns }: { sections: Sectio
           return (
             <div key={s.id}>
               {s.type !== "banner" && <div className="mb-2 text-sm font-semibold">{s.title}</div>}
-              {s.type === "banner" && (s.imageUrl ? <Photo src={s.imageUrl} className="aspect-[3/1] w-full rounded-lg" /> : empty("Upload a banner image"))}
+              {s.type === "banner" && ((s.slides?.[0]?.imageUrl ?? s.imageUrl) ? <Photo src={(s.slides?.[0]?.imageUrl ?? s.imageUrl)!} className="aspect-[3/1] w-full rounded-lg" /> : empty("Upload a banner image"))}
               {s.type === "campaign" && (!campaign ? empty("Select a campaign") : (
                 <div className="space-y-1.5">
                   {campaign.bannerUrl && <Photo src={campaign.bannerUrl} className="aspect-[3/1] w-full rounded-lg" />}

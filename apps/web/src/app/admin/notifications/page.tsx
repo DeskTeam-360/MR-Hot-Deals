@@ -11,7 +11,7 @@ import { date } from "@/lib/format";
 import { useCollection, usePaged } from "@/lib/hooks";
 
 type Sent = { title: string; body: string; target: string; areaId?: string | null; sentAt?: Timestamp; result?: { successCount?: number; failureCount?: number } };
-const empty = { title: "", body: "", target: "all", areaId: "", userId: "", couponId: "" };
+const empty = { title: "", body: "", target: "all", areaId: "", userId: "", couponId: "", kind: "important" };
 
 export default function NotificationsPage() {
   const [f, setF] = useState(empty);
@@ -48,6 +48,13 @@ export default function NotificationsPage() {
             </Field>
           )}
           {f.target === "user" && <Field label="User ID" hint="From the user's page URL"><Input required value={f.userId} onChange={(e) => setF({ ...f, userId: e.target.value.trim() })} /></Field>}
+          {f.target === "user" && (
+            <Field label="Message type" hint={f.kind === "promo" ? "Not sent if the user turned Deal alerts off" : "Always sent, even if Deal alerts are off"}>
+              <Select value={f.kind} onChange={(e) => setF({ ...f, kind: e.target.value })}>
+                <option value="important">Important (order, refund, account)</option><option value="promo">Promotion</option>
+              </Select>
+            </Field>
+          )}
           <Field label="Open deal when tapped (optional)">
             <Select value={f.couponId} onChange={(e) => setF({ ...f, couponId: e.target.value })}>
               <option value="">— none —</option>{coupons.map((c) => <option key={c.id} value={c.id}>{c.title}</option>)}

@@ -15,6 +15,8 @@ class Coupon {
     this.badges = const [],
     this.price = 0,
     this.faceValue,
+    this.minSpend,
+    this.usage = 'any',
     this.currency = 'usd',
     this.discountType = DiscountType.freeItem,
     this.discountValue = 0,
@@ -52,6 +54,12 @@ class Coupon {
 
   /// Regular value in cents (what the buyer would normally pay). null = unknown.
   final int? faceValue;
+
+  /// Minimum spend in cents to use the deal. null = none.
+  final int? minSpend;
+
+  /// 'any' | 'both' | 'dineIn' | 'takeout'.
+  final String usage;
   final String currency;
   final DiscountType discountType;
   final num discountValue;
@@ -96,6 +104,8 @@ class Coupon {
         badges: readStrings(m['badges']),
         price: readInt(m['price']),
         faceValue: (m['faceValue'] as num?)?.toInt(),
+        minSpend: (m['minSpend'] as num?)?.toInt(),
+        usage: m['usage'] as String? ?? 'any',
         currency: m['currency'] as String? ?? 'usd',
         discountType: readEnum(
             DiscountType.values, m['discountType'], DiscountType.freeItem),
@@ -131,6 +141,8 @@ class Coupon {
         'badges': badges,
         'price': price,
         'faceValue': faceValue,
+        'minSpend': minSpend,
+        'usage': usage,
         'currency': currency,
         'discountType': discountType.name,
         'discountValue': discountValue,

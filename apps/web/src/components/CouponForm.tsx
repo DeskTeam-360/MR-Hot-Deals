@@ -66,7 +66,8 @@ export function CouponForm({ coupon, storeId, mode, onSaved }: {
 
   function payload() {
     if (!f.storeId) throw new Error("Pick a store.");
-    if (f.faceValue && toCents(f.faceValue) < toCents(f.price)) throw new Error("Original value must be at least the price.");
+    if (!(toCents(f.faceValue) > 0)) throw new Error("Enter the original value, so the app can show customers how much they save.");
+    if (toCents(f.faceValue) < toCents(f.price)) throw new Error("Original value must be at least the price.");
     return {
       title: f.title.trim(), subtitle: f.subtitle || null, images: f.images,
       conditions: lines(f.conditions), badges: splitList(f.badges),
@@ -142,8 +143,8 @@ export function CouponForm({ coupon, storeId, mode, onSaved }: {
       </div>
       <Field label="Price (USD)" hint="0 = free to claim"><Input type="number" min="0" step="0.01" value={f.price} onChange={set("price")} /></Field>
       <Field label="Original value (USD)" hint={f.faceValue && toCents(f.faceValue) > toCents(f.price)
-        ? `Customer saves $${(saving({ price: toCents(f.price), faceValue: toCents(f.faceValue) }) / 100).toFixed(2)}` : "Optional. Shown struck through next to the price"}>
-        <Input type="number" min="0" step="0.01" value={f.faceValue} onChange={set("faceValue")} placeholder="25.00" />
+        ? `Customer saves $${(saving({ price: toCents(f.price), faceValue: toCents(f.faceValue) }) / 100).toFixed(2)}` : "Required. What the customer would normally pay; used to work out their savings"}>
+        <Input required type="number" min="0.01" step="0.01" value={f.faceValue} onChange={set("faceValue")} placeholder="25.00" />
       </Field>
       <Field label="Minimum spend (USD)" hint="Optional. Empty = no minimum"><Input type="number" min="0" step="0.01" value={f.minSpend} onChange={set("minSpend")} /></Field>
       <Field label="How it can be used">

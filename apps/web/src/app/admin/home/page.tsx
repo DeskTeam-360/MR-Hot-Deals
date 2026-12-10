@@ -8,10 +8,12 @@ import { ImageUpload } from "@/components/ImageUpload";
 import { Button, Card, ErrorText, Field, Input, Notice, PageTitle, Select, useAction } from "@/components/ui";
 import { Col } from "@/lib/collections";
 import { fb } from "@/lib/firebase";
+import { notDeleted } from "@/lib/stores";
 import { useCollection, useDoc } from "@/lib/hooks";
 
 type SectionType = "banner" | "categories" | "campaign" | "featured" | "nearby";
-type Section = { id: string; type: SectionType; title: string; subtitle?: string; enabled: boolean; campaignId?: string; couponIds?: string[]; imageUrl?: string; link?: string; startAt?: string; endAt?: string };
+type Slide = { imageUrl: string; kind?: "" | "deal" | "store"; targetId?: string };
+type Section = { id: string; type: SectionType; slides?: Slide[]; title: string; subtitle?: string; enabled: boolean; campaignId?: string; couponIds?: string[]; imageUrl?: string; link?: string; startAt?: string; endAt?: string };
 
 const TYPES: Record<SectionType, string> = { banner: "Banner image", categories: "Category shortcuts", campaign: "Campaign", featured: "Featured deals", nearby: "Nearby deals" };
 const DEFAULTS: Section[] = [
@@ -46,12 +48,58 @@ function scheduleState(s: Section): { label: string; tone: "green" | "amber" | "
   return { label: s.endAt ? `Live · until ${new Date(s.endAt).toLocaleString()}` : "Live", tone: "green" };
 }
 
+/** Banner slides: each has its own image and can open a deal or a merchant in the app. */
+function SlidesEditor({ slides, deals, stores, onChange }: {
+  slides: Slide[]; deals: { id: string; title: string; storeId: string }[]; stores: { id: string; name: string }[]; onChange: (s: Slide[]) => void;
+}) {
+  const set = (k: number, v: Partial<Slide>) => onChange(slides.map((x, j) => (j === k ? { ...x, ...v } : x)));
+  const move = (k: number, d: -1 | 1) => { const n = [...slides]; [n[k], n[k + d]] = [n[k + d], n[k]]; onChange(n); };
+  const storeName = (id: string) => stores.find((s) => s.id === id)?.name ?? "";
+  return (
+    <div className="md:col-span-2 space-y-3">
+      <p className="text-sm font-medium">Slides <span className="text-xs font-normal text-zinc-500">· customers swipe through them; each can open a deal or a merchant</span></p>
+      {slides.map((sl, k) => (
+        <div key={k} className="grid gap-3 rounded-lg border border-zinc-200 p-3 md:grid-cols-[auto_1fr]">
+          <ImageUpload spec="banner" folder="home" value={sl.imageUrl ? [sl.imageUrl] : []} onChange={(v) => set(k, { imageUrl: v[0] ?? "" })} />
+          <div className="space-y-2">
+            <div className="grid gap-2 md:grid-cols-2">
+              <Select value={sl.kind ?? ""} onChange={(e) => set(k, { kind: e.target.value as Slide["kind"], targetId: "" })}>
+                <option value="">Not clickable</option><option value="deal">Opens a deal</option><option value="store">Opens a merchant</option>
+              </Select>
+              {sl.kind === "deal" && (
+                <Select value={sl.targetId ?? ""} onChange={(e) => set(k, { targetId: e.target.value })}>
+                  <option value="">— pick a deal —</option>
+                  {deals.map((d) => <option key={d.id} value={d.id}>{d.title} · {storeName(d.storeId)}</option>)}
+                </Select>
+              )}
+              {sl.kind === "store" && (
+                <Select value={sl.targetId ?? ""} onChange={(e) => set(k, { targetId: e.target.value })}>
+                  <option value="">— pick a merchant —</option>
+                  {stores.map((st) => <option key={st.id} value={st.id}>{st.name}</option>)}
+                </Select>
+              )}
+            </div>
+            {sl.kind && !sl.targetId && <p className="text-xs text-amber-700">Pick where this slide goes, or set it to Not clickable.</p>}
+            <div className="flex gap-2">
+              <Button type="button" variant="secondary" disabled={k === 0} onClick={() => move(k, -1)}>↑</Button>
+              <Button type="button" variant="secondary" disabled={k === slides.length - 1} onClick={() => move(k, 1)}>↓</Button>
+              <Button type="button" variant="secondary" onClick={() => onChange(slides.filter((_, j) => j !== k))}>Remove slide</Button>
+            </div>
+          </div>
+        </div>
+      ))}
+      {slides.length < 8 && <Button type="button" variant="secondary" onClick={() => onChange([...slides, { imageUrl: "" }])}>Add slide</Button>}
+    </div>
+  );
+}
+
 function Editor({ initial }: { initial: Section[] }) {
   const [sections, setSections] = useState<Section[]>(initial);
   const [saved, setSaved] = useState(false);
   const [addType, setAddType] = useState<SectionType>("featured");
   const { data: campaigns } = useCollection<{ title: string; deletedAt?: unknown; bannerUrl?: string | null; couponIds?: string[] }>(Col.campaigns, [orderBy("order")]);
   const { data: coupons } = useCollection<{ title: string; storeId: string; images?: string[] }>(Col.coupons, [where("status", "==", "published")]);
+  const { data: stores } = useCollection<{ name: string }>(Col.stores, [orderBy("name")]);
   const { busy, error, run } = useAction();
 
   const change = (next: Section[]) => { setSections(next); setSaved(false); };
@@ -96,10 +144,11 @@ function Editor({ initial }: { initial: Section[] }) {
                   </Field>
                 )}
                 {s.type === "banner" && (
-                  <>
-                    <Field label="Link (URL or deal id)"><Input value={s.link ?? ""} onChange={(e) => patch(i, { link: e.target.value })} /></Field>
-                    <Field label="Image"><ImageUpload spec="banner" folder="home" value={s.imageUrl ? [s.imageUrl] : []} onChange={(v) => patch(i, { imageUrl: v[0] ?? "" })} /></Field>
-                  </>
+                  <SlidesEditor
+                    slides={s.slides ?? (s.imageUrl ? [{ imageUrl: s.imageUrl }] : [])}
+                    deals={coupons} stores={notDeleted(stores)}
+                    onChange={(slides) => patch(i, { slides, imageUrl: slides[0]?.imageUrl ?? "" })}
+                  />
                 )}
                 {s.type === "featured" && (
                   <DealPicker label="Deals" deals={coupons} value={s.couponIds ?? []} onChange={(couponIds) => patch(i, { couponIds })} />

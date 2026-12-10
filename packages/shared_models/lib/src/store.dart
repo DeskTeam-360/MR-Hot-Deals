@@ -18,6 +18,9 @@ class Store {
     this.commissionRate = 0.15,
     this.status = StoreStatus.pending,
     this.pageSections = const [],
+    this.premium = false,
+    this.mapIcon,
+    this.links = const [],
   });
 
   final String id;
@@ -42,6 +45,16 @@ class Store {
   /// gallery, banner; plus the fixed `locations` and `deals`). Empty = default page.
   final List<Map<String, dynamic>> pageSections;
 
+  /// Set by an admin only: shows the Premium badge on the store.
+  final bool premium;
+
+  /// Set by an admin only: key of the special map marker icon (null = default pin).
+  final String? mapIcon;
+
+  /// Buttons under the store name, chosen by the merchant: {icon, label?, value}.
+  /// Empty = fall back to phone / website / menuUrl / instagram.
+  final List<Map<String, dynamic>> links;
+
   factory Store.fromMap(String id, Map<String, dynamic> m) => Store(
         id: id,
         name: m['name'] as String? ?? '',
@@ -59,6 +72,11 @@ class Store {
         pageSections: m['pageSections'] is List
             ? [for (final s in m['pageSections'] as List) if (s is Map) Map<String, dynamic>.from(s)]
             : const [],
+        links: m['links'] is List
+            ? [for (final s in m['links'] as List) if (s is Map) Map<String, dynamic>.from(s)]
+            : const [],
+        premium: m['premium'] as bool? ?? false,
+        mapIcon: (m['mapIcon'] as String?)?.isEmpty ?? true ? null : m['mapIcon'] as String?,
       );
 
   Map<String, dynamic> toMap() => {
@@ -75,6 +93,9 @@ class Store {
         'commissionRate': commissionRate,
         'status': status.name,
         'pageSections': pageSections,
+        'links': links,
+        'premium': premium,
+        'mapIcon': mapIcon,
       };
 }
 

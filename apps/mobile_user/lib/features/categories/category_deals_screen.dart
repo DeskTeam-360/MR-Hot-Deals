@@ -7,10 +7,12 @@ import '../../core/theme.dart';
 import '../../data/catalog.dart';
 import '../../data/deal_filter.dart';
 import '../../data/providers.dart';
+import '../../data/search_scope.dart';
 import '../../widgets/brand_header.dart';
 import '../../widgets/deal_cards.dart';
 import '../../widgets/home_header.dart';
 import '../../widgets/sheets.dart';
+import '../../widgets/slider_dots.dart';
 
 /// Deals of one category, or of any filter picked in the Filters sheet.
 class CategoryDealsScreen extends ConsumerStatefulWidget {
@@ -44,9 +46,17 @@ class _CategoryDealsScreenState extends ConsumerState<CategoryDealsScreen> {
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
+  Widget build(BuildContext context) {
+    final catalog = ref.watch(catalogProvider).value;
+    final areas = ref.watch(areasProvider).value ?? const <Area>[];
+    final name = catalog == null ? 'all deals' : _title(catalog);
+    final scope = SearchScope(
+      hint: name == 'All deals' || name == 'Filtered deals' ? 'Search these deals\u2026' : 'Search in $name\u2026',
+      pool: (c) => applyFilter(c, _filter, areas),
+    );
+    return Scaffold(
         body: NestedScrollView(
-          headerSliverBuilder: (_, _) => [HomeHeaderSliver(onFilters: _openFilters)],
+          headerSliverBuilder: (_, _) => [HomeHeaderSliver(onFilters: _openFilters, searchScope: scope)],
           body: CatalogBuilder(builder: (context, catalog) {
               final areas = ref.watch(areasProvider).value ?? const <Area>[];
               final deals = applyFilter(catalog, _filter, areas);
@@ -90,15 +100,11 @@ class _CategoryDealsScreenState extends ConsumerState<CategoryDealsScreen> {
                   const Padding(padding: EdgeInsets.only(top: 48), child: EmptyState('No deals match. Try changing the filters.', icon: Icons.filter_alt_off))
                 else ...[
                   if (featured.isNotEmpty)
-                    SizedBox(
+                    SliderRow(
                       height: 170,
-                      child: ListView.separated(
-                        padding: const EdgeInsets.symmetric(horizontal: 16),
-                        scrollDirection: Axis.horizontal,
-                        itemCount: featured.length,
-                        separatorBuilder: (_, _) => const SizedBox(width: 12),
-                        itemBuilder: (_, i) => _FeaturedCard(catalog: catalog, coupon: featured[i]),
-                      ),
+                      itemCount: featured.length,
+                      itemWidth: 280,
+                      itemBuilder: (_, i) => _FeaturedCard(catalog: catalog, coupon: featured[i]),
                     ),
                   for (final c in rest)
                     Padding(
@@ -110,6 +116,7 @@ class _CategoryDealsScreenState extends ConsumerState<CategoryDealsScreen> {
             }),
         ),
       );
+  }
 }
 
 class _FeaturedCard extends StatelessWidget {

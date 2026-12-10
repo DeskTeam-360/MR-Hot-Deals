@@ -21,7 +21,16 @@ class Payments {
   /// wallet by the server once Stripe confirms the payment.
   static Future<bool> pay(String couponId) async {
     final res = await FirebaseFunctions.instance.httpsCallable('createPaymentIntent').call({'couponId': couponId});
-    final d = Map<String, dynamic>.from(res.data as Map);
+    return _present(Map<String, dynamic>.from(res.data as Map));
+  }
+
+  /// Starts a membership ('monthly' or 'yearly'). The server activates it once Stripe confirms the payment.
+  static Future<bool> subscribe(String plan) async {
+    final res = await FirebaseFunctions.instance.httpsCallable('createSubscription').call({'plan': plan});
+    return _present(Map<String, dynamic>.from(res.data as Map));
+  }
+
+  static Future<bool> _present(Map<String, dynamic> d) async {
     await Stripe.instance.initPaymentSheet(
       paymentSheetParameters: SetupPaymentSheetParameters(
         paymentIntentClientSecret: d['clientSecret'] as String,

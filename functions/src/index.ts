@@ -10,3 +10,5 @@ export {
   auditAreas, auditAppConfig, auditMerchantUsers, auditApplications,
 } from "./audit";
 export { statsOnRedemption, statsOnClaim, statsOnOrderPaid, statsOnUser } from "./stats";
+export { sendReminders } from "./reminders";
+export { createSubscription, cancelSubscription, resumeSubscription } from "./subscriptions";

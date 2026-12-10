@@ -5,15 +5,12 @@
  * Secrets: firebase functions:secrets:set STRIPE_SECRET_KEY / STRIPE_WEBHOOK_SECRET
  */
 import { FieldValue } from "firebase-admin/firestore";
-import { defineSecret } from "firebase-functions/params";
 import { HttpsError, onCall, onRequest } from "firebase-functions/v2/https";
 import Stripe from "stripe";
 import { Col } from "./collections";
 import { db, requireUser } from "./common";
-
-const STRIPE_SECRET_KEY = defineSecret("STRIPE_SECRET_KEY");
-const STRIPE_WEBHOOK_SECRET = defineSecret("STRIPE_WEBHOOK_SECRET");
-const stripe = () => new Stripe(STRIPE_SECRET_KEY.value());
+import { STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET, stripe } from "./stripe";
+import { requireMembership, syncSubscription } from "./subscriptions";
 
 async function loadPublishedCoupon(couponId: string) {
   const coupon = (await db.collection(Col.coupons).doc(couponId).get()).data();
@@ -38,6 +35,7 @@ export const claimCoupon = onCall(async (req) => {
   const uid = requireUser(req);
   const couponId = String(req.data?.couponId ?? "");
   if ((await db.collection(Col.users).doc(uid).get()).data()?.blocked) throw new HttpsError("permission-denied", "Account blocked.");
+  await requireMembership(uid);
   const coupon = await loadPublishedCoupon(couponId);
   if ((coupon.price ?? 0) > 0) throw new HttpsError("failed-precondition", "This deal must be purchased.");
   const existing = await db.collection(Col.userCoupons)
@@ -57,6 +55,7 @@ export const claimCoupon = onCall(async (req) => {
 export const createPaymentIntent = onCall({ secrets: [STRIPE_SECRET_KEY] }, async (req) => {
   const uid = requireUser(req);
   const couponId = String(req.data?.couponId ?? "");
+  await requireMembership(uid);
   const coupon = await loadPublishedCoupon(couponId);
   if (!(coupon.price > 0)) throw new HttpsError("failed-precondition", "This deal is free.");
 
@@ -117,6 +116,8 @@ export const stripeWebhook = onRequest({ secrets: [STRIPE_SECRET_KEY, STRIPE_WEB
       return true;
     });
     if (granted) await grantCoupon(uid, couponId, storeId, orderId);
+  } else if (event.type === "customer.subscription.created" || event.type === "customer.subscription.updated" || event.type === "customer.subscription.deleted") {
+    await syncSubscription(event.data.object);
   } else if (event.type === "payment_intent.payment_failed") {
     const { orderId } = event.data.object.metadata;
     if (orderId) await db.collection(Col.orders).doc(orderId).update({ status: "failed" });

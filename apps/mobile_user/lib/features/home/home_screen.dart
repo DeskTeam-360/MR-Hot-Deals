@@ -6,6 +6,7 @@ import 'package:shared_models/shared_models.dart';
 import '../../core/theme.dart';
 import '../../data/catalog.dart';
 import '../../data/providers.dart';
+import '../../widgets/slider_dots.dart';
 import '../../widgets/brand_header.dart';
 import '../../widgets/category_card.dart';
 import '../../widgets/deal_cards.dart';
@@ -27,17 +28,17 @@ class HomeScreen extends ConsumerWidget {
               if (catalog.nearby().isEmpty) {
                 return const EmptyState('No deals in this area yet. Try another area.');
               }
-              final banners = [
-                for (final s in sections)
-                  if (s.type == 'banner' && (s.imageUrl ?? '').isNotEmpty) s.imageUrl!,
-              ];
-              var bannersShown = false;
               final children = <Widget>[];
               for (final s in sections) {
                 if (s.type == 'banner') {
-                  if (!bannersShown && banners.isNotEmpty) {
-                    bannersShown = true;
-                    children.add(BannerCarousel(urls: banners));
+                  if (s.slides.isNotEmpty) {
+                    children.add(BannerCarousel(
+                      urls: [for (final b in s.slides) b.imageUrl],
+                      onTap: (i) {
+                        final route = s.slides[i].route;
+                        if (route != null) context.push(route);
+                      },
+                    ));
                   }
                   continue;
                 }
@@ -76,15 +77,11 @@ class HomeScreen extends ConsumerWidget {
         ]),
       );
 
-  Widget _row(Catalog catalog, List<Coupon> list) => SizedBox(
+  Widget _row(Catalog catalog, List<Coupon> list) => SliderRow(
         height: 236,
-        child: ListView.separated(
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          scrollDirection: Axis.horizontal,
-          itemCount: list.length,
-          separatorBuilder: (_, _) => const SizedBox(width: 12),
-          itemBuilder: (_, i) => HotDealCard(catalog: catalog, coupon: list[i]),
-        ),
+        itemCount: list.length,
+        itemWidth: 270,
+        itemBuilder: (_, i) => HotDealCard(catalog: catalog, coupon: list[i]),
       );
 
   List<Widget> _section(BuildContext context, Catalog catalog, HomeSection s) {

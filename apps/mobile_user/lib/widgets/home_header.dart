@@ -6,6 +6,7 @@ import '../core/theme.dart';
 import '../data/catalog.dart';
 import '../data/deal_filter.dart';
 import '../data/providers.dart';
+import '../data/search_scope.dart';
 import 'brand_header.dart';
 import 'sheets.dart';
 
@@ -65,22 +66,23 @@ class _AreaRow extends ConsumerWidget {
 
 /// Search pill + Filters button.
 class _SearchRow extends ConsumerWidget {
-  const _SearchRow({this.onFilters});
+  const _SearchRow({this.onFilters, this.scope = const SearchScope()});
   final VoidCallback? onFilters;
+  final SearchScope scope;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) => Row(children: [
         Expanded(
           child: GestureDetector(
-            onTap: () => context.push('/search'),
+            onTap: () => context.push('/search', extra: scope),
             child: Container(
               height: 46,
               padding: const EdgeInsets.symmetric(horizontal: 14),
               decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(24)),
-              child: const Row(children: [
-                Icon(Icons.search, color: AppColors.red),
-                SizedBox(width: 8),
-                Expanded(child: Text('Search pizza, nail salon…', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: AppColors.muted))),
+              child: Row(children: [
+                const Icon(Icons.search, color: AppColors.red),
+                const SizedBox(width: 8),
+                Expanded(child: Text(scope.hint, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: AppColors.muted))),
               ]),
             ),
           ),
@@ -100,7 +102,8 @@ class _SearchRow extends ConsumerWidget {
 
 /// Red hero header: wordmark, bell, area picker, search + Filters (not scrolling).
 class HomeHeader extends StatelessWidget {
-  const HomeHeader({super.key, this.title, this.onFilters});
+  const HomeHeader({super.key, this.title, this.onFilters, this.searchScope = const SearchScope()});
+  final SearchScope searchScope;
 
   /// Shown instead of the big wordmark when set (inner tabs).
   final String? title;
@@ -116,7 +119,7 @@ class HomeHeader extends StatelessWidget {
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           _TopRow(title: title),
           const _AreaRow(),
-          _SearchRow(onFilters: onFilters),
+          _SearchRow(onFilters: onFilters, scope: searchScope),
         ]),
       );
 }
@@ -124,22 +127,24 @@ class HomeHeader extends StatelessWidget {
 /// The same header for scrolling screens: the wordmark and area row scroll away
 /// and only the search + Filters row stays pinned. Use inside a NestedScrollView.
 class HomeHeaderSliver extends StatelessWidget {
-  const HomeHeaderSliver({super.key, this.title, this.onFilters});
+  const HomeHeaderSliver({super.key, this.title, this.onFilters, this.searchScope = const SearchScope()});
   final String? title;
   final VoidCallback? onFilters;
+  final SearchScope searchScope;
 
   @override
   Widget build(BuildContext context) => SliverPersistentHeader(
         pinned: true,
-        delegate: _HeaderDelegate(topPad: MediaQuery.paddingOf(context).top, title: title, onFilters: onFilters),
+        delegate: _HeaderDelegate(topPad: MediaQuery.paddingOf(context).top, title: title, onFilters: onFilters, scope: searchScope),
       );
 }
 
 class _HeaderDelegate extends SliverPersistentHeaderDelegate {
-  _HeaderDelegate({required this.topPad, this.title, this.onFilters});
+  _HeaderDelegate({required this.topPad, this.title, this.onFilters, required this.scope});
   final double topPad;
   final String? title;
   final VoidCallback? onFilters;
+  final SearchScope scope;
 
   static const _search = 46.0;
 
@@ -164,11 +169,11 @@ class _HeaderDelegate extends SliverPersistentHeaderDelegate {
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [_TopRow(title: title), const _AreaRow()]),
           ),
         ),
-        Positioned(left: 0, right: 0, bottom: 18 - 4 * t, child: _SearchRow(onFilters: onFilters)),
+        Positioned(left: 0, right: 0, bottom: 18 - 4 * t, child: _SearchRow(onFilters: onFilters, scope: scope)),
       ]),
     );
   }
 
   @override
-  bool shouldRebuild(_HeaderDelegate old) => old.topPad != topPad || old.title != title || old.onFilters != onFilters;
+  bool shouldRebuild(_HeaderDelegate old) => old.topPad != topPad || old.title != title || old.onFilters != onFilters || old.scope != scope;
 }

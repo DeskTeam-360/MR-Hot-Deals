@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../features/membership/membership_screen.dart';
 import '../features/auth/login_screen.dart';
 import '../data/deal_filter.dart';
+import '../data/search_scope.dart';
 import '../features/categories/categories_screen.dart';
 import '../features/categories/category_deals_screen.dart';
 import '../features/coupons/coupons_screen.dart';
@@ -24,7 +26,14 @@ final appRouter = GoRouter(
     StatefulShellRoute.indexedStack(
       builder: (context, state, shell) => _Shell(shell: shell),
       branches: [
-        _branch('/home', const HomeScreen()),
+        // A category page is part of the Home tab, so the bottom bar stays.
+        StatefulShellBranch(routes: [
+          GoRoute(path: '/home', builder: (_, _) => const HomeScreen()),
+          GoRoute(
+            path: '/category/:id',
+            builder: (_, s) => CategoryDealsScreen(categoryId: s.pathParameters['id']!),
+          ),
+        ]),
         _branch('/near', const NearScreen()),
         _branch('/maps', const MapsScreen()),
         _branch('/coupons', const CouponsScreen()),
@@ -33,12 +42,9 @@ final appRouter = GoRouter(
     ),
     GoRoute(path: '/categories', builder: (_, _) => const CategoriesScreen()),
     GoRoute(path: '/login', builder: (_, _) => const LoginScreen()),
-    GoRoute(path: '/search', builder: (_, _) => const SearchScreen()),
+    GoRoute(path: '/search', builder: (_, s) => SearchScreen(scope: s.extra as SearchScope? ?? const SearchScope())),
     GoRoute(path: '/saved', builder: (_, _) => const SavedDealsScreen()),
-    GoRoute(
-      path: '/category/:id',
-      builder: (_, s) => CategoryDealsScreen(categoryId: s.pathParameters['id']!),
-    ),
+    GoRoute(path: '/membership', builder: (_, _) => const MembershipScreen()),
     GoRoute(path: '/deals', builder: (_, s) => CategoryDealsScreen(initialFilter: s.extra as DealFilter?)),
     GoRoute(path: '/profile/edit', builder: (_, _) => const EditProfileScreen()),
     GoRoute(path: '/promo/:id', builder: (_, s) => PromoScreen(campaignId: s.pathParameters['id']!)),

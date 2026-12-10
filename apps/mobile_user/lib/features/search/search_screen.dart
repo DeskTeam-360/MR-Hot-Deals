@@ -8,6 +8,7 @@ import '../../data/catalog.dart';
 import '../../data/deal_filter.dart';
 import '../../data/providers.dart';
 import '../../data/recent_searches.dart';
+import '../../data/search_scope.dart';
 import '../../widgets/brand_header.dart';
 import '../../widgets/deal_cards.dart';
 import '../../widgets/sheets.dart';
@@ -15,7 +16,10 @@ import '../../widgets/sheets.dart';
 const _popular = ['Pizza', 'Happy Hour', 'Nail Salon', 'Golf', 'Tacos', 'Massage', 'Car Wash', 'BOGO'];
 
 class SearchScreen extends ConsumerStatefulWidget {
-  const SearchScreen({super.key});
+  const SearchScreen({super.key, this.scope = const SearchScope()});
+
+  /// The page the search was opened from decides what is searched.
+  final SearchScope scope;
 
   @override
   ConsumerState<SearchScreen> createState() => _SearchScreenState();
@@ -65,7 +69,11 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
           child: CatalogBuilder(builder: (context, catalog) {
             final areas = ref.watch(areasProvider).value ?? const <Area>[];
             if (_q.isEmpty) return _idle(catalog);
-            final matches = applyFilter(catalog, _filter, areas).where((c) => catalog.matches(c, _q)).toList();
+            final allowed = widget.scope.pool?.call(catalog).map((c) => c.id).toSet();
+            final matches = applyFilter(catalog, _filter, areas).where((c) => (allowed?.contains(c.id) ?? true) && catalog.matches(c, _q)).toList();
+            if (widget.scope.nearestFirst) {
+              matches.sort((a, b) => (catalog.distanceTo(a.storeId) ?? double.infinity).compareTo(catalog.distanceTo(b.storeId) ?? double.infinity));
+            }
             return _submitted ? _results(catalog, matches, areas) : _suggestions(catalog, matches);
           }),
         ),
@@ -101,7 +109,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                   onChanged: (_) => setState(() => _submitted = false),
                   onSubmitted: _run,
                   decoration: InputDecoration(
-                    hintText: 'Search pizza, nail salon, golf…',
+                    hintText: widget.scope.hint,
                     border: InputBorder.none,
                     contentPadding: const EdgeInsets.symmetric(vertical: 13),
                     prefixIcon: const Icon(Icons.search, color: AppColors.red),
