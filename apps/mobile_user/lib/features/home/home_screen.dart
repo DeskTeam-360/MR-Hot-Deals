@@ -17,7 +17,8 @@ class HomeScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final sections = ref.watch(homeSectionsProvider).value ?? HomeSection.defaults;
+    final now = DateTime.now();
+    final sections = [for (final s in ref.watch(homeSectionsProvider).value ?? HomeSection.defaults) if (s.isLiveAt(now)) s];
     return Scaffold(
       body: NestedScrollView(
         headerSliverBuilder: (_, _) => const [HomeHeaderSliver()],

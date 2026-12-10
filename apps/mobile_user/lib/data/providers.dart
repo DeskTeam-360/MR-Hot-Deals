@@ -63,6 +63,8 @@ final homeSectionsProvider = StreamProvider<List<HomeSection>>((_) => _db.doc('a
               campaignId: s['campaignId'] as String?,
               couponIds: (s['couponIds'] as List?)?.cast<String>() ?? const [],
               imageUrl: s['imageUrl'] as String?,
+              startAt: readDate(s['startAt']),
+              endAt: readDate(s['endAt']),
             ),
       ];
     }));

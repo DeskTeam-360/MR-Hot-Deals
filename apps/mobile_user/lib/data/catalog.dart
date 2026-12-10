@@ -8,6 +8,8 @@ class HomeSection {
     this.campaignId,
     this.couponIds = const [],
     this.imageUrl,
+    this.startAt,
+    this.endAt,
   });
 
   final String type; // banner | categories | campaign | featured | nearby
@@ -15,6 +17,12 @@ class HomeSection {
   final String? campaignId;
   final List<String> couponIds;
   final String? imageUrl;
+
+  /// Optional schedule: the section is shown only between these times.
+  final DateTime? startAt;
+  final DateTime? endAt;
+
+  bool isLiveAt(DateTime now) => (startAt == null || !now.isBefore(startAt!)) && (endAt == null || now.isBefore(endAt!));
 
   static const defaults = [
     HomeSection(type: 'nearby', title: 'Explore Hot Deals'),
