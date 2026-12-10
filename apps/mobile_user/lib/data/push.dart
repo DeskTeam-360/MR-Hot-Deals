@@ -9,7 +9,9 @@ import '../core/router.dart';
 /// Push registration. Topics match the web admin: "all" and `area_<id>`.
 /// iOS additionally needs an APNs key uploaded to Firebase.
 class Push {
-  static String? _areaTopic;
+  static String? _areaId;
+  static bool _alerts = true;
+  static final _subscribed = <String>{};
   static bool get _supported => !kIsWeb;
 
   static Future<void> init() async {
@@ -21,9 +23,11 @@ class Push {
       final launch = await messaging.getInitialMessage();
       if (launch != null) _open(launch);
       await messaging.requestPermission();
-      await messaging.subscribeToTopic('all');
+      await _apply();
       FirebaseAuth.instance.authStateChanges().listen((user) async {
         if (user == null) return;
+        final profile = await FirebaseFirestore.instance.collection(Col.users).doc(user.uid).get();
+        await setAlerts(profile.data()?['dealAlerts'] != false);
         final token = await messaging.getToken();
         if (token == null) return;
         await FirebaseFirestore.instance.collection(Col.users).doc(user.uid).set(
@@ -50,12 +54,30 @@ class Push {
   }
 
   static Future<void> setArea(String? areaId) async {
+    _areaId = areaId;
+    await _apply();
+  }
+
+  /// Deal alerts off = unsubscribe from the broadcast topics ("all" and the area).
+  static Future<void> setAlerts(bool on) async {
+    _alerts = on;
+    await _apply();
+  }
+
+  static Future<void> _apply() async {
     if (!_supported) return;
     try {
       final messaging = FirebaseMessaging.instance;
-      if (_areaTopic != null) await messaging.unsubscribeFromTopic(_areaTopic!);
-      _areaTopic = areaId == null ? null : 'area_$areaId';
-      if (_areaTopic != null) await messaging.subscribeToTopic(_areaTopic!);
+      final want = {if (_alerts) 'all', if (_alerts && _areaId != null) 'area_$_areaId'};
+      for (final t in _subscribed.difference(want)) {
+        await messaging.unsubscribeFromTopic(t);
+      }
+      for (final t in want.difference(_subscribed)) {
+        await messaging.subscribeToTopic(t);
+      }
+      _subscribed
+        ..clear()
+        ..addAll(want);
     } catch (e) {
       debugPrint('Push topic failed: $e');
     }

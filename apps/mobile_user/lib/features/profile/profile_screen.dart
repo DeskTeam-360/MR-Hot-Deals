@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../core/theme.dart';
 import '../../data/providers.dart';
+import '../../data/push.dart';
 import '../../widgets/brand_header.dart';
 import '../../widgets/deal_cards.dart';
 import '../../widgets/red_header.dart';
@@ -188,7 +189,10 @@ class ProfileScreen extends ConsumerWidget {
                   title: const Text('Deal alerts', style: TextStyle(fontWeight: FontWeight.w700)),
                   subtitle: const Text('New deals nearby and saved deals ending'),
                   value: alerts,
-                  onChanged: (v) => FirebaseFirestore.instance.collection('users').doc(user.uid).set({'dealAlerts': v}, SetOptions(merge: true)),
+                  onChanged: (v) {
+                    FirebaseFirestore.instance.collection('users').doc(user.uid).set({'dealAlerts': v}, SetOptions(merge: true));
+                    Push.setAlerts(v);
+                  },
                 ),
                 ListTile(
                   leading: const Icon(Icons.bookmark_border, color: AppColors.red),
