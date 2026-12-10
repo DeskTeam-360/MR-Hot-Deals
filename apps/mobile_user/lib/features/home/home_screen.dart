@@ -95,7 +95,7 @@ class HomeScreen extends ConsumerWidget {
         final deals = catalog.byIds(campaign.couponIds);
         if (deals.isEmpty) return const [];
         return [
-          _title(s.title, onViewAll: () => context.push('/promo/${campaign.id}')),
+          _title(s.title, sub: s.subtitle, onViewAll: () => context.push('/promo/${campaign.id}')),
           if (campaign.bannerUrl != null)
             BannerCarousel(urls: [campaign.bannerUrl!], onTap: (_) => context.push('/promo/${campaign.id}')),
           const SizedBox(height: 12),
@@ -103,17 +103,17 @@ class HomeScreen extends ConsumerWidget {
         ];
       case 'featured':
         final deals = catalog.byIds(s.couponIds);
-        return deals.isEmpty ? const [] : [_title(s.title, hot: true), _row(catalog, deals)];
+        return deals.isEmpty ? const [] : [_title(s.title, hot: true, sub: s.subtitle), _row(catalog, deals)];
       case 'categories':
         if (catalog.categories.isEmpty) return const [];
         return [
-          _title(s.title, sub: 'Every way to save in your area'),
+          _title(s.title, sub: s.subtitle ?? 'Every way to save in your area'),
           CategoryGrid(categories: catalog.categories, countFor: (c) => catalog.couponsInCategory(c.id).length),
         ];
       case 'nearby':
         final deals = catalog.nearby();
         return [
-          _title(s.title, hot: true, sub: '${deals.length} live ${deals.length == 1 ? 'deal' : 'deals'} nearby', onViewAll: () => context.go('/near')),
+          _title(s.title, hot: true, sub: s.subtitle ?? '${deals.length} live ${deals.length == 1 ? 'deal' : 'deals'} nearby', onViewAll: () => context.go('/near')),
           _row(catalog, deals.take(10).toList()),
         ];
       default:

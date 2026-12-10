@@ -64,6 +64,7 @@ final homeSectionsProvider = StreamProvider<List<HomeSection>>((_) => _db.doc('a
             HomeSection(
               type: s['type'] as String? ?? '',
               title: s['title'] as String? ?? '',
+              subtitle: (s['subtitle'] as String?)?.trim().isEmpty ?? true ? null : (s['subtitle'] as String).trim(),
               campaignId: s['campaignId'] as String?,
               couponIds: (s['couponIds'] as List?)?.cast<String>() ?? const [],
               imageUrl: s['imageUrl'] as String?,

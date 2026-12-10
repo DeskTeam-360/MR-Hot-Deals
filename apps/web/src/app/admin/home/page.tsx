@@ -11,7 +11,7 @@ import { fb } from "@/lib/firebase";
 import { useCollection, useDoc } from "@/lib/hooks";
 
 type SectionType = "banner" | "categories" | "campaign" | "featured" | "nearby";
-type Section = { id: string; type: SectionType; title: string; enabled: boolean; campaignId?: string; couponIds?: string[]; imageUrl?: string; link?: string; startAt?: string; endAt?: string };
+type Section = { id: string; type: SectionType; title: string; subtitle?: string; enabled: boolean; campaignId?: string; couponIds?: string[]; imageUrl?: string; link?: string; startAt?: string; endAt?: string };
 
 const TYPES: Record<SectionType, string> = { banner: "Banner image", categories: "Category shortcuts", campaign: "Campaign", featured: "Featured deals", nearby: "Nearby deals" };
 const DEFAULTS: Section[] = [
@@ -84,6 +84,7 @@ function Editor({ initial }: { initial: Section[] }) {
             </>}>
               <div className="grid md:grid-cols-2 gap-4">
                 <Field label="Section title"><Input value={s.title} onChange={(e) => patch(i, { title: e.target.value })} /></Field>
+                <Field label="Subtitle (optional)"><Input value={s.subtitle ?? ""} placeholder="Small line under the title" onChange={(e) => patch(i, { subtitle: e.target.value })} /></Field>
                 <Field label="Show from (optional)"><Input type="datetime-local" value={toLocal(s.startAt)} onChange={(e) => patch(i, { startAt: fromLocal(e.target.value) })} /></Field>
                 <Field label="Show until (optional)"><Input type="datetime-local" value={toLocal(s.endAt)} onChange={(e) => patch(i, { endAt: fromLocal(e.target.value) })} /></Field>
                 {(() => { const st = scheduleState(s); return <p className={`md:col-span-2 text-xs ${st.tone === "green" ? "text-green-700" : st.tone === "amber" ? "text-amber-700" : "text-zinc-500"}`}>{st.label}</p>; })()}

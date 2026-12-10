@@ -5,6 +5,7 @@ class HomeSection {
   const HomeSection({
     required this.type,
     required this.title,
+    this.subtitle,
     this.campaignId,
     this.couponIds = const [],
     this.imageUrl,
@@ -14,6 +15,9 @@ class HomeSection {
 
   final String type; // banner | categories | campaign | featured | nearby
   final String title;
+
+  /// Optional line under the title, set in the admin.
+  final String? subtitle;
   final String? campaignId;
   final List<String> couponIds;
   final String? imageUrl;
