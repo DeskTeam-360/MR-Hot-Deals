@@ -91,7 +91,7 @@ class HomeScreen extends ConsumerWidget {
         final deals = catalog.byIds(campaign.couponIds);
         if (deals.isEmpty) return const [];
         return [
-          _title(s.title),
+          _title(s.title, onViewAll: () => context.push('/promo/${campaign.id}')),
           if (campaign.bannerUrl != null) BannerCarousel(urls: [campaign.bannerUrl!]),
           const SizedBox(height: 12),
           _row(catalog, deals),

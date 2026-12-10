@@ -12,6 +12,7 @@ import '../features/deal/store_detail_screen.dart';
 import '../features/home/home_screen.dart';
 import '../features/maps/maps_screen.dart';
 import '../features/notifications/notifications_screen.dart';
+import '../features/promo/promo_screen.dart';
 import '../features/near/near_screen.dart';
 import '../features/profile/profile_screen.dart';
 import '../features/search/search_screen.dart';
@@ -39,6 +40,7 @@ final appRouter = GoRouter(
     ),
     GoRoute(path: '/deals', builder: (_, s) => CategoryDealsScreen(initialFilter: s.extra as DealFilter?)),
     GoRoute(path: '/profile/edit', builder: (_, _) => const EditProfileScreen()),
+    GoRoute(path: '/promo/:id', builder: (_, s) => PromoScreen(campaignId: s.pathParameters['id']!)),
     GoRoute(path: '/notifications', builder: (_, _) => const NotificationsScreen()),
     GoRoute(
       path: '/store/:id',
