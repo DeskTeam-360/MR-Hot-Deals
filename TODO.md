@@ -27,3 +27,4 @@ Next, in this order:
 - Needs backend first: Subscription (cancel / cancelled), Premium badge, Log out / Delete account confirmations, Refer a friend (future), Map with business (future)
 - Assets wanted from design: Mr. Hot Deals logo (SVG/PNG), header background (mountains and palms), category photos, custom nav icons
 - Done: Search flow (suggestions, typing, results with Sort and filter chips, no results). Recent searches are stored on the device. "Tagged" and "Business" labels are inferred from store tags and name.
+- Done: Deal details restyle (hero, business row, conditions, bottom bar), Ready-to-redeem sheet, Deal Redeemed screen. Still missing: "How much did you save?" input (needs savings tracker backend), Premium/Verified badges, redeemed-state variants of deal details.

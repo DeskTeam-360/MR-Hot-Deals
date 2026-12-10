@@ -30,6 +30,19 @@ class _RedeemQrScreenState extends State<RedeemQrScreen> {
   StreamSubscription<DocumentSnapshot<Map<String, dynamic>>>? _sub;
   Object? _initialRedemption;
   bool _seenFirst = false;
+  DateTime? _redeemedAt;
+
+  static String _time(DateTime d) {
+    final h = d.hour % 12 == 0 ? 12 : d.hour % 12;
+    String two(int n) => n.toString().padLeft(2, '0');
+    return '$h:${two(d.minute)}:${two(d.second)} ${d.hour < 12 ? 'AM' : 'PM'}';
+  }
+
+  static String _date(DateTime d) {
+    const days = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+    const months = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+    return '${days[d.weekday - 1]}, ${months[d.month - 1]} ${d.day}, ${d.year}';
+  }
 
   @override
   void initState() {
@@ -41,7 +54,10 @@ class _RedeemQrScreenState extends State<RedeemQrScreen> {
         _initialRedemption = id;
       } else if (id != null && id != _initialRedemption) {
         _tick?.cancel();
-        setState(() => _done = true);
+        setState(() {
+          _done = true;
+          _redeemedAt = DateTime.now();
+        });
       }
     });
     _refresh();
@@ -93,12 +109,27 @@ class _RedeemQrScreenState extends State<RedeemQrScreen> {
           padding: const EdgeInsets.all(24),
           child: Column(mainAxisSize: MainAxisSize.min, children: [
             if (_done) ...[
-              const Icon(Icons.check_circle, color: Colors.green, size: 96),
-              const SizedBox(height: 12),
-              const Text('Redeemed!', style: TextStyle(fontSize: 26, fontWeight: FontWeight.w800)),
-              const Text('Enjoy your deal.'),
-              const SizedBox(height: 24),
-              FilledButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Done')),
+              const CircleAvatar(radius: 40, backgroundColor: Color(0xFF1F7A45), child: Icon(Icons.check, color: Colors.white, size: 44)),
+              const SizedBox(height: 14),
+              const Text('Deal Redeemed!', style: TextStyle(fontSize: 26, fontWeight: FontWeight.w800, color: Color(0xFF1F7A45))),
+              const SizedBox(height: 16),
+              Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(children: [
+                    const Text('REDEMPTION TIME', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: 0.8, color: AppColors.muted)),
+                    Text(_time(_redeemedAt ?? DateTime.now()), style: const TextStyle(fontSize: 34, fontWeight: FontWeight.w800)),
+                    Text(_date(_redeemedAt ?? DateTime.now()), style: const TextStyle(color: AppColors.muted)),
+                    const SizedBox(height: 8),
+                    Text('Confirmation #${widget.userCouponId.substring(0, widget.userCouponId.length < 8 ? widget.userCouponId.length : 8).toUpperCase()}',
+                        style: const TextStyle(color: Color(0xFF1F7A45), fontWeight: FontWeight.w700)),
+                    const SizedBox(height: 4),
+                    const Text('Show this screen to a staff member to confirm.', textAlign: TextAlign.center, style: TextStyle(fontSize: 12, color: AppColors.muted)),
+                  ]),
+                ),
+              ),
+              const SizedBox(height: 16),
+              SizedBox(width: double.infinity, child: FilledButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Done'))),
             ] else if (_error != null) ...[
               Text(_error!, textAlign: TextAlign.center, style: const TextStyle(color: AppColors.red)),
               const SizedBox(height: 16),
