@@ -20,7 +20,7 @@ service cloud.firestore {
       // Owners edit their profile but not status/commission/balance/owner.
       allow update: if isAdmin() || (isOwner() && myStore() == storeId
                   && !request.resource.data.diff(resource.data).affectedKeys()
-                      .hasAny(['status', 'commissionRate', 'balance', 'ownerUid', 'canPublish', 'deletedAt', 'premium', 'mapIcon']));
+                      .hasAny(['status', 'commissionRate', 'balance', 'ownerUid', 'canPublish', 'deletedAt', 'premium', 'mapIcon', 'mapLabel']));
 
       match /statsDaily/{day} {
         allow read: if isAdmin() || (isOwner() && myStore() == storeId);

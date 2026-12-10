@@ -66,12 +66,45 @@ class _AreaRow extends ConsumerWidget {
 
 /// Search pill + Filters button.
 class _SearchRow extends ConsumerWidget {
-  const _SearchRow({this.onFilters, this.scope = const SearchScope()});
+  const _SearchRow({this.onFilters, this.scope = const SearchScope(), this.controller, this.onChanged});
   final VoidCallback? onFilters;
   final SearchScope scope;
 
+  /// When set, the pill is a real text field that reports every change (used by the map).
+  final TextEditingController? controller;
+  final ValueChanged<String>? onChanged;
+
   @override
   Widget build(BuildContext context, WidgetRef ref) => Row(children: [
+        if (controller != null)
+          Expanded(
+            child: Container(
+              height: 46,
+              decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(24)),
+              child: TextField(
+                controller: controller,
+                onChanged: onChanged,
+                textInputAction: TextInputAction.search,
+                decoration: InputDecoration(
+                  hintText: scope.hint,
+                  hintStyle: const TextStyle(color: AppColors.muted),
+                  border: InputBorder.none,
+                  contentPadding: const EdgeInsets.symmetric(vertical: 13),
+                  prefixIcon: const Icon(Icons.search, color: AppColors.red),
+                  suffixIcon: controller!.text.isEmpty
+                      ? null
+                      : IconButton(
+                          icon: const Icon(Icons.close, size: 18),
+                          onPressed: () {
+                            controller!.clear();
+                            onChanged?.call('');
+                          },
+                        ),
+                ),
+              ),
+            ),
+          )
+        else
         Expanded(
           child: GestureDetector(
             onTap: () => context.push('/search', extra: scope),
@@ -102,8 +135,10 @@ class _SearchRow extends ConsumerWidget {
 
 /// Red hero header: wordmark, bell, area picker, search + Filters (not scrolling).
 class HomeHeader extends StatelessWidget {
-  const HomeHeader({super.key, this.title, this.onFilters, this.searchScope = const SearchScope()});
+  const HomeHeader({super.key, this.title, this.onFilters, this.searchScope = const SearchScope(), this.searchController, this.onSearchChanged});
   final SearchScope searchScope;
+  final TextEditingController? searchController;
+  final ValueChanged<String>? onSearchChanged;
 
   /// Shown instead of the big wordmark when set (inner tabs).
   final String? title;
@@ -119,7 +154,7 @@ class HomeHeader extends StatelessWidget {
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           _TopRow(title: title),
           const _AreaRow(),
-          _SearchRow(onFilters: onFilters, scope: searchScope),
+          _SearchRow(onFilters: onFilters, scope: searchScope, controller: searchController, onChanged: onSearchChanged),
         ]),
       );
 }

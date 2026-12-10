@@ -20,6 +20,7 @@ class Store {
     this.pageSections = const [],
     this.premium = false,
     this.mapIcon,
+    this.mapLabel,
     this.links = const [],
   });
 
@@ -51,6 +52,9 @@ class Store {
   /// Set by an admin only: key of the special map marker icon (null = default pin).
   final String? mapIcon;
 
+  /// Set by an admin only: 1-2 letters shown in the map pin when mapIcon is 'letter'.
+  final String? mapLabel;
+
   /// Buttons under the store name, chosen by the merchant: {icon, label?, value}.
   /// Empty = fall back to phone / website / menuUrl / instagram.
   final List<Map<String, dynamic>> links;
@@ -75,6 +79,7 @@ class Store {
         links: m['links'] is List
             ? [for (final s in m['links'] as List) if (s is Map) Map<String, dynamic>.from(s)]
             : const [],
+        mapLabel: (m['mapLabel'] as String?)?.trim().isEmpty ?? true ? null : (m['mapLabel'] as String).trim(),
         premium: m['premium'] as bool? ?? false,
         mapIcon: (m['mapIcon'] as String?)?.isEmpty ?? true ? null : m['mapIcon'] as String?,
       );
@@ -96,6 +101,7 @@ class Store {
         'links': links,
         'premium': premium,
         'mapIcon': mapIcon,
+        'mapLabel': mapLabel,
       };
 }
 

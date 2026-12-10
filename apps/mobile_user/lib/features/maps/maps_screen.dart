@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_map/flutter_map.dart';
@@ -28,6 +30,51 @@ class _MapsScreenState extends ConsumerState<MapsScreen> {
   final _map = MapController();
   String? _categoryId;
   StoreLocation? _selected;
+  final _search = TextEditingController();
+  String _query = '';
+  Timer? _debounce;
+
+  @override
+  void dispose() {
+    _debounce?.cancel();
+    _search.dispose();
+    super.dispose();
+  }
+
+  /// Pins that pass the category chip and the search text.
+  List<StoreLocation> _pinsFor(Catalog catalog) {
+    bool inCategory(String storeId) {
+      if (_categoryId == null) return true;
+      final s = catalog.store(storeId);
+      return (s?.categoryIds.contains(_categoryId) ?? false) ||
+          catalog.couponsOfStore(storeId).any((c) => c.categoryIds.contains(_categoryId));
+    }
+
+    bool matchesQuery(String storeId) => _query.isEmpty || catalog.couponsOfStore(storeId).any((c) => catalog.matches(c, _query));
+    return catalog.locations
+        .where((l) => l.hasCoordinates && catalog.couponsOfStore(l.storeId).isNotEmpty && inCategory(l.storeId) && matchesQuery(l.storeId))
+        .toList();
+  }
+
+  void _onSearch(String text) {
+    setState(() => _query = text.trim());
+    _debounce?.cancel();
+    _debounce = Timer(const Duration(milliseconds: 350), () {
+      final catalog = ref.read(catalogProvider).value;
+      if (!mounted || catalog == null) return;
+      final pins = _pinsFor(catalog);
+      if (pins.isEmpty) return;
+      if (pins.length == 1) {
+        _map.move(LatLng(pins.first.lat, pins.first.lng), 15);
+      } else {
+        _map.fitCamera(CameraFit.coordinates(
+          coordinates: [for (final p in pins) LatLng(p.lat, p.lng)],
+          padding: const EdgeInsets.fromLTRB(40, 80, 40, 200),
+          maxZoom: 15,
+        ));
+      }
+    });
+  }
 
   LatLng _center(Catalog catalog, List<StoreLocation> pins) {
     final me = catalog.position;
@@ -56,18 +103,15 @@ class _MapsScreenState extends ConsumerState<MapsScreen> {
 
   Marker _marker(Catalog catalog, StoreLocation l, bool isSelected) {
     final store = catalog.store(l.storeId);
-    final icon = storeMapIcon(store?.mapIcon, premium: store?.premium ?? false);
-    final size = icon == null ? (isSelected ? 46.0 : 36.0) : (isSelected ? 44.0 : 36.0);
+    final custom = store != null && hasCustomPin(store);
     return Marker(
       point: LatLng(l.lat, l.lng),
-      width: size,
-      height: icon == null ? (isSelected ? 60 : 48) : size,
-      alignment: icon == null ? Alignment.topCenter : Alignment.center,
+      width: custom ? StorePin.widthFor(isSelected) : (isSelected ? 46 : 36),
+      height: custom ? StorePin.heightFor(isSelected) : (isSelected ? 60 : 48),
+      alignment: Alignment.topCenter,
       child: GestureDetector(
         onTap: () => setState(() => _selected = l),
-        child: icon == null
-            ? Image.asset('assets/brand/pin.png', fit: BoxFit.contain)
-            : StoreMarker(icon: icon, premium: store?.premium ?? false, selected: isSelected),
+        child: custom ? StorePin(store: store, selected: isSelected) : Image.asset('assets/brand/pin.png', fit: BoxFit.contain),
       ),
     );
   }
@@ -139,23 +183,13 @@ class _MapsScreenState extends ConsumerState<MapsScreen> {
         body: Column(children: [
           HomeHeader(
             title: 'Map',
-            searchScope: SearchScope(
-              hint: 'Search businesses on the map\u2026',
-              pool: (catalog) => [for (final c in catalog.nearby()) if (catalog.locationsFor(c).any((l) => l.hasCoordinates)) c],
-            ),
+            searchScope: const SearchScope(hint: 'Search businesses on the map\u2026'),
+            searchController: _search,
+            onSearchChanged: _onSearch,
           ),
           Expanded(
             child: CatalogBuilder(builder: (context, catalog) {
-              bool inCategory(String storeId) {
-                if (_categoryId == null) return true;
-                final s = catalog.store(storeId);
-                return (s?.categoryIds.contains(_categoryId) ?? false) ||
-                    catalog.couponsOfStore(storeId).any((c) => c.categoryIds.contains(_categoryId));
-              }
-
-              final pins = catalog.locations
-                  .where((l) => l.hasCoordinates && catalog.couponsOfStore(l.storeId).isNotEmpty && inCategory(l.storeId))
-                  .toList();
+              final pins = _pinsFor(catalog);
               final me = catalog.position;
               final selected = _selected != null && pins.any((p) => p.id == _selected!.id) ? _selected : null;
               final businesses = pins.map((p) => p.storeId).toSet().length;
@@ -187,7 +221,7 @@ class _MapsScreenState extends ConsumerState<MapsScreen> {
                       child: Container(
                         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
                         decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(20), boxShadow: const [BoxShadow(blurRadius: 4, color: Colors.black12)]),
-                        child: Text('$businesses ${businesses == 1 ? 'business' : 'businesses'} with deals', style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12)),
+                        child: Text(_query.isEmpty ? '$businesses ${businesses == 1 ? 'business' : 'businesses'} with deals' : businesses == 0 ? 'No businesses match "$_query"' : '$businesses ${businesses == 1 ? 'match' : 'matches'} for "$_query"', style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12)),
                       ),
                     ),
                     Positioned(

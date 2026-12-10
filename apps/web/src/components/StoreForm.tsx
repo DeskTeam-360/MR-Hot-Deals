@@ -14,7 +14,7 @@ export type StoreDoc = {
   categoryIds?: string[]; tags?: string[]; phone?: string | null; website?: string | null;
   menuUrl?: string | null; instagram?: string | null; commissionRate?: number;
   status?: "pending" | "approved" | "suspended" | "deleted"; timeZone?: string; balance?: number; canPublish?: boolean;
-  premium?: boolean; mapIcon?: string | null; links?: StoreLink[];
+  premium?: boolean; mapIcon?: string | null; mapLabel?: string | null; links?: StoreLink[];
 };
 
 export type StoreLink = { icon: string; label?: string; value: string };
@@ -37,7 +37,7 @@ function startingLinks(s?: StoreDoc): StoreLink[] {
 
 /** Special map markers an admin can give a store. Keys match the mobile app. */
 export const MAP_ICONS: [string, string][] = [
-  ["", "Default pin"], ["food", "Restaurant"], ["cafe", "Cafe"], ["bar", "Bar"], ["shopping", "Shopping"],
+  ["", "Default pin (M)"], ["logo", "Store logo"], ["letter", "Letters"], ["food", "Restaurant"], ["cafe", "Cafe"], ["bar", "Bar"], ["shopping", "Shopping"],
   ["beauty", "Beauty & spa"], ["fitness", "Fitness"], ["fun", "Entertainment"], ["star", "Star"],
 ];
 
@@ -54,7 +54,7 @@ export function StoreForm({ store, admin, onSaved }: { store?: WithId<StoreDoc>;
     commissionRate: String((store?.commissionRate ?? 0.15) * 100),
     status: store?.status ?? "approved",
     timeZone: store?.timeZone ?? "America/Los_Angeles",
-    premium: store?.premium ?? false, mapIcon: store?.mapIcon ?? "",
+    premium: store?.premium ?? false, mapIcon: store?.mapIcon ?? "", mapLabel: store?.mapLabel ?? "",
   });
   const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value });
   const { busy, error, run } = useAction();
@@ -69,7 +69,7 @@ export function StoreForm({ store, admin, onSaved }: { store?: WithId<StoreDoc>;
       links, phone: first("call"), website: first("website"), menuUrl: first("menu"), instagram: first("instagram"),
       timeZone: f.timeZone, updatedAt: serverTimestamp(),
     };
-    if (admin) Object.assign(data, { commissionRate: Number(f.commissionRate) / 100, premium: f.premium, mapIcon: f.mapIcon || null, ...(!store && { status: f.status }) });
+    if (admin) Object.assign(data, { commissionRate: Number(f.commissionRate) / 100, premium: f.premium, mapIcon: f.mapIcon || null, mapLabel: f.mapIcon === "letter" ? f.mapLabel.trim().slice(0, 2) || null : null, ...(!store && { status: f.status }) });
     if (store) {
       await updateDoc(doc(fb().db, Col.stores, store.id), data);
       onSaved?.(store.id);
@@ -107,9 +107,14 @@ export function StoreForm({ store, admin, onSaved }: { store?: WithId<StoreDoc>;
           <Field label="Premium" hint="Shows a Premium badge on the store in the app">
             <label className="text-sm flex items-center gap-2"><input type="checkbox" checked={f.premium} onChange={(e) => setF({ ...f, premium: e.target.checked })} /> Premium store</label>
           </Field>
-          <Field label="Map icon" hint="Special marker on the app map. Default pin if empty">
+          <Field label="Map pin" hint="What the store's pin shows on the app map. Default is the brand M">
             <Select value={f.mapIcon} onChange={set("mapIcon")}>{MAP_ICONS.map(([k, label]) => <option key={k} value={k}>{label}</option>)}</Select>
           </Field>
+          {f.mapIcon === "letter" && (
+            <Field label="Pin letters" hint="1 or 2 characters. Empty = first letter of the store name">
+              <Input maxLength={2} value={f.mapLabel} onChange={set("mapLabel")} placeholder="FH" />
+            </Field>
+          )}
           <Field label="Commission %"><Input type="number" min="0" max="100" step="0.1" value={f.commissionRate} onChange={set("commissionRate")} /></Field>
           {!store && (
             <Field label="Status">
