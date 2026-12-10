@@ -1,0 +1,48 @@
+import 'package:cloud_functions/cloud_functions.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart' show Color, ThemeMode;
+import 'package:flutter_stripe/flutter_stripe.dart';
+
+/// Card payments through Stripe's PaymentSheet (Android / iOS only).
+///
+/// The publishable key is public and is passed at build time:
+/// `--dart-define=STRIPE_PK=pk_test_...`
+class Payments {
+  static const _publishableKey = String.fromEnvironment('STRIPE_PK');
+
+  static bool get available => !kIsWeb && _publishableKey.isNotEmpty;
+
+  static void init() {
+    if (available) Stripe.publishableKey = _publishableKey;
+  }
+
+  /// Opens the card sheet for a paid deal. Returns true when the payment went
+  /// through, false when the buyer closed the sheet. The coupon is added to the
+  /// wallet by the server once Stripe confirms the payment.
+  static Future<bool> pay(String couponId) async {
+    final res = await FirebaseFunctions.instance.httpsCallable('createPaymentIntent').call({'couponId': couponId});
+    final d = Map<String, dynamic>.from(res.data as Map);
+    await Stripe.instance.initPaymentSheet(
+      paymentSheetParameters: SetupPaymentSheetParameters(
+        paymentIntentClientSecret: d['clientSecret'] as String,
+        customerId: d['customerId'] as String,
+        customerEphemeralKeySecret: d['ephemeralKey'] as String,
+        merchantDisplayName: 'Mr. Hot Deals',
+        style: ThemeMode.light,
+        appearance: const PaymentSheetAppearance(colors: PaymentSheetAppearanceColors(primary: Color(0xFFD62839))),
+      ),
+    );
+    try {
+      await Stripe.instance.presentPaymentSheet();
+      return true;
+    } on StripeException catch (e) {
+      if (e.error.code == FailureCode.Canceled) return false;
+      throw PaymentFailed(e.error.localizedMessage ?? 'Payment failed.');
+    }
+  }
+}
+
+class PaymentFailed implements Exception {
+  PaymentFailed(this.message);
+  final String message;
+}

@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:shared_models/shared_models.dart';
 
 import '../../core/theme.dart';
+import '../../data/payments.dart';
 import '../../data/providers.dart' as data;
 import '../../widgets/brand_header.dart';
 import '../../widgets/deal_cards.dart';
@@ -29,6 +30,8 @@ class _DealDetailScreenState extends ConsumerState<DealDetailScreen> {
       await action();
     } on FirebaseFunctionsException catch (e) {
       if (mounted) _say(e.message ?? 'Something went wrong.');
+    } on PaymentFailed catch (e) {
+      if (mounted) _say(e.message);
     } catch (_) {
       if (mounted) _say('Something went wrong. Please try again.');
     } finally {
@@ -71,7 +74,13 @@ class _DealDetailScreenState extends ConsumerState<DealDetailScreen> {
               });
         } else {
           label = 'Buy for ${priceLabel(c)}';
-          onPressed = () => _say('Card payments are coming soon.');
+          onPressed = () => _run(() async {
+                if (!Payments.available) {
+                  _say('Card payments work in the mobile app.');
+                  return;
+                }
+                if (await Payments.pay(c.id) && mounted) _say('Payment received. Your coupon is on its way to My Deals.');
+              });
         }
 
         final where = [
