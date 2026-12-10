@@ -34,7 +34,7 @@ class _StoreDetailScreenState extends State<StoreDetailScreen> {
             if (store.menuUrl != null) (Icons.description_outlined, 'View Menu', webUrl(store.menuUrl!)),
             if (store.instagram != null) (Icons.camera_alt_outlined, 'Instagram', webUrl(store.instagram!)),
           ];
-          return ListView(padding: EdgeInsets.zero, children: [
+          return ListView(padding: EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom + 24), children: [
             Stack(children: [
               ImageBox(url: store.coverImages.firstOrNull, height: 200, icon: Icons.storefront),
               Positioned(
