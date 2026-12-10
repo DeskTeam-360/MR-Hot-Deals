@@ -33,6 +33,43 @@ class ProfileScreen extends ConsumerWidget {
     if (ok == true) await FirebaseAuth.instance.signOut();
   }
 
+  Future<void> _confirmDelete(BuildContext context) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+        icon: const CircleAvatar(radius: 28, backgroundColor: AppColors.redSoft, child: Icon(Icons.delete_outline, color: AppColors.red)),
+        title: const Text('Delete your account?', textAlign: TextAlign.center, style: TextStyle(fontWeight: FontWeight.w800)),
+        content: Column(mainAxisSize: MainAxisSize.min, children: [
+          const Text('This permanently removes your profile, saved deals and savings history. This can\'t be undone.', textAlign: TextAlign.center),
+          const SizedBox(height: 20),
+          SizedBox(
+            width: double.infinity,
+            child: FilledButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              style: FilledButton.styleFrom(backgroundColor: AppColors.redDark),
+              child: const Text('Delete Account'),
+            ),
+          ),
+          const SizedBox(height: 8),
+          SizedBox(width: double.infinity, child: OutlinedButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Go back'))),
+        ]),
+      ),
+    );
+    if (ok != true || !context.mounted) return;
+    try {
+      await FirebaseAuth.instance.currentUser?.delete();
+      if (context.mounted) context.go('/account-deleted');
+    } on FirebaseAuthException catch (e) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(e.code == 'requires-recent-login'
+            ? 'For your security, log out and log back in, then try again.'
+            : 'Could not delete the account. Please try again.'),
+      ));
+    }
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final user = ref.watch(authProvider).value;
@@ -151,6 +188,10 @@ class ProfileScreen extends ConsumerWidget {
                 icon: const Icon(Icons.logout),
                 label: const Text('Sign out'),
               ),
+            ),
+            TextButton(
+              onPressed: () => _confirmDelete(context),
+              child: const Text('Delete account', style: TextStyle(color: AppColors.red)),
             ),
           ]),
         ),
