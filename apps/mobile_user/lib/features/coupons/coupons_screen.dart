@@ -29,6 +29,7 @@ class _CouponsScreenState extends ConsumerState<CouponsScreen> {
     final expired = wallet.where((w) => w.status == UserCouponStatus.expired).toList();
     final ownedIds = active.map((w) => w.couponId).toSet();
     final saved = savedIds.where((id) => !ownedIds.contains(id)).toList();
+    final savings = ref.watch(totalSavingsProvider);
     final counts = [active.length + saved.length, redeemed.length, expired.length];
 
     Widget tab(int i, String label) => Expanded(
@@ -51,7 +52,7 @@ class _CouponsScreenState extends ConsumerState<CouponsScreen> {
         for (final w in active) _Row(couponId: w.couponId, storeId: w.storeId, note: 'Ready to redeem', accent: true),
         for (final id in saved) _Row(couponId: id, note: 'Saved'),
       ],
-      if (_tab == 1) for (final w in redeemed) _Row(couponId: w.couponId, storeId: w.storeId, note: w.redeemedAt == null ? 'Redeemed' : 'Redeemed ${_short(w.redeemedAt!)}'),
+      if (_tab == 1) for (final w in redeemed) _Row(couponId: w.couponId, storeId: w.storeId, note: w.redeemedAt == null ? 'Redeemed' : 'Redeemed ${_short(w.redeemedAt!)}', showSaving: true),
       if (_tab == 2) for (final w in expired) _Row(couponId: w.couponId, storeId: w.storeId, note: 'Expired'),
     ];
 
@@ -70,7 +71,8 @@ class _CouponsScreenState extends ConsumerState<CouponsScreen> {
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       const Text('DEALS REDEEMED', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: 0.8, color: Color(0xFF1F7A45))),
                       Text('${redeemed.length}', style: const TextStyle(fontSize: 34, fontWeight: FontWeight.w800, color: Color(0xFF1F7A45))),
-                      const Text('Savings total coming soon', style: TextStyle(fontSize: 12, color: AppColors.muted)),
+                      Text(savings > 0 ? 'You\u2019ve saved \$${(savings / 100).toStringAsFixed(2)}' : 'Redeem a deal to start saving',
+                          style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: Color(0xFF1F7A45))),
                     ]),
                   ),
                   const Icon(Icons.trending_up, color: Color(0xFF1F7A45), size: 32),
@@ -108,11 +110,12 @@ class _CouponsScreenState extends ConsumerState<CouponsScreen> {
 }
 
 class _Row extends ConsumerWidget {
-  const _Row({required this.couponId, this.storeId, required this.note, this.accent = false});
+  const _Row({required this.couponId, this.storeId, required this.note, this.accent = false, this.showSaving = false});
   final String couponId;
   final String? storeId;
   final String note;
   final bool accent;
+  final bool showSaving;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -127,6 +130,8 @@ class _Row extends ConsumerWidget {
         subtitle: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(store?.name ?? '', style: const TextStyle(fontSize: 12)),
           Text(note, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: accent ? AppColors.red : AppColors.muted)),
+          if (showSaving && (coupon?.saving ?? 0) > 0)
+            Text('Saved \$${(coupon!.saving / 100).toStringAsFixed(2)}', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Color(0xFF1F7A45))),
         ]),
         onTap: () => context.push('/deal/$couponId'),
       ),

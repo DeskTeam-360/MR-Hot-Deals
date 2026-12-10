@@ -108,7 +108,12 @@ function Editor({ storeId, initial }: { storeId: string; initial: Section[] }) {
                 )}
                 {s.type === "banner" && (
                   <>
-                    <Field label="Link (website or deal id, optional)"><Input value={s.link ?? ""} onChange={(e) => patch(i, { link: e.target.value })} /></Field>
+                    <Field label="Opens deal (optional)" hint="Only your own deals can be linked">
+                      <Select value={s.link ?? ""} onChange={(e) => patch(i, { link: e.target.value })}>
+                        <option value="">No link</option>
+                        {coupons.filter((c) => c.status === "published" || c.id === s.link).map((c) => <option key={c.id} value={c.id}>{c.title}</option>)}
+                      </Select>
+                    </Field>
                     <Field label="Image" group><ImageUpload spec="banner" folder={`stores/${storeId}`} value={s.imageUrl ? [s.imageUrl] : []} onChange={(v) => patch(i, { imageUrl: v[0] ?? "" })} /></Field>
                   </>
                 )}

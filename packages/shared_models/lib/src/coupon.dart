@@ -14,6 +14,7 @@ class Coupon {
     this.conditions = const [],
     this.badges = const [],
     this.price = 0,
+    this.faceValue,
     this.currency = 'usd',
     this.discountType = DiscountType.freeItem,
     this.discountValue = 0,
@@ -48,6 +49,9 @@ class Coupon {
 
   /// Price in the smallest currency unit (cents). 0 = free to claim.
   final int price;
+
+  /// Regular value in cents (what the buyer would normally pay). null = unknown.
+  final int? faceValue;
   final String currency;
   final DiscountType discountType;
   final num discountValue;
@@ -76,6 +80,9 @@ class Coupon {
   final DateTime? createdAt;
 
   bool get isFree => price == 0;
+
+  /// What the buyer saves, in cents: regular value minus price paid.
+  int get saving => faceValue == null || faceValue! <= price ? 0 : faceValue! - price;
   double get quotaProgress =>
       quota == null || quota == 0 ? 0 : (usedCount / quota!).clamp(0, 1);
 
@@ -88,6 +95,7 @@ class Coupon {
         conditions: readStrings(m['conditions']),
         badges: readStrings(m['badges']),
         price: readInt(m['price']),
+        faceValue: (m['faceValue'] as num?)?.toInt(),
         currency: m['currency'] as String? ?? 'usd',
         discountType: readEnum(
             DiscountType.values, m['discountType'], DiscountType.freeItem),
@@ -122,6 +130,7 @@ class Coupon {
         'conditions': conditions,
         'badges': badges,
         'price': price,
+        'faceValue': faceValue,
         'currency': currency,
         'discountType': discountType.name,
         'discountValue': discountValue,

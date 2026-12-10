@@ -178,6 +178,16 @@ final walletProvider = StreamProvider<List<UserCoupon>>((ref) {
     ..sort((a, b) => (b.acquiredAt ?? DateTime(0)).compareTo(a.acquiredAt ?? DateTime(0))));
 });
 
+/// Total saved (cents) across redeemed coupons: regular value minus price paid.
+final totalSavingsProvider = Provider<int>((ref) {
+  final wallet = ref.watch(walletProvider).value ?? const <UserCoupon>[];
+  var total = 0;
+  for (final w in wallet.where((w) => w.status == UserCouponStatus.redeemed)) {
+    total += ref.watch(couponDocProvider(w.couponId)).value?.saving ?? 0;
+  }
+  return total;
+});
+
 final savedDealsProvider = StreamProvider<List<String>>((ref) {
   final uid = ref.watch(authProvider).value?.uid;
   if (uid == null) return Stream.value(const []);
