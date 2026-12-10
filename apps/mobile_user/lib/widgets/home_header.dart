@@ -135,7 +135,10 @@ class _SearchRow extends ConsumerWidget {
 
 /// Red hero header: wordmark, bell, area picker, search + Filters (not scrolling).
 class HomeHeader extends StatelessWidget {
-  const HomeHeader({super.key, this.title, this.onFilters, this.searchScope = const SearchScope(), this.searchController, this.onSearchChanged});
+  const HomeHeader({super.key, this.title, this.onFilters, this.searchScope = const SearchScope(), this.searchController, this.onSearchChanged, this.compact = false});
+
+  /// Only the area, search and Filters rows (no wordmark or bell), like a scrolled header.
+  final bool compact;
   final SearchScope searchScope;
   final TextEditingController? searchController;
   final ValueChanged<String>? onSearchChanged;
@@ -152,7 +155,7 @@ class HomeHeader extends StatelessWidget {
         padding: EdgeInsets.fromLTRB(16, MediaQuery.paddingOf(context).top + 10, 16, 18),
         decoration: _headerDecoration,
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          _TopRow(title: title),
+          if (!compact) _TopRow(title: title),
           const _AreaRow(),
           _SearchRow(onFilters: onFilters, scope: searchScope, controller: searchController, onChanged: onSearchChanged),
         ]),

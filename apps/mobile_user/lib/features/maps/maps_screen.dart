@@ -183,6 +183,7 @@ class _MapsScreenState extends ConsumerState<MapsScreen> {
         body: Column(children: [
           HomeHeader(
             title: 'Map',
+            compact: true,
             searchScope: const SearchScope(hint: 'Search businesses on the map\u2026'),
             searchController: _search,
             onSearchChanged: _onSearch,
