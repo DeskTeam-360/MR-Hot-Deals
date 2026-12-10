@@ -7,6 +7,8 @@ abstract final class AppColors {
   static const ink = Color(0xFF1B1B1F);
   static const muted = Color(0xFF6B6B73);
   static const surface = Color(0xFFF6F6F8);
+  static const cream = Color(0xFFFAF5F1);
+  static const gold = Color(0xFFF5B301);
 }
 
 abstract final class AppTheme {
@@ -19,11 +21,16 @@ abstract final class AppTheme {
     return ThemeData(
       colorScheme: scheme,
       useMaterial3: true,
-      scaffoldBackgroundColor: Colors.white,
+      scaffoldBackgroundColor: AppColors.cream,
       appBarTheme: const AppBarTheme(
         backgroundColor: AppColors.red,
         foregroundColor: Colors.white,
         centerTitle: true,
+      ),
+      cardTheme: CardThemeData(
+        color: Colors.white,
+        elevation: 0,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       ),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
@@ -44,10 +51,10 @@ abstract final class AppTheme {
       ),
       navigationBarTheme: NavigationBarThemeData(
         backgroundColor: Colors.white,
-        indicatorColor: AppColors.red,
+        indicatorColor: AppColors.redSoft,
         iconTheme: WidgetStateProperty.resolveWith((s) => IconThemeData(
             color: s.contains(WidgetState.selected)
-                ? Colors.white
+                ? AppColors.red
                 : AppColors.muted)),
         labelTextStyle: WidgetStateProperty.resolveWith((s) => TextStyle(
             fontSize: 11,

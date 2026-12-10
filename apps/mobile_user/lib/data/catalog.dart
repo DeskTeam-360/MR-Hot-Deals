@@ -17,8 +17,8 @@ class HomeSection {
   final String? imageUrl;
 
   static const defaults = [
-    HomeSection(type: 'categories', title: 'Categories'),
-    HomeSection(type: 'nearby', title: 'Nearby Deals For You'),
+    HomeSection(type: 'nearby', title: 'Explore Hot Deals'),
+    HomeSection(type: 'categories', title: 'Browse Categories'),
   ];
 }
 

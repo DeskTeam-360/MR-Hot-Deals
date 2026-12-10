@@ -1,8 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:go_router/go_router.dart';
 
-import '../../core/theme.dart';
 import '../../widgets/brand_header.dart';
+import '../../widgets/category_card.dart';
 import '../../widgets/deal_cards.dart';
 
 class CategoriesScreen extends StatelessWidget {
@@ -13,30 +12,9 @@ class CategoriesScreen extends StatelessWidget {
         appBar: const BrandBar(showBack: false),
         body: CatalogBuilder(builder: (context, catalog) {
           if (catalog.categories.isEmpty) return const EmptyState('No categories yet.', icon: Icons.grid_view);
-          return GridView.extent(
-            padding: const EdgeInsets.all(16),
-            maxCrossAxisExtent: 220,
-            mainAxisSpacing: 12,
-            crossAxisSpacing: 12,
-            childAspectRatio: 1.4,
-            children: [
-              for (final c in catalog.categories)
-                Card(
-                  color: AppColors.redSoft,
-                  elevation: 0,
-                  child: InkWell(
-                    borderRadius: BorderRadius.circular(12),
-                    onTap: () => context.push('/category/${c.id}'),
-                    child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                      Text(c.name, textAlign: TextAlign.center,
-                          style: const TextStyle(fontWeight: FontWeight.w700, color: AppColors.red)),
-                      Text('${catalog.couponsInCategory(c.id).length} deals',
-                          style: const TextStyle(fontSize: 12, color: AppColors.muted)),
-                    ]),
-                  ),
-                ),
-            ],
-          );
+          return ListView(padding: const EdgeInsets.symmetric(vertical: 16), children: [
+            CategoryGrid(categories: catalog.categories, countFor: (c) => catalog.couponsInCategory(c.id).length),
+          ]);
         }),
       );
 }

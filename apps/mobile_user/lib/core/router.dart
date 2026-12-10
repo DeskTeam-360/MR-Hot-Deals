@@ -9,6 +9,7 @@ import '../features/deal/deal_detail_screen.dart';
 import '../features/deal/store_detail_screen.dart';
 import '../features/home/home_screen.dart';
 import '../features/maps/maps_screen.dart';
+import '../features/near/near_screen.dart';
 import '../features/profile/profile_screen.dart';
 import '../features/search/search_screen.dart';
 
@@ -19,12 +20,13 @@ final appRouter = GoRouter(
       builder: (context, state, shell) => _Shell(shell: shell),
       branches: [
         _branch('/home', const HomeScreen()),
+        _branch('/near', const NearScreen()),
         _branch('/maps', const MapsScreen()),
-        _branch('/categories', const CategoriesScreen()),
         _branch('/coupons', const CouponsScreen()),
         _branch('/profile', const ProfileScreen()),
       ],
     ),
+    GoRoute(path: '/categories', builder: (_, _) => const CategoriesScreen()),
     GoRoute(path: '/login', builder: (_, _) => const LoginScreen()),
     GoRoute(path: '/search', builder: (_, _) => const SearchScreen()),
     GoRoute(path: '/saved', builder: (_, _) => const SavedDealsScreen()),
@@ -64,11 +66,11 @@ class _Shell extends StatelessWidget {
           onDestinationSelected: (i) =>
               shell.goBranch(i, initialLocation: i == shell.currentIndex),
           destinations: const [
-            NavigationDestination(icon: Icon(Icons.home_outlined), label: 'Home'),
-            NavigationDestination(icon: Icon(Icons.place_outlined), label: 'Maps'),
-            NavigationDestination(icon: Icon(Icons.grid_view), label: 'Categories'),
-            NavigationDestination(icon: Icon(Icons.local_offer_outlined), label: 'Coupons'),
-            NavigationDestination(icon: Icon(Icons.person_outline), label: 'Profile'),
+            NavigationDestination(icon: Icon(Icons.grid_view_rounded), label: 'Categories'),
+            NavigationDestination(icon: Icon(Icons.near_me_outlined), selectedIcon: Icon(Icons.near_me), label: 'Near Me'),
+            NavigationDestination(icon: Icon(Icons.place_outlined), selectedIcon: Icon(Icons.place), label: 'Map'),
+            NavigationDestination(icon: Icon(Icons.confirmation_number_outlined), selectedIcon: Icon(Icons.confirmation_number), label: 'My Deals'),
+            NavigationDestination(icon: Icon(Icons.person_outline), selectedIcon: Icon(Icons.person), label: 'Profile'),
           ],
         ),
       );

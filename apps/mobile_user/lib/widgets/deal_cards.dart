@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shared_models/shared_models.dart';
 
 import '../core/theme.dart';
 import '../data/catalog.dart';
+import '../data/providers.dart' as data;
 import 'brand_header.dart';
 
 String distanceLabel(double? km) => km == null ? '' : '${(km * 0.621371).toStringAsFixed(1)} mi';
@@ -38,6 +40,79 @@ class DealTile extends StatelessWidget {
                     style: const TextStyle(fontSize: 12, color: AppColors.muted)),
                 Text([priceLabel(coupon), distanceLabel(catalog.distanceTo(coupon.storeId))].where((s) => s.isNotEmpty).join(' • '),
                     style: const TextStyle(fontSize: 11, color: AppColors.red, fontWeight: FontWeight.w600)),
+              ]),
+            ),
+          ]),
+        ),
+      ),
+    );
+  }
+}
+
+/// Large photo card of the redesigned Home ("Explore Hot Deals").
+class HotDealCard extends ConsumerWidget {
+  const HotDealCard({super.key, required this.catalog, required this.coupon, this.width = 270});
+  final Catalog catalog;
+  final Coupon coupon;
+  final double width;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final store = catalog.store(coupon.storeId);
+    final locations = catalog.locationsFor(coupon);
+    final saved = (ref.watch(data.savedDealsProvider).value ?? const []).contains(coupon.id);
+    final signedIn = ref.watch(data.authProvider).value != null;
+    final where = [
+      if (locations.isNotEmpty) locations.first.city,
+      distanceLabel(catalog.distanceTo(coupon.storeId)),
+    ].where((s) => s.isNotEmpty).join(' · ');
+    return SizedBox(
+      width: width,
+      child: Card(
+        margin: EdgeInsets.zero,
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: () => context.push('/deal/${coupon.id}'),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Stack(children: [
+              ImageBox(url: coupon.images.firstOrNull ?? store?.logoUrl, height: 130),
+              if (locations.length > 1)
+                Positioned(
+                  left: 10, top: 10,
+                  child: Pill('${locations.length} locations', color: AppColors.ink, background: Colors.white),
+                ),
+              Positioned(
+                right: 8, top: 8,
+                child: Material(
+                  color: Colors.white,
+                  shape: const CircleBorder(),
+                  child: InkWell(
+                    customBorder: const CircleBorder(),
+                    onTap: () => signedIn ? data.Actions.toggleSaved(coupon.id, saved) : context.push('/login'),
+                    child: Padding(
+                      padding: const EdgeInsets.all(6),
+                      child: Icon(saved ? Icons.favorite : Icons.favorite_border, size: 18, color: AppColors.red),
+                    ),
+                  ),
+                ),
+              ),
+            ]),
+            Padding(
+              padding: const EdgeInsets.all(10),
+              child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(8),
+                  child: ImageBox(url: store?.logoUrl, width: 36, height: 36),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text(store?.name ?? '', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w800)),
+                    Text(coupon.title, maxLines: 2, overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(color: AppColors.red, fontWeight: FontWeight.w700, fontSize: 13)),
+                    if (where.isNotEmpty) Text(where, style: const TextStyle(fontSize: 11, color: AppColors.muted)),
+                  ]),
+                ),
               ]),
             ),
           ]),

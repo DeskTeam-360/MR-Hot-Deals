@@ -11,3 +11,17 @@ Current focus: the web portal. Mobile items below wait until the web is done.
 
 ## Maybe later
 - [ ] Category icons as uploaded SVG files (only if the design needs them)
+
+
+## Mobile (buyer): client-approved design V1 (41 screens)
+Done: bottom nav (Categories, Near Me, Map, My Deals, Profile), Home header, banner carousel, Explore Hot Deals cards, Browse Categories grid, basic Near Me list.
+Next, in this order:
+- Home: location selector sheet, Notifications page (bell is a "coming soon" stub), Filters and Sort sheets (Filters button opens search for now), category screens with applied filters
+- Promo page (e.g. Monday-only deals), Business Profile (store info) page
+- Deal details restyle (saved / redeemed states), Redeem confirmation + success
+- Search: suggestions, typing, results, filtered results
+- Near Me: home area, choose home area, nearby deals
+- Map: all deals, Food & Drink filter, pin preview
+- My Deals: saved / redeemed / expired tabs; Profile, edit details
+- Needs backend first: Subscription (cancel / cancelled), Premium badge, Log out / Delete account confirmations, Refer a friend (future), Map with business (future)
+- Assets wanted from design: Mr. Hot Deals logo (SVG/PNG), header background (mountains and palms), category photos, custom nav icons
