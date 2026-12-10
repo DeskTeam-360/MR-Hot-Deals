@@ -16,7 +16,8 @@ Current focus: the web portal. Mobile items below wait until the web is done.
 ## Mobile (buyer): client-approved design V1 (41 screens)
 Done: bottom nav (Categories, Near Me, Map, My Deals, Profile), Home header, banner carousel, Explore Hot Deals cards, Browse Categories grid, basic Near Me list.
 Next, in this order:
-- Home: location selector sheet, Notifications page (bell is a "coming soon" stub), Filters and Sort sheets (Filters button opens search for now), category screens with applied filters
+- Done: home area sheet, Notifications page (sample items in debug builds only; real list needs a per-user notification history), Filters and Sort sheets, category / filtered deals screen
+- Category screen still lacks: Premium spots section (no premium data yet)
 - Promo page (e.g. Monday-only deals), Business Profile (store info) page
 - Deal details restyle (saved / redeemed states), Redeem confirmation + success
 - Search: suggestions, typing, results, filtered results

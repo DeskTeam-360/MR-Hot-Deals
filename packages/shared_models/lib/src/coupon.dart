@@ -31,6 +31,7 @@ class Coupon {
     this.status = CouponStatus.draft,
     this.rejectReason,
     this.createdBy,
+    this.createdAt,
   });
 
   final String id;
@@ -72,6 +73,7 @@ class Coupon {
   final CouponStatus status;
   final String? rejectReason;
   final String? createdBy;
+  final DateTime? createdAt;
 
   bool get isFree => price == 0;
   double get quotaProgress =>
@@ -109,6 +111,7 @@ class Coupon {
             readEnum(CouponStatus.values, m['status'], CouponStatus.draft),
         rejectReason: m['rejectReason'] as String?,
         createdBy: m['createdBy'] as String?,
+        createdAt: readDate(m['createdAt']),
       );
 
   Map<String, dynamic> toMap() => {

@@ -2,13 +2,16 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../features/auth/login_screen.dart';
+import '../data/deal_filter.dart';
 import '../features/categories/categories_screen.dart';
+import '../features/categories/category_deals_screen.dart';
 import '../features/coupons/coupons_screen.dart';
 import '../features/coupons/redeem_qr_screen.dart';
 import '../features/deal/deal_detail_screen.dart';
 import '../features/deal/store_detail_screen.dart';
 import '../features/home/home_screen.dart';
 import '../features/maps/maps_screen.dart';
+import '../features/notifications/notifications_screen.dart';
 import '../features/near/near_screen.dart';
 import '../features/profile/profile_screen.dart';
 import '../features/search/search_screen.dart';
@@ -34,6 +37,8 @@ final appRouter = GoRouter(
       path: '/category/:id',
       builder: (_, s) => CategoryDealsScreen(categoryId: s.pathParameters['id']!),
     ),
+    GoRoute(path: '/deals', builder: (_, s) => CategoryDealsScreen(initialFilter: s.extra as DealFilter?)),
+    GoRoute(path: '/notifications', builder: (_, _) => const NotificationsScreen()),
     GoRoute(
       path: '/store/:id',
       builder: (_, s) => StoreDetailScreen(storeId: s.pathParameters['id']!),
