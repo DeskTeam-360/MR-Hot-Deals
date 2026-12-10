@@ -1,3 +1,4 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -117,6 +118,9 @@ class ProfileScreen extends ConsumerWidget {
     final areaId = ref.watch(selectedAreaProvider);
     final areaName = (ref.watch(areasProvider).value ?? const <Area>[]).where((a) => a.id == areaId).firstOrNull?.name;
     final since = user.metadata.creationTime?.year;
+    final profile = ref.watch(userDocProvider).value;
+    final sharing = ref.watch(locationSharingProvider);
+    final alerts = profile?['dealAlerts'] != false;
     Widget row(String label, String value) => Padding(
           padding: const EdgeInsets.symmetric(vertical: 8),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -158,6 +162,8 @@ class ProfileScreen extends ConsumerWidget {
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   row('Name', name),
                   const Divider(height: 1),
+                  row('Contact number', (profile?['phone'] as String?)?.isNotEmpty == true ? profile!['phone'] as String : 'Not added'),
+                  const Divider(height: 1),
                   row('Email', user.email ?? '—'),
                 ]),
               ),
@@ -171,6 +177,18 @@ class ProfileScreen extends ConsumerWidget {
                   subtitle: Text('${areaName ?? 'All areas'} · used when location is off'),
                   trailing: const Icon(Icons.chevron_right),
                   onTap: () => showAreaSheet(context, ref),
+                ),
+                SwitchListTile(
+                  title: const Text('Location sharing', style: TextStyle(fontWeight: FontWeight.w700)),
+                  subtitle: Text(sharing ? 'On \u00b7 showing deals near you' : 'Off \u00b7 using your home area'),
+                  value: sharing,
+                  onChanged: (v) => ref.read(locationSharingProvider.notifier).set(v),
+                ),
+                SwitchListTile(
+                  title: const Text('Deal alerts', style: TextStyle(fontWeight: FontWeight.w700)),
+                  subtitle: const Text('New deals nearby and saved deals ending'),
+                  value: alerts,
+                  onChanged: (v) => FirebaseFirestore.instance.collection('users').doc(user.uid).set({'dealAlerts': v}, SetOptions(merge: true)),
                 ),
                 ListTile(
                   leading: const Icon(Icons.bookmark_border, color: AppColors.red),
@@ -209,18 +227,24 @@ class EditProfileScreen extends ConsumerStatefulWidget {
 
 class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
   late final _name = TextEditingController(text: FirebaseAuth.instance.currentUser?.displayName ?? '');
+  late final _phone = TextEditingController(text: (ref.read(userDocProvider).value?['phone'] as String?) ?? '');
   bool _busy = false;
 
   @override
   void dispose() {
     _name.dispose();
+    _phone.dispose();
     super.dispose();
   }
 
   Future<void> _save() async {
     setState(() => _busy = true);
     try {
-      await FirebaseAuth.instance.currentUser?.updateDisplayName(_name.text.trim());
+      final u = FirebaseAuth.instance.currentUser;
+      await u?.updateDisplayName(_name.text.trim());
+      if (u != null) {
+        await FirebaseFirestore.instance.collection('users').doc(u.uid).set({'name': _name.text.trim(), 'phone': _phone.text.trim()}, SetOptions(merge: true));
+      }
       ref.invalidate(authProvider);
       if (mounted) context.pop();
     } catch (_) {
@@ -239,6 +263,14 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
               const Text('Name', style: TextStyle(fontWeight: FontWeight.w700)),
               const SizedBox(height: 6),
               TextField(controller: _name, decoration: const InputDecoration(border: OutlineInputBorder(), filled: true, fillColor: Colors.white)),
+              const SizedBox(height: 16),
+              const Text('Contact number', style: TextStyle(fontWeight: FontWeight.w700)),
+              const SizedBox(height: 6),
+              TextField(
+                controller: _phone,
+                keyboardType: TextInputType.phone,
+                decoration: const InputDecoration(border: OutlineInputBorder(), filled: true, fillColor: Colors.white),
+              ),
               const SizedBox(height: 16),
               const Text('Email', style: TextStyle(fontWeight: FontWeight.w700)),
               const SizedBox(height: 6),

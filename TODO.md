@@ -32,3 +32,5 @@ Next, in this order:
 - Done: My Deals (tabs, redeemed count) and Profile (+ Edit name). Missing backend: savings total ($ saved), phone number, subscription info/renewal, Location sharing + Deal alerts toggles, Log out confirm / Delete account screens, Premium badge.
 - Done: Promo page (campaign deals, reached via "View all" on a campaign row) and Business profile restyle. Missing: "This week" promo label, share button, opening-hours/about line on the business page, Recurring/one-time labels on deal cards.
 - Done: Log out confirmation dialog and logged-out profile screen. Still missing: Delete account (needs backend), Subscription screens.
+- Done: Delete account (confirm + deleted screen; removes the sign-in only). Profile details: contact number (saved in users doc), Location sharing toggle (local, stops GPS use), Deal alerts toggle (saved as users.dealAlerts; push sender does not read it yet).
+- Needs backend: wipe user data on account deletion (users doc, saved deals, wallet) via a Cloud Function; subscription expiration row; honour dealAlerts in push.

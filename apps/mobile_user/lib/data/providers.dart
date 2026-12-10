@@ -86,8 +86,34 @@ class SelectedArea extends Notifier<String?> {
 
 final selectedAreaProvider = NotifierProvider<SelectedArea, String?>(SelectedArea.new);
 
-/// Device position, or null when unavailable / not permitted.
-final positionProvider = FutureProvider<LatLngPoint?>((_) async {
+/// Whether the app may use the device location. Remembered between launches.
+class LocationSharing extends Notifier<bool> {
+  static const _key = 'locationSharing';
+
+  @override
+  bool build() {
+    SharedPreferences.getInstance().then((p) => state = p.getBool(_key) ?? true);
+    return true;
+  }
+
+  Future<void> set(bool on) async {
+    state = on;
+    await (await SharedPreferences.getInstance()).setBool(_key, on);
+  }
+}
+
+final locationSharingProvider = NotifierProvider<LocationSharing, bool>(LocationSharing.new);
+
+/// The signed-in user's profile document (phone, alert preferences), or null.
+final userDocProvider = StreamProvider<Map<String, dynamic>?>((ref) {
+  final uid = ref.watch(authProvider).value?.uid;
+  if (uid == null) return Stream.value(null);
+  return _db.collection('users').doc(uid).snapshots().map((d) => d.data());
+});
+
+/// Device position, or null when unavailable / not permitted / sharing is off.
+final positionProvider = FutureProvider<LatLngPoint?>((ref) async {
+  if (!ref.watch(locationSharingProvider)) return null;
   try {
     if (!await Geolocator.isLocationServiceEnabled()) return null;
     var permission = await Geolocator.checkPermission();
