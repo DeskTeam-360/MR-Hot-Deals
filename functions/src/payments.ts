@@ -62,17 +62,26 @@ export const createPaymentIntent = onCall({ secrets: [STRIPE_SECRET_KEY] }, asyn
 
   const s = stripe();
   const userRef = db.collection(Col.users).doc(uid);
-  let customerId = (await userRef.get()).data()?.stripeCustomerId as string | undefined;
+  const profile = (await userRef.get()).data();
+  const name = (profile?.displayName as string | undefined) || undefined;
+  const email = (profile?.email as string | undefined) || undefined;
+  let customerId = profile?.stripeCustomerId as string | undefined;
   if (!customerId) {
-    customerId = (await s.customers.create({ metadata: { uid } })).id;
+    customerId = (await s.customers.create({ name, email, metadata: { uid } })).id;
     await userRef.set({ stripeCustomerId: customerId }, { merge: true });
+  } else if (name || email) {
+    // Keep the Stripe customer in step with the profile (also fills customers created before this).
+    await s.customers.update(customerId, { name, email });
   }
+  const storeName = (await db.collection(Col.stores).doc(coupon.storeId).get()).data()?.name as string | undefined;
 
   const orderRef = db.collection(Col.orders).doc();
   const intent = await s.paymentIntents.create({
     amount: coupon.price,
     currency: coupon.currency ?? "usd",
     customer: customerId,
+    description: `${coupon.title}${storeName ? ` · ${storeName}` : ""}`,
+    receipt_email: email,
     automatic_payment_methods: { enabled: true },
     metadata: { uid, couponId, storeId: coupon.storeId, orderId: orderRef.id },
   }, { idempotencyKey: orderRef.id });
