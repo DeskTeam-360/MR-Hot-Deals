@@ -8,22 +8,18 @@ import { ImageUpload } from "@/components/ImageUpload";
 import { Button, Card, ErrorText, Field, Input, PageTitle, Table, useAction } from "@/components/ui";
 import { Col } from "@/lib/collections";
 import { fb } from "@/lib/firebase";
-import { useCollection, useDoc, type WithId } from "@/lib/hooks";
+import { useCollection, type WithId } from "@/lib/hooks";
 
 type Cat = { name: string; imageUrl?: string | null; order: number; isActive: boolean; featuredCouponIds?: string[] };
 type Row = WithId<Cat>;
-type Layout = "grid" | "column";
 const isNew = (id: string) => id.startsWith("new-");
 
 /** Everything on this page is a draft until "Publish changes" is pressed. */
 export default function CategoriesPage() {
   const { data } = useCollection<Cat>(Col.categories, [orderBy("order")]);
   const { data: live } = useCollection<{ title: string; storeId: string; categoryIds?: string[] }>(Col.coupons, [where("status", "==", "published")]);
-  const { data: layoutDoc } = useDoc<{ layout?: Layout }>(`${Col.appConfig}/categories`);
-  const liveLayout: Layout = layoutDoc?.layout ?? "grid";
 
   const [rows, setRows] = useState<Row[]>([]);
-  const [layout, setLayout] = useState<Layout>("grid");
   const [removed, setRemoved] = useState<string[]>([]);
   const [dirty, setDirty] = useState(false);
   const [published, setPublished] = useState(false);
@@ -36,9 +32,8 @@ export default function CategoriesPage() {
   useEffect(() => {
     if (dirty) return;
     setRows(data.map((c) => ({ ...c })));
-    setLayout(liveLayout);
     setRemoved([]);
-  }, [data, liveLayout, dirty]);
+  }, [data, dirty]);
 
   // Don't lose unpublished edits by accident.
   useEffect(() => {
@@ -76,7 +71,6 @@ export default function CategoriesPage() {
         })) batch.update(doc(db, Col.categories, c.id), fields);
       }
     }
-    if (layout !== liveLayout) batch.set(doc(db, Col.appConfig, "categories"), { layout }, { merge: true });
     await batch.commit();
     setDirty(false);
     setPublished(true);
@@ -84,7 +78,7 @@ export default function CategoriesPage() {
 
   return (
     <>
-      <PageTitle description="Changes stay here as a draft until you publish them.">Categories</PageTitle>
+      <PageTitle description="Changes stay here as a draft until you publish them. Grid, column or chips is chosen per section in App Home.">Categories</PageTitle>
       {dirty && (
         <div className="sticky top-0 z-10 mb-4 flex flex-wrap items-center gap-3 rounded-lg border border-amber-300 bg-amber-50 px-4 py-3">
           <p className="flex-1 text-sm text-amber-900">You have unpublished changes. The app still shows the previous version.</p>
@@ -96,17 +90,6 @@ export default function CategoriesPage() {
       <ErrorText>{error}</ErrorText>
       <div className="grid items-start gap-6 xl:grid-cols-[1fr_auto]">
       <div className="min-w-0">
-      <Card title="How categories look in the app">
-        <div className="flex flex-wrap items-center gap-3">
-          <div className="inline-flex overflow-hidden rounded-lg ring-1 ring-inset ring-zinc-300">
-            {([["grid", "Show as grid"], ["column", "Show as column"]] as const).map(([k, label]) => (
-              <button key={k} type="button" onClick={() => edit(() => setLayout(k))}
-                className={`px-4 py-2 text-sm font-medium ${layout === k ? "bg-brand-600 text-white" : "bg-white text-zinc-700 hover:bg-zinc-50"}`}>{label}</button>
-            ))}
-          </div>
-          <p className="text-xs text-zinc-500">Grid: two categories per row. Column: one wide card per row.</p>
-        </div>
-      </Card>
       <Card title="Add category">
         <form className="flex flex-wrap gap-2" onSubmit={(e) => { e.preventDefault(); add(); }}>
           <Input className="max-w-xs" required placeholder="Name, e.g. Food & Drink" value={name} onChange={(e) => setName(e.target.value)} />
@@ -153,7 +136,7 @@ export default function CategoriesPage() {
       </div>
       <div className="xl:sticky xl:top-6">
         <p className="mb-2 text-sm font-semibold text-zinc-500">App preview{dirty ? " (draft)" : ""}</p>
-        <CategoriesPreview categories={shown} layout={layout} />
+        <CategoriesPreview categories={shown} layout="column" />
       </div>
       </div>
     </>

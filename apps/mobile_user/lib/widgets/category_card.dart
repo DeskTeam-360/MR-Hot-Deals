@@ -44,16 +44,43 @@ class CategoryCard extends StatelessWidget {
       );
 }
 
-/// Categories as a two-column grid or one wide card per row, as set in the admin
-/// (non-scrolling, for use inside lists).
+/// Categories as a two-column grid, one wide card per row, or a row of chips, as set in
+/// the admin for the Home section (non-scrolling, for use inside lists).
 class CategoryGrid extends ConsumerWidget {
-  const CategoryGrid({super.key, required this.categories, required this.countFor});
+  const CategoryGrid({super.key, required this.categories, required this.countFor, this.layout});
   final List<Category> categories;
+
+  /// 'grid' | 'column' | 'chips'; null follows the older global setting.
+  final String? layout;
   final int Function(Category) countFor;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final column = ref.watch(categoriesLayoutProvider).value == 'column';
+    final mode = layout ?? (ref.watch(categoriesLayoutProvider).value == 'column' ? 'column' : 'grid');
+    if (mode == 'chips') {
+      return SizedBox(
+        height: 44,
+        child: ListView.separated(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          scrollDirection: Axis.horizontal,
+          itemCount: categories.length,
+          separatorBuilder: (_, _) => const SizedBox(width: 8),
+          itemBuilder: (_, i) => Material(
+            color: AppColors.redSoft,
+            borderRadius: BorderRadius.circular(14),
+            child: InkWell(
+              borderRadius: BorderRadius.circular(14),
+              onTap: () => context.push('/category/${categories[i].id}'),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: Center(child: Text(categories[i].name, style: const TextStyle(color: AppColors.red, fontWeight: FontWeight.w700))),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+    final column = mode == 'column';
     return GridView.builder(
       shrinkWrap: true,
       physics: const NeverScrollableScrollPhysics(),

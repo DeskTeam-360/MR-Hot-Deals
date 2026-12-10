@@ -105,7 +105,7 @@ class HomeScreen extends ConsumerWidget {
         if (catalog.categories.isEmpty) return const [];
         return [
           _title(s.title, sub: s.subtitle ?? 'Every way to save in your area'),
-          CategoryGrid(categories: catalog.categories, countFor: (c) => catalog.couponsInCategory(c.id).length),
+          CategoryGrid(categories: catalog.categories, layout: s.layout, countFor: (c) => catalog.couponsInCategory(c.id).length),
         ];
       case 'nearby':
         final deals = catalog.nearby();

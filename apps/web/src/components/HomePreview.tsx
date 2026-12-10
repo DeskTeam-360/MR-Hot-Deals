@@ -5,7 +5,7 @@ import { PhoneFrame } from "./PhoneFrame";
 import { Col } from "@/lib/collections";
 import { useCollection } from "@/lib/hooks";
 
-type Section = { id: string; type: "banner" | "categories" | "campaign" | "featured" | "nearby"; title: string; enabled: boolean; campaignId?: string; couponIds?: string[]; imageUrl?: string; slides?: { imageUrl: string }[] };
+type Section = { id: string; type: "banner" | "categories" | "campaign" | "featured" | "nearby"; title: string; enabled: boolean; campaignId?: string; couponIds?: string[]; imageUrl?: string; slides?: { imageUrl: string }[]; layout?: "grid" | "column" | "chips" };
 export type PreviewCoupon = { id: string; title: string; storeId: string; images?: string[] };
 export type PreviewCampaign = { id: string; bannerUrl?: string | null; couponIds?: string[] };
 
@@ -54,11 +54,19 @@ export function HomePreview({ sections, coupons, campaigns }: { sections: Sectio
               ))}
               {s.type === "featured" && (byIds(s.couponIds).length ? row(byIds(s.couponIds)) : empty("Select deals"))}
               {s.type === "categories" && (
-                <div className="flex gap-2 overflow-x-auto [scrollbar-width:none]">
-                  {categories.filter((c) => c.isActive !== false).map((c) => (
-                    <div key={c.id} className="shrink-0 rounded-lg bg-brand-50 px-3 py-2.5 text-xs font-semibold text-brand-700">{c.name}</div>
-                  ))}
-                </div>
+                (s.layout ?? "grid") === "chips" ? (
+                  <div className="flex gap-2 overflow-x-auto [scrollbar-width:none]">
+                    {categories.filter((c) => c.isActive !== false).map((c) => (
+                      <div key={c.id} className="shrink-0 rounded-lg bg-brand-50 px-3 py-2.5 text-xs font-semibold text-brand-700">{c.name}</div>
+                    ))}
+                  </div>
+                ) : (
+                  <div className={s.layout === "column" ? "flex flex-col gap-2" : "grid grid-cols-2 gap-2"}>
+                    {categories.filter((c) => c.isActive !== false).map((c) => (
+                      <div key={c.id} className={`rounded-lg bg-zinc-800 px-3 text-xs font-bold text-white flex items-end pb-2 ${s.layout === "column" ? "h-12" : "h-16"}`}>{c.name}</div>
+                    ))}
+                  </div>
+                )
               )}
               {s.type === "nearby" && (coupons.length ? (
                 <div className="grid grid-cols-2 gap-2">

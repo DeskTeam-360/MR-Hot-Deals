@@ -13,7 +13,7 @@ import { useCollection, useDoc } from "@/lib/hooks";
 
 type SectionType = "banner" | "categories" | "campaign" | "featured" | "nearby";
 type Slide = { imageUrl: string; kind?: "" | "deal" | "store"; targetId?: string };
-type Section = { id: string; type: SectionType; slides?: Slide[]; title: string; subtitle?: string; enabled: boolean; campaignId?: string; couponIds?: string[]; imageUrl?: string; link?: string; startAt?: string; endAt?: string };
+type Section = { id: string; type: SectionType; slides?: Slide[]; layout?: "grid" | "column" | "chips"; title: string; subtitle?: string; enabled: boolean; campaignId?: string; couponIds?: string[]; imageUrl?: string; link?: string; startAt?: string; endAt?: string };
 
 const TYPES: Record<SectionType, string> = { banner: "Banner image", categories: "Category shortcuts", campaign: "Campaign", featured: "Featured deals", nearby: "Nearby deals" };
 const DEFAULTS: Section[] = [
@@ -140,6 +140,13 @@ function Editor({ initial }: { initial: Section[] }) {
                   <Field label="Campaign">
                     <Select value={s.campaignId ?? ""} onChange={(e) => patch(i, { campaignId: e.target.value })}>
                       <option value="">— select —</option>{campaigns.filter((c) => !c.deletedAt).map((c) => <option key={c.id} value={c.id}>{c.title}</option>)}
+                    </Select>
+                  </Field>
+                )}
+                {s.type === "categories" && (
+                  <Field label="Show as" hint="How the categories look in the app">
+                    <Select value={s.layout ?? "grid"} onChange={(e) => patch(i, { layout: e.target.value as Section["layout"] })}>
+                      <option value="grid">Grid (two per row)</option><option value="column">Column (one wide card per row)</option><option value="chips">Chips (scrolling pills)</option>
                     </Select>
                   </Field>
                 )}

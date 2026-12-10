@@ -21,6 +21,7 @@ class HomeSection {
     this.couponIds = const [],
     this.imageUrl,
     this.slides = const [],
+    this.layout,
     this.startAt,
     this.endAt,
   });
@@ -36,6 +37,9 @@ class HomeSection {
 
   /// Banner slides (swipeable). Older single-image banners become one slide.
   final List<BannerSlide> slides;
+
+  /// Category shortcuts only: 'grid' | 'column' | 'chips'. null = the older global setting.
+  final String? layout;
 
   /// Optional schedule: the section is shown only between these times.
   final DateTime? startAt;
