@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../features/membership/membership_screen.dart';
+import '../features/payments/payments_screen.dart';
 import '../features/auth/login_screen.dart';
 import '../data/deal_filter.dart';
 import '../data/search_scope.dart';
@@ -45,6 +46,7 @@ final appRouter = GoRouter(
     GoRoute(path: '/search', builder: (_, s) => SearchScreen(scope: s.extra as SearchScope? ?? const SearchScope())),
     GoRoute(path: '/saved', builder: (_, _) => const SavedDealsScreen()),
     GoRoute(path: '/membership', builder: (_, _) => const MembershipScreen()),
+    GoRoute(path: '/payments', builder: (_, _) => const PaymentsScreen()),
     GoRoute(path: '/deals', builder: (_, s) => CategoryDealsScreen(initialFilter: s.extra as DealFilter?)),
     GoRoute(path: '/profile/edit', builder: (_, _) => const EditProfileScreen()),
     GoRoute(path: '/promo/:id', builder: (_, s) => PromoScreen(campaignId: s.pathParameters['id']!)),

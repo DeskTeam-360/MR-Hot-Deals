@@ -206,6 +206,13 @@ class ProfileScreen extends ConsumerWidget {
                     onTap: () => context.push('/membership'),
                   ),
                 ListTile(
+                  leading: const Icon(Icons.credit_card, color: AppColors.red),
+                  title: const Text('Payments', style: TextStyle(fontWeight: FontWeight.w700)),
+                  subtitle: const Text('Saved cards and purchase history'),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => context.push('/payments'),
+                ),
+                ListTile(
                   leading: const Icon(Icons.bookmark_border, color: AppColors.red),
                   title: Text('Saved Deals (${saved.length})', style: const TextStyle(fontWeight: FontWeight.w700)),
                   trailing: const Icon(Icons.chevron_right),

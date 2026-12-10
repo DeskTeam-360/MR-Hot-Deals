@@ -12,3 +12,4 @@ export {
 export { statsOnRedemption, statsOnClaim, statsOnOrderPaid, statsOnUser } from "./stats";
 export { sendReminders } from "./reminders";
 export { createSubscription, cancelSubscription, resumeSubscription } from "./subscriptions";
+export { listPaymentMethods, createSetupIntent, setDefaultPaymentMethod, removePaymentMethod, listInvoices } from "./paymentMethods";

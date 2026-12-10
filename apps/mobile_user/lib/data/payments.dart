@@ -30,6 +30,29 @@ class Payments {
     return _present(Map<String, dynamic>.from(res.data as Map));
   }
 
+  /// Saves a new card to the buyer's account without charging it. True when saved.
+  static Future<bool> addCard() async {
+    final res = await FirebaseFunctions.instance.httpsCallable('createSetupIntent').call();
+    final d = Map<String, dynamic>.from(res.data as Map);
+    await Stripe.instance.initPaymentSheet(
+      paymentSheetParameters: SetupPaymentSheetParameters(
+        setupIntentClientSecret: d['clientSecret'] as String,
+        customerId: d['customerId'] as String,
+        customerEphemeralKeySecret: d['ephemeralKey'] as String,
+        merchantDisplayName: 'Mr. Hot Deals',
+        style: ThemeMode.light,
+        appearance: const PaymentSheetAppearance(colors: PaymentSheetAppearanceColors(primary: Color(0xFFD62839))),
+      ),
+    );
+    try {
+      await Stripe.instance.presentPaymentSheet();
+      return true;
+    } on StripeException catch (e) {
+      if (e.error.code == FailureCode.Canceled) return false;
+      throw PaymentFailed(e.error.localizedMessage ?? 'Could not save the card.');
+    }
+  }
+
   static Future<bool> _present(Map<String, dynamic> d) async {
     await Stripe.instance.initPaymentSheet(
       paymentSheetParameters: SetupPaymentSheetParameters(
