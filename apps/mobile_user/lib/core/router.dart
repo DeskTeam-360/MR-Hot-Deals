@@ -54,6 +54,19 @@ StatefulShellBranch _branch(String path, Widget screen) => StatefulShellBranch(
       routes: [GoRoute(path: path, builder: (_, _) => screen)],
     );
 
+/// Brand "M" map pin used for the Map tab (dimmed when not selected).
+class _PinIcon extends StatelessWidget {
+  const _PinIcon({required this.selected});
+  final bool selected;
+
+  @override
+  Widget build(BuildContext context) => Image.asset(
+        'assets/brand/pin.png',
+        height: 26,
+        opacity: AlwaysStoppedAnimation(selected ? 1 : 0.5),
+      );
+}
+
 class _Shell extends StatelessWidget {
   const _Shell({required this.shell});
   final StatefulNavigationShell shell;
@@ -68,7 +81,7 @@ class _Shell extends StatelessWidget {
           destinations: const [
             NavigationDestination(icon: Icon(Icons.grid_view_rounded), label: 'Categories'),
             NavigationDestination(icon: Icon(Icons.near_me_outlined), selectedIcon: Icon(Icons.near_me), label: 'Near Me'),
-            NavigationDestination(icon: Icon(Icons.place_outlined), selectedIcon: Icon(Icons.place), label: 'Map'),
+            NavigationDestination(icon: _PinIcon(selected: false), selectedIcon: _PinIcon(selected: true), label: 'Map'),
             NavigationDestination(icon: Icon(Icons.confirmation_number_outlined), selectedIcon: Icon(Icons.confirmation_number), label: 'My Deals'),
             NavigationDestination(icon: Icon(Icons.person_outline), selectedIcon: Icon(Icons.person), label: 'Profile'),
           ],

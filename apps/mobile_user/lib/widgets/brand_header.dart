@@ -28,15 +28,12 @@ class Wordmark extends StatelessWidget {
   final double size;
 
   @override
-  Widget build(BuildContext context) => Text(
-        'Mr. Hot Deals',
-        style: TextStyle(
-          color: Colors.white,
-          fontSize: size,
-          fontWeight: FontWeight.w900,
-          fontStyle: FontStyle.italic,
-          letterSpacing: -0.5,
-        ),
+  Widget build(BuildContext context) => Image.asset(
+        'assets/brand/logo_white.png',
+        height: size * 1.7,
+        fit: BoxFit.contain,
+        alignment: Alignment.centerLeft,
+        semanticLabel: 'Mr. Hot Deals',
       );
 }
 

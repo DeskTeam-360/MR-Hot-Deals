@@ -43,6 +43,7 @@ class HomeHeader extends ConsumerWidget {
       padding: EdgeInsets.fromLTRB(16, MediaQuery.paddingOf(context).top + 10, 16, 18),
       decoration: const BoxDecoration(
         gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [AppColors.redDark, AppColors.red]),
+        image: DecorationImage(image: AssetImage('assets/brand/header_bg.png'), fit: BoxFit.cover, alignment: Alignment.bottomCenter),
         borderRadius: BorderRadius.vertical(bottom: Radius.circular(24)),
       ),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
