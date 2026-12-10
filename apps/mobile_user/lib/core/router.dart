@@ -38,6 +38,7 @@ final appRouter = GoRouter(
       builder: (_, s) => CategoryDealsScreen(categoryId: s.pathParameters['id']!),
     ),
     GoRoute(path: '/deals', builder: (_, s) => CategoryDealsScreen(initialFilter: s.extra as DealFilter?)),
+    GoRoute(path: '/profile/edit', builder: (_, _) => const EditProfileScreen()),
     GoRoute(path: '/notifications', builder: (_, _) => const NotificationsScreen()),
     GoRoute(
       path: '/store/:id',

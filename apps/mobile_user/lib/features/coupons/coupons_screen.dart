@@ -6,51 +6,129 @@ import 'package:shared_models/shared_models.dart';
 import '../../core/theme.dart';
 import '../../data/providers.dart';
 import '../../widgets/brand_header.dart';
+import '../../widgets/red_header.dart';
 
-/// The user's wallet: claimed / purchased coupons.
-class CouponsScreen extends ConsumerWidget {
+/// My Deals: saved + ready-to-redeem, redeemed, expired.
+class CouponsScreen extends ConsumerStatefulWidget {
   const CouponsScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<CouponsScreen> createState() => _CouponsScreenState();
+}
+
+class _CouponsScreenState extends ConsumerState<CouponsScreen> {
+  int _tab = 0;
+
+  @override
+  Widget build(BuildContext context) {
     final signedIn = ref.watch(authProvider).value != null;
-    final wallet = ref.watch(walletProvider);
-    return Scaffold(
-      appBar: const BrandBar(showBack: false),
-      body: !signedIn
-          ? EmptyState('Sign in to see your coupons.',
-              action: FilledButton(onPressed: () => context.push('/login'), child: const Text('Sign in')))
-          : wallet.when(
-              loading: () => const Center(child: CircularProgressIndicator()),
-              error: (_, _) => const EmptyState('Could not load your coupons.'),
-              data: (list) => list.isEmpty
-                  ? const EmptyState('No coupons yet. Claim a deal to see it here.')
-                  : ListView(padding: const EdgeInsets.all(12), children: [for (final w in list) _WalletTile(w)]),
+    final wallet = ref.watch(walletProvider).value ?? const <UserCoupon>[];
+    final savedIds = ref.watch(savedDealsProvider).value ?? const <String>[];
+    final active = wallet.where((w) => w.status == UserCouponStatus.active).toList();
+    final redeemed = wallet.where((w) => w.status == UserCouponStatus.redeemed).toList();
+    final expired = wallet.where((w) => w.status == UserCouponStatus.expired).toList();
+    final ownedIds = active.map((w) => w.couponId).toSet();
+    final saved = savedIds.where((id) => !ownedIds.contains(id)).toList();
+    final counts = [active.length + saved.length, redeemed.length, expired.length];
+
+    Widget tab(int i, String label) => Expanded(
+          child: GestureDetector(
+            onTap: () => setState(() => _tab = i),
+            child: Container(
+              padding: const EdgeInsets.symmetric(vertical: 10),
+              decoration: BoxDecoration(color: _tab == i ? Colors.white : Colors.transparent, borderRadius: BorderRadius.circular(20)),
+              child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                Text(label, style: TextStyle(fontWeight: FontWeight.w700, color: _tab == i ? AppColors.ink : AppColors.muted)),
+                const SizedBox(width: 6),
+                Text('${counts[i]}', style: const TextStyle(fontSize: 12, color: AppColors.muted)),
+              ]),
             ),
+          ),
+        );
+
+    final rows = <Widget>[
+      if (_tab == 0) ...[
+        for (final w in active) _Row(couponId: w.couponId, storeId: w.storeId, note: 'Ready to redeem', accent: true),
+        for (final id in saved) _Row(couponId: id, note: 'Saved'),
+      ],
+      if (_tab == 1) for (final w in redeemed) _Row(couponId: w.couponId, storeId: w.storeId, note: w.redeemedAt == null ? 'Redeemed' : 'Redeemed ${_short(w.redeemedAt!)}'),
+      if (_tab == 2) for (final w in expired) _Row(couponId: w.couponId, storeId: w.storeId, note: 'Expired'),
+    ];
+
+    return Scaffold(
+      body: Column(children: [
+        RedHeader(
+          title: 'My Deals',
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(4, 14, 4, 0),
+            child: Card(
+              margin: EdgeInsets.zero,
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Row(children: [
+                  Expanded(
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      const Text('DEALS REDEEMED', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: 0.8, color: Color(0xFF1F7A45))),
+                      Text('${redeemed.length}', style: const TextStyle(fontSize: 34, fontWeight: FontWeight.w800, color: Color(0xFF1F7A45))),
+                      const Text('Savings total coming soon', style: TextStyle(fontSize: 12, color: AppColors.muted)),
+                    ]),
+                  ),
+                  const Icon(Icons.trending_up, color: Color(0xFF1F7A45), size: 32),
+                ]),
+              ),
+            ),
+          ),
+        ),
+        if (!signedIn)
+          Expanded(
+            child: EmptyState('Sign in to see your deals.',
+                action: FilledButton(onPressed: () => context.push('/login'), child: const Text('Sign in'))),
+          )
+        else ...[
+          Container(
+            margin: const EdgeInsets.fromLTRB(16, 16, 16, 4),
+            padding: const EdgeInsets.all(4),
+            decoration: BoxDecoration(color: Colors.black.withValues(alpha: 0.06), borderRadius: BorderRadius.circular(24)),
+            child: Row(children: [tab(0, 'Saved'), tab(1, 'Redeemed'), tab(2, 'Expired')]),
+          ),
+          Expanded(
+            child: rows.isEmpty
+                ? EmptyState(['No saved deals yet. Tap the heart on a deal to keep it here.', 'Nothing redeemed yet.', 'No expired deals.'][_tab])
+                : ListView(padding: const EdgeInsets.all(16), children: rows),
+          ),
+        ],
+      ]),
     );
+  }
+
+  static String _short(DateTime d) {
+    const m = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    return '${m[d.month - 1]} ${d.day}';
   }
 }
 
-class _WalletTile extends ConsumerWidget {
-  const _WalletTile(this.entry);
-  final UserCoupon entry;
+class _Row extends ConsumerWidget {
+  const _Row({required this.couponId, this.storeId, required this.note, this.accent = false});
+  final String couponId;
+  final String? storeId;
+  final String note;
+  final bool accent;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final coupon = ref.watch(couponDocProvider(entry.couponId)).value;
-    final store = ref.watch(catalogProvider).value?.store(entry.storeId);
-    final active = entry.status == UserCouponStatus.active;
+    final coupon = ref.watch(couponDocProvider(couponId)).value;
+    final store = ref.watch(catalogProvider).value?.store(storeId ?? coupon?.storeId ?? '');
     return Card(
-      color: Colors.white,
+      margin: const EdgeInsets.only(bottom: 12),
       child: ListTile(
-        leading: ClipRRect(
-          borderRadius: BorderRadius.circular(8),
-          child: ImageBox(url: coupon?.images.firstOrNull, width: 52, height: 52),
-        ),
-        title: Text(coupon?.title ?? 'Coupon', style: const TextStyle(fontWeight: FontWeight.w700)),
-        subtitle: Text(store?.name ?? ''),
-        trailing: active ? const Pill('Active') : Pill(entry.status.name, color: AppColors.muted, background: AppColors.surface),
-        onTap: () => context.push('/deal/${entry.couponId}'),
+        contentPadding: const EdgeInsets.all(12),
+        leading: ClipRRect(borderRadius: BorderRadius.circular(10), child: ImageBox(url: coupon?.images.firstOrNull, width: 56, height: 56)),
+        title: Text(coupon?.title ?? 'Deal', style: const TextStyle(fontWeight: FontWeight.w800)),
+        subtitle: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(store?.name ?? '', style: const TextStyle(fontSize: 12)),
+          Text(note, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: accent ? AppColors.red : AppColors.muted)),
+        ]),
+        onTap: () => context.push('/deal/$couponId'),
       ),
     );
   }
