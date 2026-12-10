@@ -17,6 +17,7 @@ class Store {
     this.instagram,
     this.commissionRate = 0.15,
     this.status = StoreStatus.pending,
+    this.pageSections = const [],
   });
 
   final String id;
@@ -37,6 +38,10 @@ class Store {
   final double commissionRate;
   final StoreStatus status;
 
+  /// Sections the merchant arranged for the store page (about, featured deals,
+  /// gallery, banner; plus the fixed `locations` and `deals`). Empty = default page.
+  final List<Map<String, dynamic>> pageSections;
+
   factory Store.fromMap(String id, Map<String, dynamic> m) => Store(
         id: id,
         name: m['name'] as String? ?? '',
@@ -51,6 +56,9 @@ class Store {
         instagram: m['instagram'] as String?,
         commissionRate: readDouble(m['commissionRate'], 0.15),
         status: readEnum(StoreStatus.values, m['status'], StoreStatus.pending),
+        pageSections: m['pageSections'] is List
+            ? [for (final s in m['pageSections'] as List) if (s is Map) Map<String, dynamic>.from(s)]
+            : const [],
       );
 
   Map<String, dynamic> toMap() => {
@@ -66,6 +74,7 @@ class Store {
         'instagram': instagram,
         'commissionRate': commissionRate,
         'status': status.name,
+        'pageSections': pageSections,
       };
 }
 
