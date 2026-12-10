@@ -7,80 +7,175 @@ import 'package:shared_models/shared_models.dart';
 import '../../core/theme.dart';
 import '../../data/catalog.dart';
 import '../../widgets/brand_header.dart';
+import '../../widgets/deal_cards.dart';
+import '../../widgets/home_header.dart';
 
-/// Stores with live deals on OpenStreetMap.
+/// Stores with live deals on OpenStreetMap, filterable by category.
 /// NOTE: the public OSM tile server has a strict usage policy; switch to a
 /// commercial tile provider before launch.
-class MapsScreen extends StatelessWidget {
+class MapsScreen extends StatefulWidget {
   const MapsScreen({super.key});
 
-  void _preview(BuildContext context, Catalog catalog, StoreLocation l) {
-    final store = catalog.store(l.storeId)!;
-    final open = l.isOpenAt(DateTime.now());
-    showModalBottomSheet<void>(
-      context: context,
-      builder: (ctx) => SafeArea(
-        child: ListTile(
-          contentPadding: const EdgeInsets.all(16),
-          leading: ClipRRect(borderRadius: BorderRadius.circular(8), child: ImageBox(url: store.logoUrl, width: 56, height: 56)),
-          title: Text(store.name, style: const TextStyle(fontWeight: FontWeight.w700)),
-          subtitle: Text([
-            l.fullAddress,
-            if (open != null) open ? 'Open now' : 'Closed',
-            '${catalog.couponsOfStore(store.id).length} deals',
-          ].join('\n')),
-          trailing: const Icon(Icons.chevron_right),
-          onTap: () {
-            Navigator.pop(ctx);
-            context.push('/store/${store.id}');
-          },
+  @override
+  State<MapsScreen> createState() => _MapsScreenState();
+}
+
+class _MapsScreenState extends State<MapsScreen> {
+  final _map = MapController();
+  String? _categoryId;
+  StoreLocation? _selected;
+
+  LatLng _center(Catalog catalog, List<StoreLocation> pins) {
+    final me = catalog.position;
+    if (catalog.area != null) return LatLng(catalog.area!.lat, catalog.area!.lng);
+    if (me != null) return LatLng(me.lat, me.lng);
+    if (pins.isNotEmpty) return LatLng(pins.first.lat, pins.first.lng);
+    return const LatLng(33.72, -116.29);
+  }
+
+  Widget _chip(String label, bool selected, VoidCallback onTap) => Padding(
+        padding: const EdgeInsets.only(right: 8),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(30),
+          onTap: onTap,
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
+            decoration: BoxDecoration(
+              color: selected ? AppColors.red : Colors.white,
+              borderRadius: BorderRadius.circular(30),
+              border: Border.all(color: selected ? AppColors.red : Colors.black12),
+            ),
+            child: Text(label, style: TextStyle(fontWeight: FontWeight.w600, color: selected ? Colors.white : AppColors.ink)),
+          ),
         ),
-      ),
+      );
+
+  Widget _preview(Catalog catalog, StoreLocation l) {
+    final store = catalog.store(l.storeId)!;
+    final deals = catalog.couponsOfStore(store.id);
+    final deal = deals.first;
+    final dist = distanceLabel(catalog.distanceTo(store.id));
+    return Card(
+      margin: const EdgeInsets.all(12),
+      clipBehavior: Clip.antiAlias,
+      child: Column(mainAxisSize: MainAxisSize.min, children: [
+        Stack(children: [
+          ImageBox(url: deal.images.firstOrNull ?? store.logoUrl, height: 110),
+          Positioned(
+            top: 8, right: 8,
+            child: Material(
+              color: Colors.white,
+              shape: const CircleBorder(),
+              child: InkWell(
+                customBorder: const CircleBorder(),
+                onTap: () => setState(() => _selected = null),
+                child: const Padding(padding: EdgeInsets.all(6), child: Icon(Icons.close, size: 18)),
+              ),
+            ),
+          ),
+        ]),
+        Padding(
+          padding: const EdgeInsets.all(12),
+          child: Row(children: [
+            ClipRRect(borderRadius: BorderRadius.circular(8), child: ImageBox(url: store.logoUrl, width: 40, height: 40)),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(store.name, style: const TextStyle(fontWeight: FontWeight.w800)),
+                Text(deal.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: AppColors.red, fontWeight: FontWeight.w700, fontSize: 13)),
+                Text([l.city, dist].where((s) => s.isNotEmpty).join(' · '), style: const TextStyle(fontSize: 12, color: AppColors.muted)),
+              ]),
+            ),
+            FilledButton(
+              onPressed: () => context.push('/deal/${deal.id}'),
+              style: FilledButton.styleFrom(minimumSize: const Size(0, 40), padding: const EdgeInsets.symmetric(horizontal: 14)),
+              child: const Text('View deal'),
+            ),
+          ]),
+        ),
+      ]),
     );
   }
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: const BrandBar(showBack: false),
-        body: CatalogBuilder(builder: (context, catalog) {
-          final pins = catalog.locations
-              .where((l) => l.hasCoordinates && catalog.couponsOfStore(l.storeId).isNotEmpty)
-              .toList();
-          final me = catalog.position;
-          final center = catalog.area != null
-              ? LatLng(catalog.area!.lat, catalog.area!.lng)
-              : me != null
-                  ? LatLng(me.lat, me.lng)
-                  : pins.isNotEmpty
-                      ? LatLng(pins.first.lat, pins.first.lng)
-                      : const LatLng(33.72, -116.29);
-          return FlutterMap(
-            // Recentre when the chosen area changes.
-            key: ValueKey(catalog.area?.id),
-            options: MapOptions(initialCenter: center, initialZoom: 11),
-            children: [
-              TileLayer(
-                urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-                userAgentPackageName: 'com.mrhotdeals.app',
-              ),
-              MarkerLayer(markers: [
-                if (me != null)
-                  Marker(point: LatLng(me.lat, me.lng), child: const Icon(Icons.my_location, color: Colors.blue)),
-                for (final l in pins)
-                  Marker(
-                    point: LatLng(l.lat, l.lng),
-                    width: 44,
-                    height: 44,
-                    alignment: Alignment.topCenter,
-                    child: GestureDetector(
-                      onTap: () => _preview(context, catalog, l),
-                      child: const Icon(Icons.location_on, color: AppColors.red, size: 44),
+        body: Column(children: [
+          const HomeHeader(title: 'Map'),
+          Expanded(
+            child: CatalogBuilder(builder: (context, catalog) {
+              bool inCategory(String storeId) {
+                if (_categoryId == null) return true;
+                final s = catalog.store(storeId);
+                return (s?.categoryIds.contains(_categoryId) ?? false) ||
+                    catalog.couponsOfStore(storeId).any((c) => c.categoryIds.contains(_categoryId));
+              }
+
+              final pins = catalog.locations
+                  .where((l) => l.hasCoordinates && catalog.couponsOfStore(l.storeId).isNotEmpty && inCategory(l.storeId))
+                  .toList();
+              final me = catalog.position;
+              final selected = _selected != null && pins.any((p) => p.id == _selected!.id) ? _selected : null;
+              final businesses = pins.map((p) => p.storeId).toSet().length;
+              return Column(children: [
+                SizedBox(
+                  height: 56,
+                  child: ListView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10), children: [
+                    _chip('All deals', _categoryId == null, () => setState(() => _categoryId = null)),
+                    for (final c in catalog.categories) _chip(c.name, _categoryId == c.id, () => setState(() => _categoryId = c.id)),
+                  ]),
+                ),
+                Expanded(
+                  child: Stack(children: [
+                    FlutterMap(
+                      mapController: _map,
+                      // Recentre when the chosen area changes.
+                      key: ValueKey(catalog.area?.id),
+                      options: MapOptions(initialCenter: _center(catalog, pins), initialZoom: 11, onTap: (_, _) => setState(() => _selected = null)),
+                      children: [
+                        TileLayer(urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png', userAgentPackageName: 'com.mrhotdeals.app'),
+                        MarkerLayer(markers: [
+                          if (me != null) Marker(point: LatLng(me.lat, me.lng), child: const Icon(Icons.my_location, color: Colors.blue)),
+                          for (final l in pins)
+                            Marker(
+                              point: LatLng(l.lat, l.lng),
+                              width: selected?.id == l.id ? 46 : 36,
+                              height: selected?.id == l.id ? 60 : 48,
+                              alignment: Alignment.topCenter,
+                              child: GestureDetector(
+                                onTap: () => setState(() => _selected = l),
+                                child: Image.asset('assets/brand/pin.png', fit: BoxFit.contain),
+                              ),
+                            ),
+                        ]),
+                        const RichAttributionWidget(attributions: [TextSourceAttribution('OpenStreetMap contributors')]),
+                      ],
                     ),
-                  ),
-              ]),
-              const RichAttributionWidget(attributions: [TextSourceAttribution('OpenStreetMap contributors')]),
-            ],
-          );
-        }),
+                    Positioned(
+                      left: 12, top: 8,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+                        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(20), boxShadow: const [BoxShadow(blurRadius: 4, color: Colors.black12)]),
+                        child: Text('$businesses ${businesses == 1 ? 'business' : 'businesses'} with deals', style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12)),
+                      ),
+                    ),
+                    Positioned(
+                      right: 12, top: 8,
+                      child: Material(
+                        color: Colors.white,
+                        elevation: 2,
+                        shape: const CircleBorder(),
+                        child: IconButton(
+                          icon: const Icon(Icons.my_location, color: AppColors.red),
+                          onPressed: () => _map.move(_center(catalog, pins), 12),
+                        ),
+                      ),
+                    ),
+                    if (selected != null) Positioned(left: 0, right: 0, bottom: 0, child: _preview(catalog, selected)),
+                  ]),
+                ),
+              ]);
+            }),
+          ),
+        ]),
       );
 }
