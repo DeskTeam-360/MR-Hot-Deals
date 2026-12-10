@@ -52,7 +52,7 @@ class HomeScreen extends ConsumerWidget {
 
   Widget _title(String t, {String? sub, VoidCallback? onViewAll, bool hot = false}) => Padding(
         padding: const EdgeInsets.fromLTRB(16, 22, 16, 12),
-        child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Row(children: [
@@ -65,7 +65,12 @@ class HomeScreen extends ConsumerWidget {
           if (onViewAll != null)
             TextButton(
               onPressed: onViewAll,
-              style: TextButton.styleFrom(foregroundColor: AppColors.red, padding: EdgeInsets.zero, minimumSize: const Size(0, 32)),
+              style: TextButton.styleFrom(
+                foregroundColor: AppColors.red,
+                padding: EdgeInsets.zero,
+                minimumSize: const Size(0, 24),
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              ),
               child: const Row(mainAxisSize: MainAxisSize.min, children: [Text('View all'), Icon(Icons.arrow_forward, size: 16)]),
             ),
         ]),
