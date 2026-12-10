@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shared_models/shared_models.dart';
 
 import '../core/theme.dart';
+import '../data/providers.dart';
 import 'brand_header.dart';
 
 /// Photo card with the category name and deal count over a dark gradient.
@@ -42,20 +44,24 @@ class CategoryCard extends StatelessWidget {
       );
 }
 
-/// Two-column grid of [CategoryCard]s (non-scrolling, for use inside lists).
-class CategoryGrid extends StatelessWidget {
+/// Categories as a two-column grid or one wide card per row, as set in the admin
+/// (non-scrolling, for use inside lists).
+class CategoryGrid extends ConsumerWidget {
   const CategoryGrid({super.key, required this.categories, required this.countFor});
   final List<Category> categories;
   final int Function(Category) countFor;
 
   @override
-  Widget build(BuildContext context) => GridView.builder(
-        shrinkWrap: true,
-        physics: const NeverScrollableScrollPhysics(),
-        padding: const EdgeInsets.symmetric(horizontal: 16),
-        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-            crossAxisCount: 2, mainAxisSpacing: 12, crossAxisSpacing: 12, childAspectRatio: 1.35),
-        itemCount: categories.length,
-        itemBuilder: (_, i) => CategoryCard(category: categories[i], deals: countFor(categories[i])),
-      );
+  Widget build(BuildContext context, WidgetRef ref) {
+    final column = ref.watch(categoriesLayoutProvider).value == 'column';
+    return GridView.builder(
+      shrinkWrap: true,
+      physics: const NeverScrollableScrollPhysics(),
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+          crossAxisCount: column ? 1 : 2, mainAxisSpacing: 12, crossAxisSpacing: 12, childAspectRatio: column ? 2.6 : 1.35),
+      itemCount: categories.length,
+      itemBuilder: (_, i) => CategoryCard(category: categories[i], deals: countFor(categories[i])),
+    );
+  }
 }

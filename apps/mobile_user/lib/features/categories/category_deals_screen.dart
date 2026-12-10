@@ -51,8 +51,13 @@ class _CategoryDealsScreenState extends ConsumerState<CategoryDealsScreen> {
               final areas = ref.watch(areasProvider).value ?? const <Area>[];
               final deals = applyFilter(catalog, _filter, areas);
               final title = _title(catalog);
-              final featured = deals.length > 3 ? deals.take(4).toList() : const <Coupon>[];
-              final rest = deals.skip(featured.length).toList();
+              // Slider = deals the admin pinned to this category; the list below follows the buyer's sort.
+              final category = _filter.categoryIds.length == 1
+                  ? catalog.categories.where((c) => c.id == _filter.categoryIds.first).firstOrNull
+                  : null;
+              final featured = category == null ? const <Coupon>[] : catalog.byIds(category.featuredCouponIds);
+              final pinned = {for (final c in featured) c.id};
+              final rest = deals.where((c) => !pinned.contains(c.id)).toList();
               return ListView(padding: const EdgeInsets.only(bottom: 24), children: [
                 Padding(
                   padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),

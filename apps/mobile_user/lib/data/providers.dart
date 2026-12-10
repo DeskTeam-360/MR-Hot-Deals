@@ -51,6 +51,10 @@ final areasProvider = StreamProvider<List<Area>>((_) => _db.collection('areas').
           ),
     ]));
 
+/// How categories are laid out: 'grid' (two per row) or 'column' (one wide card per row). Set in the admin.
+final categoriesLayoutProvider = StreamProvider<String>(
+    (_) => _db.doc('appConfig/categories').snapshots().map((d) => d.data()?['layout'] == 'column' ? 'column' : 'grid'));
+
 final homeSectionsProvider = StreamProvider<List<HomeSection>>((_) => _db.doc('appConfig/home').snapshots().map((d) {
       final raw = d.data()?['sections'] as List?;
       if (raw == null) return HomeSection.defaults;
