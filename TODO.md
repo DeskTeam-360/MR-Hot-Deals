@@ -26,3 +26,4 @@ Next, in this order:
 - My Deals: saved / redeemed / expired tabs; Profile, edit details
 - Needs backend first: Subscription (cancel / cancelled), Premium badge, Log out / Delete account confirmations, Refer a friend (future), Map with business (future)
 - Assets wanted from design: Mr. Hot Deals logo (SVG/PNG), header background (mountains and palms), category photos, custom nav icons
+- Done: Search flow (suggestions, typing, results with Sort and filter chips, no results). Recent searches are stored on the device. "Tagged" and "Business" labels are inferred from store tags and name.

@@ -125,14 +125,13 @@ class Catalog {
 
   List<Coupon> byIds(List<String> ids) => ids.map(coupon).whereType<Coupon>().toList();
 
-  List<Coupon> search(String query) {
+  /// Whether [c] (or its store) mentions [query] in title, subtitle, store name or tags.
+  bool matches(Coupon c, String query) {
     final q = query.trim().toLowerCase();
-    if (q.isEmpty) return const [];
-    return nearby().where((c) {
-      final s = _stores[c.storeId]!;
-      return '${c.title} ${c.subtitle ?? ''} ${s.name} ${s.tags.join(' ')}'
-          .toLowerCase()
-          .contains(q);
-    }).toList();
+    final s = _stores[c.storeId];
+    if (q.isEmpty || s == null) return false;
+    return '${c.title} ${c.subtitle ?? ''} ${s.name} ${s.tags.join(' ')}'.toLowerCase().contains(q);
   }
+
+  List<Coupon> search(String query) => nearby().where((c) => matches(c, query)).toList();
 }
