@@ -31,3 +31,4 @@ Next, in this order:
 - Done: Near Me (location on/off banner, sort) and Map (category chips, pin preview card, locate button). Still missing: the "Find deals near you?" pre-permission dialog, Choose Home Area detail rows with "Coming soon" areas, Map with business (future).
 - Done: My Deals (tabs, redeemed count) and Profile (+ Edit name). Missing backend: savings total ($ saved), phone number, subscription info/renewal, Location sharing + Deal alerts toggles, Log out confirm / Delete account screens, Premium badge.
 - Done: Promo page (campaign deals, reached via "View all" on a campaign row) and Business profile restyle. Missing: "This week" promo label, share button, opening-hours/about line on the business page, Recurring/one-time labels on deal cards.
+- Done: Log out confirmation dialog and logged-out profile screen. Still missing: Delete account (needs backend), Subscription screens.

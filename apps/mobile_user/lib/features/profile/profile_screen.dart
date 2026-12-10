@@ -14,16 +14,65 @@ import '../../data/catalog.dart';
 class ProfileScreen extends ConsumerWidget {
   const ProfileScreen({super.key});
 
+  Future<void> _confirmLogout(BuildContext context) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+        icon: const CircleAvatar(radius: 28, backgroundColor: AppColors.cream, child: Icon(Icons.logout, color: AppColors.ink)),
+        title: const Text('Log out?', style: TextStyle(fontWeight: FontWeight.w800)),
+        content: Column(mainAxisSize: MainAxisSize.min, children: [
+          const Text('Your saved deals and savings stay with your account. Log back in any time.', textAlign: TextAlign.center),
+          const SizedBox(height: 20),
+          SizedBox(width: double.infinity, child: FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Log Out'))),
+          const SizedBox(height: 8),
+          SizedBox(width: double.infinity, child: OutlinedButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel'))),
+        ]),
+      ),
+    );
+    if (ok == true) await FirebaseAuth.instance.signOut();
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final user = ref.watch(authProvider).value;
     final saved = ref.watch(savedDealsProvider).value ?? const [];
     if (user == null) {
       return Scaffold(
-        appBar: const BrandBar(showBack: false),
-        body: EmptyState('Sign in to save deals and keep your coupons.',
-            icon: Icons.person_outline,
-            action: FilledButton(onPressed: () => context.push('/login'), child: const Text('Sign in or create account'))),
+        body: Container(
+          width: double.infinity,
+          decoration: const BoxDecoration(
+            gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [AppColors.red, Color(0xFFE5481F)]),
+          ),
+          padding: EdgeInsets.fromLTRB(24, MediaQuery.paddingOf(context).top + 24, 24, 24),
+          child: Column(children: [
+            const Spacer(flex: 2),
+            const Wordmark(size: 48),
+            const SizedBox(height: 28),
+            const Text('You\u2019re logged out', style: TextStyle(color: Colors.white, fontSize: 26, fontWeight: FontWeight.w800)),
+            const SizedBox(height: 8),
+            const Text('Log back in to see your saved deals and savings tracker.',
+                textAlign: TextAlign.center, style: TextStyle(color: Colors.white70)),
+            const Spacer(flex: 3),
+            SizedBox(
+              width: double.infinity,
+              child: FilledButton(
+                onPressed: () => context.push('/login'),
+                style: FilledButton.styleFrom(backgroundColor: Colors.white, foregroundColor: AppColors.red, minimumSize: const Size(0, 52)),
+                child: const Text('Log In'),
+              ),
+            ),
+            const SizedBox(height: 10),
+            SizedBox(
+              width: double.infinity,
+              child: OutlinedButton(
+                onPressed: () => context.push('/login'),
+                style: OutlinedButton.styleFrom(foregroundColor: Colors.white, side: const BorderSide(color: Colors.white54), minimumSize: const Size(0, 52)),
+                child: const Text('Create an account'),
+              ),
+            ),
+          ]),
+        ),
       );
     }
     final name = user.displayName?.isNotEmpty == true ? user.displayName! : 'My account';
@@ -98,7 +147,7 @@ class ProfileScreen extends ConsumerWidget {
             SizedBox(
               width: double.infinity,
               child: OutlinedButton.icon(
-                onPressed: () => FirebaseAuth.instance.signOut(),
+                onPressed: () => _confirmLogout(context),
                 icon: const Icon(Icons.logout),
                 label: const Text('Sign out'),
               ),
