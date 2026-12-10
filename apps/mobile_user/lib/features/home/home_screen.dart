@@ -91,7 +91,8 @@ class HomeScreen extends ConsumerWidget {
         if (deals.isEmpty) return const [];
         return [
           _title(s.title, onViewAll: () => context.push('/promo/${campaign.id}')),
-          if (campaign.bannerUrl != null) BannerCarousel(urls: [campaign.bannerUrl!]),
+          if (campaign.bannerUrl != null)
+            BannerCarousel(urls: [campaign.bannerUrl!], onTap: (_) => context.push('/promo/${campaign.id}')),
           const SizedBox(height: 12),
           _row(catalog, deals),
         ];
@@ -118,8 +119,11 @@ class HomeScreen extends ConsumerWidget {
 
 /// Banner images in a swipeable carousel with dots.
 class BannerCarousel extends StatefulWidget {
-  const BannerCarousel({super.key, required this.urls});
+  const BannerCarousel({super.key, required this.urls, this.onTap});
   final List<String> urls;
+
+  /// Called with the tapped banner's index; banners are not tappable when null.
+  final void Function(int index)? onTap;
 
   @override
   State<BannerCarousel> createState() => _BannerCarouselState();
@@ -147,7 +151,10 @@ class _BannerCarouselState extends State<BannerCarousel> {
               onPageChanged: (i) => setState(() => _page = i),
               itemBuilder: (_, i) => Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 4),
-                child: ClipRRect(borderRadius: BorderRadius.circular(18), child: ImageBox(url: widget.urls[i])),
+                child: GestureDetector(
+                  onTap: widget.onTap == null ? null : () => widget.onTap!(i),
+                  child: ClipRRect(borderRadius: BorderRadius.circular(18), child: ImageBox(url: widget.urls[i])),
+                ),
               ),
             ),
           ),
