@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:go_router/go_router.dart';
 import 'package:latlong2/latlong.dart';
@@ -6,6 +7,7 @@ import 'package:shared_models/shared_models.dart';
 
 import '../../core/theme.dart';
 import '../../data/catalog.dart';
+import '../../data/providers.dart';
 import '../../widgets/brand_header.dart';
 import '../../widgets/deal_cards.dart';
 import '../../widgets/home_header.dart';
@@ -13,14 +15,14 @@ import '../../widgets/home_header.dart';
 /// Stores with live deals on OpenStreetMap, filterable by category.
 /// NOTE: the public OSM tile server has a strict usage policy; switch to a
 /// commercial tile provider before launch.
-class MapsScreen extends StatefulWidget {
+class MapsScreen extends ConsumerStatefulWidget {
   const MapsScreen({super.key});
 
   @override
-  State<MapsScreen> createState() => _MapsScreenState();
+  ConsumerState<MapsScreen> createState() => _MapsScreenState();
 }
 
-class _MapsScreenState extends State<MapsScreen> {
+class _MapsScreenState extends ConsumerState<MapsScreen> {
   final _map = MapController();
   String? _categoryId;
   StoreLocation? _selected;
@@ -97,8 +99,20 @@ class _MapsScreenState extends State<MapsScreen> {
     );
   }
 
+  /// Pan the map to the newly chosen area (or back to the user / first pin).
+  void _recentre() {
+    final catalog = ref.read(catalogProvider).value;
+    if (catalog == null) return;
+    final pins = catalog.locations.where((l) => l.hasCoordinates).toList();
+    _map.move(_center(catalog, pins), 11);
+  }
+
   @override
-  Widget build(BuildContext context) => Scaffold(
+  Widget build(BuildContext context) {
+    ref.listen(selectedAreaProvider, (_, _) => WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) _recentre();
+        }));
+    return Scaffold(
         body: Column(children: [
           const HomeHeader(title: 'Map'),
           Expanded(
@@ -128,9 +142,7 @@ class _MapsScreenState extends State<MapsScreen> {
                   child: Stack(children: [
                     FlutterMap(
                       mapController: _map,
-                      // Recentre when the chosen area changes.
-                      key: ValueKey(catalog.area?.id),
-                      options: MapOptions(initialCenter: _center(catalog, pins), initialZoom: 11, onTap: (_, _) => setState(() => _selected = null)),
+                                      options: MapOptions(initialCenter: _center(catalog, pins), initialZoom: 11, onTap: (_, _) => setState(() => _selected = null)),
                       children: [
                         TileLayer(urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png', userAgentPackageName: 'com.mrhotdeals.app'),
                         MarkerLayer(markers: [
@@ -178,4 +190,5 @@ class _MapsScreenState extends State<MapsScreen> {
           ),
         ]),
       );
+  }
 }
