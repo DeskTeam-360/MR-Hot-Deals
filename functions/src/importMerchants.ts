@@ -42,7 +42,7 @@ type Seed = {
 
 const SEEDS: Seed[] = [
   {
-    key: "halfsies", name: "1/2sies Co.", categories: ["dessert", "food"], tags: ["Doughnuts", "Ice cream"],
+    key: "halfsies", logo: "https://d1w7312wesee68.cloudfront.net/ySj_SKIJpTtvwL2RbEUuytfsEgQ2O8uPXX-_ELLKNq4/ext:webp/quality:85/preset:large/plain/s3://toast-sites-resources-prod/restaurantImages/6d0cd47e-ce4a-4adc-a54f-86b14b482cfb/halfises%20co%20logo.png", name: "1/2sies Co.", categories: ["dessert", "food"], tags: ["Doughnuts", "Ice cream"],
     links: [{ icon: "call", value: "(760) 775-1298" }, { icon: "website", value: "https://12siesco.com" }, { icon: "menu", value: "https://12siesco.com/menu" }, { icon: "instagram", value: "https://www.instagram.com/1_2sies/" }],
     locations: [{ key: "main", label: "La Quinta", address: "50921 Washington St, Suite C-1", city: "La Quinta", zip: "92253", lat: 33.67917, lng: -116.29496, hours: { ...days(0, 4, "07:00", "21:30"), ...days(5, 6, "07:00", "22:00") } }],
   },
@@ -92,7 +92,7 @@ const SEEDS: Seed[] = [
     deal: { title: "Save $8 on 4 Half Pints", subtitle: "Mix and match any 4 single-serving Half Pints", price: 0, faceValue: 800, discountValue: 800, cooldownDays: 7 },
   },
   {
-    key: "taco760", name: "Taco Shop 760", categories: ["food", "mexican"], tags: ["Mexican", "Birria"],
+    key: "taco760", logo: "https://tacoshops760.com/pluto-images/funnel/images/ca96b05e-96f2-486b-98ba-518896e2ec04?w=192&h=192&dpr=1&format=png&fit=contain", name: "Taco Shop 760", categories: ["food", "mexican"], tags: ["Mexican", "Birria"],
     links: [{ icon: "call", value: "(760) 347-5339" }, { icon: "website", value: "https://tacoshops760.com" }, { icon: "menu", value: "https://tacoshops760.com/menu" }, { icon: "instagram", value: "https://www.instagram.com/tacoshop760/" }, { icon: "facebook", value: "https://www.facebook.com/TACOSHOP760" }],
     locations: [
       { key: "calhoun", label: "Indio - Calhoun St (take-out)", address: "46490 Calhoun St", city: "Indio", zip: "92201", lat: 33.71153, lng: -116.20763, hours: daily("10:00", "21:00") },
