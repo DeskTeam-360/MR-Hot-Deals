@@ -47,12 +47,12 @@ const SEEDS: Seed[] = [
     locations: [{ key: "main", label: "La Quinta", address: "50921 Washington St, Suite C-1", city: "La Quinta", zip: "92253", lat: 33.67917, lng: -116.29496, hours: { ...days(0, 4, "07:00", "21:30"), ...days(5, 6, "07:00", "22:00") } }],
   },
   {
-    key: "alkobar", logo: "https://img1.wsimg.com/isteam/ip/55ead74a-979a-499b-8aff-f1175de2fb9b/blob.png", name: "Alkobar Quick Stop and Deli", categories: ["food", "deli"], tags: ["Deli", "Philly cheesesteak"],
+    key: "alkobar", logo: "https://img1.wsimg.com/isteam/ip/55ead74a-979a-499b-8aff-f1175de2fb9b/blob-ddaad5c.png", name: "Alkobar Quick Stop and Deli", categories: ["food", "deli"], tags: ["Deli", "Philly cheesesteak"],
     links: [{ icon: "call", value: "(760) 773-3359" }, { icon: "website", value: "https://alkobardeli.net" }, { icon: "menu", value: "https://alkobar-quick-stop-del-palm-desert.cloveronline.com", label: "Order" }, { icon: "instagram", value: "https://www.instagram.com/theoriginalalkobar/" }, { icon: "facebook", value: "https://www.facebook.com/61567670410301" }],
     locations: [{ key: "main", label: "Palm Desert", address: "42005 Cook St, Suite 110", city: "Palm Desert", zip: "92211", lat: 33.74301, lng: -116.35642, hours: { ...days(0, 4, "06:00", "18:00"), sat: { open: "07:00", close: "16:00" } } }],
   },
   {
-    key: "drbike", logo: "https://images.squarespace-cdn.com/content/v1/694b29675caa377a6a6f1ef7/cc684b84-0823-4955-856b-3ff0cf4dbc6b/Dr.+Bike+Graphics.011.png?format=1500w", name: "Dr. Bike", categories: ["services", "bike"], tags: ["Mobile bike repair", "E-bike"],
+    key: "drbike", logo: "https://images.squarespace-cdn.com/content/v1/694b29675caa377a6a6f1ef7/18b43645-6946-4d47-a7c4-6580ce7e9fc5/DrBike-Final+mascot.png?format=1000w", name: "Dr. Bike", categories: ["services", "bike"], tags: ["Mobile bike repair", "E-bike"],
     links: [{ icon: "call", value: "(760) 668-0640" }, { icon: "website", value: "https://www.drbike760.com" }, { icon: "instagram", value: "https://www.instagram.com/dr.bike760/" }, { icon: "facebook", value: "https://www.facebook.com/profile.php?id=61588527145220" }],
     locations: [],
   },
@@ -92,7 +92,7 @@ const SEEDS: Seed[] = [
     deal: { title: "Save $8 on 4 Half Pints", subtitle: "Mix and match any 4 single-serving Half Pints", price: 0, faceValue: 800, discountValue: 800, cooldownDays: 7 },
   },
   {
-    key: "taco760", logo: "https://tacoshops760.com/pluto-images/funnel/images/ca96b05e-96f2-486b-98ba-518896e2ec04?w=192&h=192&dpr=1&format=png&fit=contain", name: "Taco Shop 760", categories: ["food", "mexican"], tags: ["Mexican", "Birria"],
+    key: "taco760", logo: "https://static-content.owner.com/funnel/images/ca96b05e-96f2-486b-98ba-518896e2ec04", name: "Taco Shop 760", categories: ["food", "mexican"], tags: ["Mexican", "Birria"],
     links: [{ icon: "call", value: "(760) 347-5339" }, { icon: "website", value: "https://tacoshops760.com" }, { icon: "menu", value: "https://tacoshops760.com/menu" }, { icon: "instagram", value: "https://www.instagram.com/tacoshop760/" }, { icon: "facebook", value: "https://www.facebook.com/TACOSHOP760" }],
     locations: [
       { key: "calhoun", label: "Indio - Calhoun St (take-out)", address: "46490 Calhoun St", city: "Indio", zip: "92201", lat: 33.71153, lng: -116.20763, hours: daily("10:00", "21:00") },
