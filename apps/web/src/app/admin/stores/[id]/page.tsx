@@ -10,6 +10,7 @@ import { Reports } from "@/components/Reports";
 import { LocationsManager } from "@/components/LocationsManager";
 import { Onboarding } from "@/components/Onboarding";
 import { StoreActions } from "@/components/StoreActions";
+import { StorePageEditor } from "@/components/StorePageEditor";
 import { StoreForm, type StoreDoc } from "@/components/StoreForm";
 import { setActingStore } from "@/lib/acting";
 import { Col } from "@/lib/collections";
@@ -29,7 +30,7 @@ export default function StoreDetailPage() {
   const [email, setEmail] = useState("");
   const [invite, setInvite] = useState<string | null>(null);
   const { busy, error, run } = useAction();
-  const [tab, setTab] = useState<"manage" | "reports">("manage");
+  const [tab, setTab] = useState<"manage" | "reports" | "page">("manage");
 
   if (loading) return <p>Loading…</p>;
   if (!store || isDeleted(store)) return <p>Store not found.</p>;
@@ -38,7 +39,7 @@ export default function StoreDetailPage() {
     <>
       <PageTitle actions={<Button variant="secondary" onClick={() => { setActingStore(id); router.push("/merchant"); }}>Open merchant portal</Button>}>{store.name} <span className="text-base font-normal text-zinc-500">· balance {money(store.balance)}</span></PageTitle>
       <div className="mb-6 flex gap-1 border-b border-zinc-200">
-        {([["manage", "Store"], ["reports", "Reports"]] as const).map(([key, label]) => (
+        {([["manage", "Store"], ["reports", "Reports"], ["page", "Page content"]] as const).map(([key, label]) => (
           <button key={key} onClick={() => setTab(key)}
             className={`-mb-px border-b-2 px-4 py-2 text-sm font-semibold ${tab === key ? "border-brand-600 text-brand-700" : "border-transparent text-zinc-500 hover:text-zinc-800"}`}>
             {label}
@@ -46,6 +47,7 @@ export default function StoreDetailPage() {
         ))}
       </div>
       {tab === "reports" && <Reports storeId={id} embedded />}
+      {tab === "page" && <StorePageEditor storeId={id} />}
       {tab === "manage" && <>
       <Onboarding store={store} admin />
       <Card title="Profile"><StoreForm key={`${store.id}-${store.status}`} store={store} admin /></Card>

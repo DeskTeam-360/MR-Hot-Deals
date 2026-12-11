@@ -50,9 +50,15 @@ class _MapsScreenState extends ConsumerState<MapsScreen> {
           catalog.couponsOfStore(storeId).any((c) => c.categoryIds.contains(_categoryId));
     }
 
-    bool matchesQuery(String storeId) => _query.isEmpty || catalog.couponsOfStore(storeId).any((c) => catalog.matches(c, _query));
+    bool matchesQuery(String storeId) {
+      if (_query.isEmpty) return true;
+      final s = catalog.store(storeId);
+      final q = _query.toLowerCase();
+      return (s != null && '${s.name} ${s.tags.join(' ')}'.toLowerCase().contains(q)) ||
+          catalog.couponsOfStore(storeId).any((c) => catalog.matches(c, _query));
+    }
     return catalog.locations
-        .where((l) => l.hasCoordinates && catalog.couponsOfStore(l.storeId).isNotEmpty && inCategory(l.storeId) && matchesQuery(l.storeId))
+        .where((l) => l.hasCoordinates && catalog.store(l.storeId) != null && inCategory(l.storeId) && matchesQuery(l.storeId))
         .toList();
   }
 
@@ -119,14 +125,16 @@ class _MapsScreenState extends ConsumerState<MapsScreen> {
   Widget _preview(Catalog catalog, StoreLocation l) {
     final store = catalog.store(l.storeId)!;
     final deals = catalog.couponsOfStore(store.id);
-    final deal = deals.first;
+    final deal = deals.firstOrNull;
     final dist = distanceLabel(catalog.distanceTo(store.id));
-    return Card(
+    return GestureDetector(
+      onTap: () => context.push('/store/${store.id}'),
+      child: Card(
       margin: const EdgeInsets.all(12),
       clipBehavior: Clip.antiAlias,
       child: Column(mainAxisSize: MainAxisSize.min, children: [
         Stack(children: [
-          ImageBox(url: deal.images.firstOrNull ?? store.logoUrl, height: 110),
+          ImageBox(url: deal?.images.firstOrNull ?? store.coverImages.firstOrNull ?? store.logoUrl, height: 110),
           Positioned(
             top: 8, right: 8,
             child: Material(
@@ -151,19 +159,19 @@ class _MapsScreenState extends ConsumerState<MapsScreen> {
                   Flexible(child: Text(store.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w800))),
                   if (store.premium) ...[const SizedBox(width: 6), const PremiumPill()],
                 ]),
-                Text(deal.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: AppColors.red, fontWeight: FontWeight.w700, fontSize: 13)),
+                if (deal != null) Text(deal.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: AppColors.red, fontWeight: FontWeight.w700, fontSize: 13)),
                 Text([l.city, dist].where((s) => s.isNotEmpty).join(' · '), style: const TextStyle(fontSize: 12, color: AppColors.muted)),
               ]),
             ),
             FilledButton(
-              onPressed: () => context.push('/deal/${deal.id}'),
+              onPressed: () => context.push('/store/${store.id}'),
               style: FilledButton.styleFrom(minimumSize: const Size(0, 40), padding: const EdgeInsets.symmetric(horizontal: 14)),
-              child: const Text('View deal'),
+              child: const Text('View store'),
             ),
           ]),
         ),
       ]),
-    );
+    ));
   }
 
   /// Pan the map to the newly chosen area (or back to the user / first pin).
@@ -222,7 +230,7 @@ class _MapsScreenState extends ConsumerState<MapsScreen> {
                       child: Container(
                         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
                         decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(20), boxShadow: const [BoxShadow(blurRadius: 4, color: Colors.black12)]),
-                        child: Text(_query.isEmpty ? '$businesses ${businesses == 1 ? 'business' : 'businesses'} with deals' : businesses == 0 ? 'No businesses match "$_query"' : '$businesses ${businesses == 1 ? 'match' : 'matches'} for "$_query"', style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12)),
+                        child: Text(_query.isEmpty ? '$businesses ${businesses == 1 ? 'business' : 'businesses'}' : businesses == 0 ? 'No businesses match "$_query"' : '$businesses ${businesses == 1 ? 'match' : 'matches'} for "$_query"', style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12)),
                       ),
                     ),
                     Positioned(
