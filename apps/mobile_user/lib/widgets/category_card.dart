@@ -59,19 +59,23 @@ class CategoryGrid extends ConsumerWidget {
     final mode = layout ?? (ref.watch(categoriesLayoutProvider).value == 'column' ? 'column' : 'grid');
     if (mode == 'chips') {
       return SizedBox(
-        height: 44,
+        height: 48,
         child: ListView.separated(
-          padding: const EdgeInsets.symmetric(horizontal: 16),
+          padding: const EdgeInsets.fromLTRB(16, 2, 16, 4),
           scrollDirection: Axis.horizontal,
           itemCount: categories.length,
           separatorBuilder: (_, _) => const SizedBox(width: 8),
           itemBuilder: (_, i) => Material(
-            color: AppColors.redSoft,
+            color: Colors.white,
+            elevation: 2,
+            shadowColor: Colors.black38,
             borderRadius: BorderRadius.circular(14),
+            clipBehavior: Clip.antiAlias,
             child: InkWell(
               borderRadius: BorderRadius.circular(14),
               onTap: () => context.push('/category/${categories[i].id}'),
-              child: Padding(
+              child: Ink(
+                decoration: BoxDecoration(borderRadius: BorderRadius.circular(14), border: Border.all(color: AppColors.red.withValues(alpha: 0.35))),
                 padding: const EdgeInsets.symmetric(horizontal: 16),
                 child: Center(child: Text(categories[i].name, style: const TextStyle(color: AppColors.red, fontWeight: FontWeight.w700))),
               ),
