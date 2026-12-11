@@ -73,7 +73,7 @@ const SEEDS: Seed[] = [
     key: "paradise", logo: "https://paradisecove.cafe/wp-content/uploads/2023/10/PCC-Logo.png", name: "Paradise Cove Cafe", categories: ["food", "breakfast"], tags: ["Breakfast", "Pancakes"],
     links: [{ icon: "call", value: "(760) 779-1617" }, { icon: "website", value: "http://paradisecove.cafe/" }, { icon: "menu", value: "https://paradisecove.cafe/menu/" }, { icon: "instagram", value: "https://www.instagram.com/paradisecovecafe/" }],
     locations: [{ key: "main", label: "Palm Desert", address: "44150 Town Center Way, Suite B5", city: "Palm Desert", zip: "92260", lat: 33.72797, lng: -116.39605, hours: daily("07:00", "14:00") }],
-    deal: { title: "$5 Pancake Combo", subtitle: "Two buttermilk pancakes, two slices of thick-cut applewood smoked bacon and one cage-free egg", price: 0, faceValue: 1250, discountValue: 1250, cooldownDays: 30 },
+    deal: { title: "$5 Pancake Combo", subtitle: "Two buttermilk pancakes, two slices of thick-cut applewood smoked bacon and one cage-free egg", price: 0, faceValue: 1250, discountValue: 12.5, cooldownDays: 30 },
   },
   {
     key: "pedego", logo: "https://llp-assets.meetsoci.com/live/assets/pedegoelectricbikes/images/favicon/apple-touch-icon.png", name: "Pedego La Quinta", categories: ["shop", "bike", "services"], tags: ["E-bikes", "Rentals", "Repairs"],
@@ -89,7 +89,7 @@ const SEEDS: Seed[] = [
       { key: "ont", label: "Ontario Mills", address: "1 Mills Circle", city: "Ontario", zip: "91764", lat: 34.07361, lng: -117.55415, hours: { ...days(0, 3, "12:00", "22:00"), ...days(4, 5, "12:00", "00:00"), sun: { open: "12:00", close: "23:00" } } },
       { key: "or", label: "The Outlets at Orange", address: "20 City Blvd W", city: "Orange", zip: "92868", lat: 33.78277, lng: -117.89233, hours: {} },
     ],
-    deal: { title: "Save $8 on 4 Half Pints", subtitle: "Mix and match any 4 single-serving Half Pints", price: 0, faceValue: 800, discountValue: 800, cooldownDays: 7 },
+    deal: { title: "Save $8 on 4 Half Pints", subtitle: "Mix and match any 4 single-serving Half Pints", price: 0, faceValue: 800, discountValue: 8, cooldownDays: 7 },
   },
   {
     key: "taco760", logo: "https://static-content.owner.com/funnel/images/ca96b05e-96f2-486b-98ba-518896e2ec04", name: "Taco Shop 760", categories: ["food", "mexican"], tags: ["Mexican", "Birria"],

@@ -160,7 +160,10 @@ export function CouponForm({ coupon, storeId, mode, onSaved }: {
             <option value="fixed">Fixed amount off</option><option value="bogo">Buy one get one</option>
           </Select>
         </Field>
-        <Field label="Discount value"><Input type="number" min="0" value={f.discountValue} onChange={set("discountValue")} /></Field>
+        <Field label={f.discountType === "percent" ? "Discount value (%)" : f.discountType === "fixed" ? "Discount value ($)" : "Discount value"}
+          hint={f.discountType === "percent" ? "Percent taken off, e.g. 20 for 20% off." : f.discountType === "fixed" ? "Dollars taken off, e.g. 12.50. Shown for reference; the savings line in the app comes from Original value minus Price." : "Not used for this discount type. Leave at 0."}>
+          <Input type="number" min="0" step={f.discountType === "fixed" ? "0.01" : "1"} value={f.discountValue} onChange={set("discountValue")} />
+        </Field>
       </div>
       <Field label="Cooldown (days)" hint="Empty = no repeat redemption"><Input type="number" min="1" value={f.cooldownDays} onChange={set("cooldownDays")} /></Field>
       <Field label="Total quota" hint="Empty = unlimited"><Input type="number" min="1" value={f.quota} onChange={set("quota")} /></Field>

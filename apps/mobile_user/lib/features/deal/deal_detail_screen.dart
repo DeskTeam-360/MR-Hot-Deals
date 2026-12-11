@@ -307,10 +307,12 @@ class _DealDetailScreenState extends ConsumerState<DealDetailScreen> {
     final ok = await showModalBottomSheet<bool>(
       context: context,
       showDragHandle: true,
+      isScrollControlled: true,
       backgroundColor: Colors.white,
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
       builder: (ctx) => SafeArea(
-        child: Padding(
+        child: SingleChildScrollView(
+         child: Padding(
           padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
           child: Column(mainAxisSize: MainAxisSize.min, children: [
             const CircleAvatar(radius: 32, backgroundColor: AppColors.redSoft, child: Icon(Icons.confirmation_number_outlined, color: AppColors.red, size: 30)),
@@ -349,6 +351,7 @@ class _DealDetailScreenState extends ConsumerState<DealDetailScreen> {
             SizedBox(width: double.infinity, child: FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Confirm Redemption'))),
             TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Not Yet', style: TextStyle(color: AppColors.ink))),
           ]),
+         ),
         ),
       ),
     );
