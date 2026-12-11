@@ -6,6 +6,7 @@ import '../../core/links.dart';
 import '../../core/theme.dart';
 import '../../data/catalog.dart';
 import '../../widgets/brand_header.dart';
+import '../../widgets/gone_screen.dart';
 import '../../widgets/slider_dots.dart';
 import '../../widgets/store_links.dart';
 import '../../widgets/store_marker.dart';
@@ -27,7 +28,7 @@ class _StoreDetailScreenState extends State<StoreDetailScreen> {
   Widget build(BuildContext context) => Scaffold(
         body: CatalogBuilder(builder: (context, catalog) {
           final store = catalog.store(widget.storeId);
-          if (store == null) return const EmptyState('This store is no longer available.', icon: Icons.storefront);
+          if (store == null) return goneScreen(context, 'This store is no longer available.', icon: Icons.storefront);
           final deals = catalog.couponsOfStore(widget.storeId);
           final locations = catalog.locationsOf(widget.storeId);
           final shown = _allLocations ? locations : locations.take(1).toList();

@@ -9,6 +9,7 @@ import '../../data/membership.dart';
 import '../../data/payments.dart';
 import '../../data/providers.dart' as data;
 import '../../widgets/brand_header.dart';
+import '../../widgets/gone_screen.dart';
 import '../../widgets/deal_cards.dart';
 import '../../widgets/store_marker.dart';
 import 'location_tile.dart';
@@ -57,7 +58,7 @@ class _DealDetailScreenState extends ConsumerState<DealDetailScreen> {
       body: CatalogBuilder(builder: (context, catalog) {
         // Owned deals stay visible even after they leave the public catalog.
         final c = catalog.coupon(widget.couponId) ?? ref.watch(data.couponDocProvider(widget.couponId)).value;
-        if (c == null) return const EmptyState('This deal is no longer available.');
+        if (c == null) return goneScreen(context, 'This deal is no longer available.');
         final store = catalog.store(c.storeId);
         final locations = catalog.locationsFor(c);
         final waiting = owned?.nextAvailableAt != null && owned!.nextAvailableAt!.isAfter(DateTime.now());
