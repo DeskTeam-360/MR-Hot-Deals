@@ -188,7 +188,7 @@ export const adminImportMerchants = onCall({ timeoutSeconds: 540, memory: "512Mi
       await ref.set({
         storeId: storeRef.id, title: s.deal.title, subtitle: s.deal.subtitle, images: [], conditions: [], badges: [],
         price: s.deal.price, currency: "usd", discountType: "fixed", discountValue: s.deal.discountValue,
-        cooldownDays: s.deal.cooldownDays, oneTimeOnly: false, combinable: false, newUserOnly: false, allowedWeekdays: [],
+        cooldownDays: s.deal.cooldownDays, oneTimeOnly: false, combinable: true, newUserOnly: false, allowedWeekdays: [],
         locationIds: locIds, categoryIds: matchCategories(s.categories), startAt: null, endAt: null, quota: null,
         faceValue: s.deal.faceValue, minSpend: null, usage: "any", status: "published", usedCount: 0,
         createdBy: uid, createdAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp(),

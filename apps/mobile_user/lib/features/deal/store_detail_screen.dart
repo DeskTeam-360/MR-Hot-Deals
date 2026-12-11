@@ -140,6 +140,7 @@ class _StoreDetailScreenState extends State<StoreDetailScreen> {
         case 'deals':
           out.addAll([
             heading('Available Hot Deals (${deals.length})'),
+            if (deals.isEmpty) const Padding(padding: EdgeInsets.symmetric(vertical: 8), child: Text('No deals right now. Check back soon.', style: TextStyle(color: AppColors.muted))),
             for (final d in deals) PromoDealCard(catalog: catalog, coupon: d),
           ]);
         case 'about':
