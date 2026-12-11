@@ -24,11 +24,17 @@ class _CouponsScreenState extends ConsumerState<CouponsScreen> {
     final signedIn = ref.watch(authProvider).value != null;
     final wallet = ref.watch(walletProvider).value ?? const <UserCoupon>[];
     final savedIds = ref.watch(savedDealsProvider).value ?? const <String>[];
-    final active = wallet.where((w) => w.status == UserCouponStatus.active).toList();
-    final redeemed = wallet.where((w) => w.status == UserCouponStatus.redeemed).toList();
-    final expired = wallet.where((w) => w.status == UserCouponStatus.expired).toList();
+    // A deal that was deleted (or never existed) must not leave a title-less "Deal" row behind.
+    bool exists(String id) {
+      final c = ref.watch(couponDocProvider(id));
+      return !(c.hasValue && c.value == null);
+    }
+
+    final active = wallet.where((w) => w.status == UserCouponStatus.active && exists(w.couponId)).toList();
+    final redeemed = wallet.where((w) => w.status == UserCouponStatus.redeemed && exists(w.couponId)).toList();
+    final expired = wallet.where((w) => w.status == UserCouponStatus.expired && exists(w.couponId)).toList();
     final ownedIds = active.map((w) => w.couponId).toSet();
-    final saved = savedIds.where((id) => !ownedIds.contains(id)).toList();
+    final saved = savedIds.where((id) => !ownedIds.contains(id) && exists(id)).toList();
     final savings = ref.watch(totalSavingsProvider);
     final counts = [active.length + saved.length, redeemed.length, expired.length];
 
