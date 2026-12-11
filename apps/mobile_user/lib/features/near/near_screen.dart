@@ -108,7 +108,7 @@ class _NearScreenState extends ConsumerState<NearScreen> with WidgetsBindingObse
                           Expanded(child: FilledButton(onPressed: _turnOnLocation, child: Text(chosen ? 'Use my location' : 'Turn on location'))),
                           const SizedBox(width: 10),
                         ],
-                        Expanded(child: OutlinedButton(onPressed: () => showAreaSheet(context, ref), child: Text(located ? 'Change area' : 'Change home area'))),
+                        Expanded(child: OutlinedButton(onPressed: () => showAreaSheet(context, ref), child: const Text('Change area', maxLines: 1, overflow: TextOverflow.ellipsis))),
                       ]),
                     ]),
                   ),
