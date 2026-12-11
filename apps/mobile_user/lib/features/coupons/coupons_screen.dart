@@ -27,6 +27,8 @@ class _CouponsScreenState extends ConsumerState<CouponsScreen> {
     // A deal that was deleted (or never existed) must not leave a title-less "Deal" row behind.
     bool exists(String id) {
       final c = ref.watch(couponDocProvider(id));
+      // Missing doc, or one the buyer can no longer read (unpublished/removed), counts as gone.
+      if (c.hasError) return false;
       return !(c.hasValue && c.value == null);
     }
 
