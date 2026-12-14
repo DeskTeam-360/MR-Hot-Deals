@@ -31,7 +31,8 @@ class _CouponsScreenState extends ConsumerState<CouponsScreen> {
       final c = ref.watch(couponDocProvider(id));
       // Missing doc, or one the buyer can no longer read (unpublished/removed), counts as gone.
       if (c.hasError) return false;
-      return !(c.hasValue && c.value == null);
+      // Still loading counts as not there yet, so a removed deal never flashes as an empty row.
+      return c.value != null;
     }
 
     final active = wallet.where((w) => w.status == UserCouponStatus.active && exists(w.couponId)).toList();
