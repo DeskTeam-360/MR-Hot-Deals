@@ -195,7 +195,8 @@ class ProfileScreen extends ConsumerWidget {
                     Push.setAlerts(v);
                   },
                 ),
-                if (ref.watch(membershipConfigProvider).value?.enabled == true)
+                // Members keep the entry even when memberships are switched off, so they can cancel.
+                if (ref.watch(membershipConfigProvider).value?.enabled == true || ref.watch(membershipProvider).active)
                   ListTile(
                     leading: const Icon(Icons.workspace_premium_outlined, color: AppColors.red),
                     title: const Text('Membership', style: TextStyle(fontWeight: FontWeight.w700)),

@@ -64,6 +64,8 @@ class _DealDetailScreenState extends ConsumerState<DealDetailScreen> {
         final locations = catalog.locationsFor(c);
         final waiting = owned?.nextAvailableAt != null && owned!.nextAvailableAt!.isAfter(DateTime.now());
 
+        final needsStorePlan = c.memberPlanIds.isNotEmpty && !c.memberPlanIds.contains(activePlanOf(ref.watch(data.userDocProvider).value, c.storeId));
+
         String label;
         VoidCallback? onPressed;
         if (!signedIn) {
@@ -76,6 +78,9 @@ class _DealDetailScreenState extends ConsumerState<DealDetailScreen> {
         } else if (past != null) {
           label = past.status == UserCouponStatus.redeemed ? 'Already redeemed' : 'Expired';
           onPressed = null;
+        } else if (needsStorePlan) {
+          label = 'Members only \u00b7 see plans';
+          onPressed = () => context.push('/store/${c.storeId}');
         } else if (needsMembership) {
           label = 'Become a member to ${c.isFree ? 'claim' : 'buy'}';
           onPressed = () => context.push('/membership');

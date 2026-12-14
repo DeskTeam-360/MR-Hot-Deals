@@ -19,6 +19,8 @@ class Store {
     this.status = StoreStatus.pending,
     this.pageSections = const [],
     this.premium = false,
+    this.plansAllowed = false,
+    this.plans = const [],
     this.mapIcon,
     this.mapLabel,
     this.links = const [],
@@ -48,6 +50,12 @@ class Store {
 
   /// Set by an admin only: shows the Premium badge on the store.
   final bool premium;
+
+  /// Set by an admin only: this store may sell its own memberships.
+  final bool plansAllowed;
+
+  /// The store's plans (max 3): {id, name, cents, interval, perks}.
+  final List<Map<String, dynamic>> plans;
 
   /// Set by an admin only: key of the special map marker icon (null = default pin).
   final String? mapIcon;
@@ -81,6 +89,10 @@ class Store {
             : const [],
         mapLabel: (m['mapLabel'] as String?)?.trim().isEmpty ?? true ? null : (m['mapLabel'] as String).trim(),
         premium: m['premium'] as bool? ?? false,
+        plansAllowed: m['plansAllowed'] as bool? ?? false,
+        plans: m['plans'] is List
+            ? [for (final s in m['plans'] as List) if (s is Map) Map<String, dynamic>.from(s)]
+            : const [],
         mapIcon: (m['mapIcon'] as String?)?.isEmpty ?? true ? null : m['mapIcon'] as String?,
       );
 

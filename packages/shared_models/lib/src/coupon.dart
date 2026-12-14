@@ -27,6 +27,7 @@ class Coupon {
     this.locationIds = const [],
     this.categoryIds = const [],
     this.newUserOnly = false,
+    this.memberPlanIds = const [],
     this.startAt,
     this.endAt,
     this.quota,
@@ -76,6 +77,9 @@ class Coupon {
   final List<String> locationIds;
   final List<String> categoryIds;
   final bool newUserOnly;
+
+  /// Store plans that unlock this deal. Empty = open to everyone.
+  final List<String> memberPlanIds;
   final DateTime? startAt;
   final DateTime? endAt;
 
@@ -121,6 +125,7 @@ class Coupon {
         locationIds: readStrings(m['locationIds']),
         categoryIds: readStrings(m['categoryIds']),
         newUserOnly: m['newUserOnly'] as bool? ?? false,
+        memberPlanIds: readStrings(m['memberPlanIds']),
         startAt: readDate(m['startAt']),
         endAt: readDate(m['endAt']),
         quota: (m['quota'] as num?)?.toInt(),
@@ -153,6 +158,7 @@ class Coupon {
         'locationIds': locationIds,
         'categoryIds': categoryIds,
         'newUserOnly': newUserOnly,
+        'memberPlanIds': memberPlanIds,
         'startAt': startAt,
         'endAt': endAt,
         'quota': quota,

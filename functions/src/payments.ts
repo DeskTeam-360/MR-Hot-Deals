@@ -10,6 +10,7 @@ import Stripe from "stripe";
 import { Col } from "./collections";
 import { db, requireUser } from "./common";
 import { STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET, stripe } from "./stripe";
+import { creditStoreInvoice, requireStorePlan, syncStoreSubscription } from "./storePlans";
 import { requireMembership, syncSubscription } from "./subscriptions";
 
 async function loadPublishedCoupon(couponId: string) {
@@ -37,6 +38,7 @@ export const claimCoupon = onCall(async (req) => {
   if ((await db.collection(Col.users).doc(uid).get()).data()?.blocked) throw new HttpsError("permission-denied", "Account blocked.");
   await requireMembership(uid);
   const coupon = await loadPublishedCoupon(couponId);
+  await requireStorePlan(uid, coupon);
   if ((coupon.price ?? 0) > 0) throw new HttpsError("failed-precondition", "This deal must be purchased.");
   const existing = await db.collection(Col.userCoupons)
     .where("userId", "==", uid).where("couponId", "==", couponId).limit(1).get();
@@ -58,6 +60,7 @@ export const createPaymentIntent = onCall({ secrets: [STRIPE_SECRET_KEY] }, asyn
   await requireMembership(uid);
   const coupon = await loadPublishedCoupon(couponId);
   if (!(coupon.price > 0)) throw new HttpsError("failed-precondition", "This deal is free.");
+  await requireStorePlan(uid, coupon);
 
   const s = stripe();
   const userRef = db.collection(Col.users).doc(uid);
@@ -117,7 +120,10 @@ export const stripeWebhook = onRequest({ secrets: [STRIPE_SECRET_KEY, STRIPE_WEB
     });
     if (granted) await grantCoupon(uid, couponId, storeId, orderId);
   } else if (event.type === "customer.subscription.created" || event.type === "customer.subscription.updated" || event.type === "customer.subscription.deleted") {
-    await syncSubscription(event.data.object);
+    const sub = event.data.object;
+    await (sub.metadata?.storeId ? syncStoreSubscription(sub) : syncSubscription(sub));
+  } else if (event.type === "invoice.paid") {
+    await creditStoreInvoice(event.data.object);
   } else if (event.type === "payment_intent.payment_failed") {
     const { orderId } = event.data.object.metadata;
     if (orderId) await db.collection(Col.orders).doc(orderId).update({ status: "failed" });

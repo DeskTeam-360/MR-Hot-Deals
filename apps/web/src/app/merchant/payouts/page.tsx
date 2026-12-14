@@ -17,7 +17,7 @@ import { ALL_TIME, rangeWhere, type Range } from "@/lib/range";
 type Ledger = { type: string; amount: number; createdAt?: Timestamp };
 type Payout = { amount: number; period?: string; reference?: string; createdAt?: Timestamp };
 
-const TYPES: Record<string, string> = { redeem_credit: "Coupon redeemed", payout: "Payout to you" };
+const TYPES: Record<string, string> = { redeem_credit: "Coupon redeemed", subscription_credit: "Membership payment", payout: "Payout to you" };
 const monthOf = (t?: Timestamp) => (t ? t.toDate().toLocaleDateString("en-CA").slice(0, 7) : "");
 
 /** One bar per calendar month between the first and last entry (empty months included). */

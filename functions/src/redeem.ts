@@ -12,6 +12,7 @@ import { FieldValue, Timestamp, Transaction } from "firebase-admin/firestore";
 import { HttpsError, onCall } from "firebase-functions/v2/https";
 import { Col } from "./collections";
 import { db, isoWeekday, requireRole, requireUser } from "./common";
+import { hasStorePlan } from "./storePlans";
 
 const TOKEN_TTL_MS = 60_000;
 /** Time the staff has between scanning and pressing Confirm. */
@@ -118,6 +119,11 @@ export const verifyRedeem = onCall(async (req) => {
 
   const ctx = await loadContext(null, t.userCouponId);
   checkRules({ ...ctx, locationId, now: new Date() });
+  // A member-only deal claimed earlier stops working when the membership ends.
+  const planIds: string[] = ctx.coupon.memberPlanIds ?? [];
+  if (planIds.length && !(ctx.coupon.price > 0) && !(await hasStorePlan(t.userId, t.storeId, planIds))) {
+    throw new HttpsError("failed-precondition", "The customer's membership is no longer active.");
+  }
 
   await tokenRef.update({
     status: "verified", verifiedBy: uid, locationId,

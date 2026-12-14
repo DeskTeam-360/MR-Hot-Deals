@@ -30,6 +30,12 @@ class Payments {
     return _present(Map<String, dynamic>.from(res.data as Map));
   }
 
+  /// Joins one of a store's plans.
+  static Future<bool> joinStore(String storeId, String planId) async {
+    final res = await FirebaseFunctions.instance.httpsCallable('createStoreSubscription').call({'storeId': storeId, 'planId': planId});
+    return _present(Map<String, dynamic>.from(res.data as Map));
+  }
+
   /// Saves a new card to the buyer's account without charging it. True when saved.
   static Future<bool> addCard() async {
     final res = await FirebaseFunctions.instance.httpsCallable('createSetupIntent').call();

@@ -4,6 +4,7 @@ import { doc, updateDoc, where } from "firebase/firestore";
 import { useState } from "react";
 import { DealPicker } from "@/components/DealPicker";
 import { ImageUpload } from "@/components/ImageUpload";
+import { StorePagePreview, type PreviewStore } from "@/components/StorePagePreview";
 import { Button, Card, ErrorText, Field, Input, Notice, PageTitle, Select, Textarea, useAction } from "@/components/ui";
 import { Col } from "@/lib/collections";
 import { fb } from "@/lib/firebase";
@@ -34,13 +35,13 @@ const fromLocal = (v: string) => (v ? new Date(v).toISOString() : undefined);
 
 /** Loads a store's page layout and shows the editor (admin: any store; merchant: their own). */
 export function StorePageEditor({ storeId }: { storeId: string }) {
-  const { data: store, loading, error } = useDoc<{ pageSections?: Section[] }>(`${Col.stores}/${storeId}`);
+  const { data: store, loading, error } = useDoc<PreviewStore & { pageSections?: Section[] }>(`${Col.stores}/${storeId}`);
   if (loading || !store) return <p className="text-zinc-500">Loading…</p>;
   if (error) return <ErrorText>Could not load the page: {error}</ErrorText>;
-  return <Editor key={storeId} storeId={storeId} initial={store.pageSections?.length ? store.pageSections : DEFAULT} />;
+  return <Editor key={storeId} storeId={storeId} store={store} initial={store.pageSections?.length ? store.pageSections : DEFAULT} />;
 }
 
-function Editor({ storeId, initial }: { storeId: string; initial: Section[] }) {
+function Editor({ storeId, store, initial }: { storeId: string; store: PreviewStore; initial: Section[] }) {
   const [sections, setSections] = useState<Section[]>(() => {
     // Make sure the two fixed sections are present, even on an older saved layout.
     const have = new Set(initial.map((s) => s.type));
@@ -77,6 +78,8 @@ function Editor({ storeId, initial }: { storeId: string; initial: Section[] }) {
         actions={<Button disabled={busy} onClick={save}>{busy ? "Saving…" : "Publish page"}</Button>}>Store page</PageTitle>
       {saved && <div className="mb-4"><Notice tone="green">Store page saved. It is live in the app.</Notice></div>}
       <ErrorText>{error}</ErrorText>
+      <div className="flex flex-col gap-6 xl:flex-row xl:items-start">
+      <div className="min-w-0 flex-1">
       {sections.map((s, i) => {
         const fixed = FIXED.includes(s.type);
         return (
@@ -125,6 +128,12 @@ function Editor({ storeId, initial }: { storeId: string; initial: Section[] }) {
           {ADDABLE.map((t) => <option key={t} value={t}>{LABEL[t]}</option>)}
         </Select>
         <Button variant="secondary" onClick={() => change([...sections, { id: `${addType}-${Date.now()}`, type: addType, enabled: true }])}>+ Add section</Button>
+      </div>
+      </div>
+      <div className="shrink-0 xl:sticky xl:top-4">
+        <p className="mb-2 text-sm font-medium text-zinc-600">Preview (not published yet)</p>
+        <StorePagePreview storeId={storeId} store={store} sections={sections} />
+      </div>
       </div>
     </>
   );

@@ -56,6 +56,23 @@ class Membership {
 
 final membershipProvider = Provider<Membership>((ref) => Membership.fromUser(ref.watch(userDocProvider).value));
 
+/// The buyer's memberships with individual stores, by store id.
+final storeSubsProvider = Provider<Map<String, Membership>>((ref) {
+  final subs = ref.watch(userDocProvider).value?['storeSubs'];
+  if (subs is! Map) return const {};
+  return {
+    for (final e in subs.entries)
+      if (e.value is Map) e.key as String: Membership.fromUser({'subscription': e.value}),
+  };
+});
+
+/// The plan id of the buyer's live membership with a store, if any.
+String? activePlanOf(Map<String, dynamic>? user, String storeId) {
+  final s = (user?['storeSubs'] as Map?)?[storeId];
+  if (s is! Map || !Membership.fromUser({'subscription': s}).active) return null;
+  return s['planId'] as String?;
+}
+
 /// True when memberships are on and this buyer has none: claiming and buying are locked.
 final membershipRequiredProvider = Provider<bool>((ref) {
   final cfg = ref.watch(membershipConfigProvider).value;

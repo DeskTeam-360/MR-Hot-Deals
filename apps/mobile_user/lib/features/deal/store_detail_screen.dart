@@ -11,6 +11,7 @@ import '../../widgets/slider_dots.dart';
 import '../../widgets/store_links.dart';
 import '../../widgets/store_marker.dart';
 import '../promo/promo_screen.dart';
+import '../membership/store_plans.dart';
 import 'location_tile.dart';
 
 class StoreDetailScreen extends StatefulWidget {
@@ -95,6 +96,7 @@ class _StoreDetailScreenState extends State<StoreDetailScreen> {
                     ]),
                   ),
                 ),
+                StorePlans(store: store),
                 ..._body(context, catalog, store, locations, shown, deals),
               ]),
             ),

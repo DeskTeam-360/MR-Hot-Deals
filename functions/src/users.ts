@@ -1,3 +1,5 @@
+import { cancelAllSubscriptions } from "./storePlans";
+import { STRIPE_SECRET_KEY } from "./stripe";
 import { HttpsError, onCall } from "firebase-functions/v2/https";
 import { audit } from "./audit";
 import { Col } from "./collections";
@@ -99,11 +101,13 @@ export const adminCreateUser = onCall(async (req) => {
  * unused wallet coupons and the sign-in. Orders, redemptions and redeemed coupons stay,
  * because stores and the ledger need them for their records.
  */
-export const deleteAccount = onCall(async (req) => {
+export const deleteAccount = onCall({ secrets: [STRIPE_SECRET_KEY] }, async (req) => {
   if (!req.auth) throw new HttpsError("unauthenticated", "Sign in first.");
   const uid = req.auth.uid;
   const role = (req.auth.token.role as string | undefined) ?? "user";
   if (role !== "user") throw new HttpsError("failed-precondition", "Staff accounts are removed by an admin.");
+  // Nobody should keep being charged for an account that no longer exists.
+  await cancelAllSubscriptions((await db.collection(Col.users).doc(uid).get()).data());
   await db.recursiveDelete(db.collection(Col.users).doc(uid));
   const wallet = await db.collection(Col.userCoupons).where("userId", "==", uid).get();
   const unused = wallet.docs.filter((d) => d.data().status !== "redeemed");

@@ -11,6 +11,7 @@ import { LocationsManager } from "@/components/LocationsManager";
 import { Onboarding } from "@/components/Onboarding";
 import { StoreActions } from "@/components/StoreActions";
 import { StorePageEditor } from "@/components/StorePageEditor";
+import { PlansToggle } from "@/components/StorePlans";
 import { StoreForm, type StoreDoc } from "@/components/StoreForm";
 import { setActingStore } from "@/lib/acting";
 import { Col } from "@/lib/collections";
@@ -68,6 +69,8 @@ export default function StoreDetailPage() {
         {invite && <p className="text-sm mt-2 break-all">Send this set-password link to the owner: <a className="font-medium text-brand-600 hover:text-brand-800" href={invite}>{invite}</a></p>}
         <ErrorText>{error}</ErrorText>
       </Card>
+
+      <PlansToggle storeId={id} />
 
       <LocationsManager storeId={id} store={store} />
 

@@ -142,7 +142,8 @@ class _MembershipScreenState extends ConsumerState<MembershipScreen> {
       body = const EmptyState('Memberships are not available yet.');
     } else {
       body = ListView(padding: const EdgeInsets.all(16), children: [
-        if (m.exists && m.status != 'canceled' && m.status != 'incomplete_expired')
+        // Not 'incomplete': that is just a checkout still open (or closed) before paying.
+        if (m.status == 'past_due' || m.status == 'unpaid')
           const Padding(padding: EdgeInsets.only(bottom: 12), child: Text('Your last payment did not go through. Pick a plan to try again.', style: TextStyle(color: AppColors.red))),
         const Text('Unlock every deal', style: TextStyle(fontSize: 24, fontWeight: FontWeight.w800)),
         const SizedBox(height: 6),

@@ -20,7 +20,7 @@ service cloud.firestore {
       // Owners edit their profile but not status/commission/balance/owner.
       allow update: if isAdmin() || (isOwner() && myStore() == storeId
                   && !request.resource.data.diff(resource.data).affectedKeys()
-                      .hasAny(['status', 'commissionRate', 'balance', 'ownerUid', 'canPublish', 'deletedAt', 'premium', 'mapIcon', 'mapLabel']));
+                      .hasAny(['status', 'commissionRate', 'balance', 'ownerUid', 'canPublish', 'deletedAt', 'premium', 'mapIcon', 'mapLabel', 'plans', 'plansAllowed']));
 
       match /statsDaily/{day} {
         allow read: if isAdmin() || (isOwner() && myStore() == storeId);
@@ -86,10 +86,10 @@ service cloud.firestore {
     match /users/{uid} {
       allow read: if isAdmin() || (signedIn() && request.auth.uid == uid);
       allow create: if signedIn() && request.auth.uid == uid
-                    && !request.resource.data.keys().hasAny(['stripeCustomerId', 'blocked', 'blockedReason', 'subscription']);
+                    && !request.resource.data.keys().hasAny(['stripeCustomerId', 'blocked', 'blockedReason', 'subscription', 'storeSubs']);
       allow update: if signedIn() && request.auth.uid == uid
                     && !request.resource.data.diff(resource.data).affectedKeys()
-                        .hasAny(['stripeCustomerId', 'isNewUser', 'blocked', 'blockedReason', 'subscription']);
+                        .hasAny(['stripeCustomerId', 'isNewUser', 'blocked', 'blockedReason', 'subscription', 'storeSubs']);
     }
     // Written only by Cloud Functions.
     match /userCoupons/{id} {
