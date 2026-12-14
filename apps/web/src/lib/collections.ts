@@ -14,6 +14,7 @@ export const Col = {
   ledger: "ledger",
   payouts: "payouts",
   feedback: "feedback",
+  visits: "visits",
   areas: "areas",
   appConfig: "appConfig",
   notifications: "notifications",

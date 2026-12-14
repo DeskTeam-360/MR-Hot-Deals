@@ -7,7 +7,7 @@ import { money } from "@/lib/format";
 import { useCollection } from "@/lib/hooks";
 import { lastDays } from "@/lib/range";
 
-type Day = { redemptions?: number; revenue?: number; credited?: number };
+type Day = { redemptions?: number; revenue?: number; credited?: number; claims?: number; purchases?: number; activeUsers?: number; activeStaff?: number; newUsers?: number };
 
 /** Last 14 days at a glance, for the dashboards. */
 export function Trends({ storeId }: { storeId?: string }) {
@@ -24,6 +24,11 @@ export function Trends({ storeId }: { storeId?: string }) {
       <BarChart title="Redemptions, last 14 days" data={series("redemptions")} />
       <BarChart tone="violet" title={storeId ? "Earnings, last 14 days" : "Revenue, last 14 days"}
         data={series(storeId ? "credited" : "revenue")} format={(n) => money(n)} />
+      <BarChart title="Free claims, last 14 days" data={series("claims")} />
+      <BarChart tone="violet" title="Deals bought, last 14 days" data={series("purchases")} />
+      {!storeId && <BarChart title="Active customers per day" data={series("activeUsers")} />}
+      {!storeId && <BarChart tone="violet" title="New sign-ups per day" data={series("newUsers")} />}
+      <BarChart title={storeId ? "Team members active per day" : "Merchant accounts active per day"} data={series("activeStaff")} />
     </div>
   );
 }

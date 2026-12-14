@@ -1,3 +1,5 @@
+import 'package:cloud_functions/cloud_functions.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -12,7 +14,20 @@ Future<void> main() async {
   await initFirebase();
   Push.init();
   Payments.init();
+  trackVisits();
   runApp(const ProviderScope(child: MrHotDealsApp()));
+}
+
+/// Tells the server this account used the app today (it counts each account once a day).
+void trackVisits() {
+  void ping() {
+    if (FirebaseAuth.instance.currentUser == null) return;
+    FirebaseFunctions.instance.httpsCallable('trackVisit').call().ignore();
+  }
+
+  FirebaseAuth.instance.authStateChanges().listen((_) => ping());
+  // The app can stay open in the background for days.
+  AppLifecycleListener(onResume: ping);
 }
 
 class MrHotDealsApp extends StatelessWidget {

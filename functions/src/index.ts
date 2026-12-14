@@ -18,3 +18,4 @@ export { saveStorePlans, createStoreSubscription, cancelStoreSubscription, resum
 export { setDealPaused, pushOnRedemption, pushOnDealReview } from "./merchant";
 export { submitFeedback, replyFeedback } from "./feedback";
 export { listStoreMembers } from "./members";
+export { trackVisit } from "./visits";

@@ -118,6 +118,7 @@ export const deleteAccount = onCall({ secrets: [STRIPE_SECRET_KEY] }, async (req
   }
   const reviews = await db.collection(Col.feedback).where("userId", "==", uid).get();
   await Promise.all(reviews.docs.map((d) => d.ref.delete()));
+  await db.collection(Col.visits).doc(uid).delete();
   await audit({ actorUid: uid, action: "delete_account", collection: "users", docId: uid, summary: "Buyer deleted own account" });
   await auth.deleteUser(uid);
   return { ok: true };

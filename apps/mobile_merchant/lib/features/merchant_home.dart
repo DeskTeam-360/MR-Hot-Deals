@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:cloud_functions/cloud_functions.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
 
@@ -29,6 +30,8 @@ class _MerchantHomeState extends State<MerchantHome> {
   void initState() {
     super.initState();
     Push.register();
+    // Counted once a day for the dashboards; never worth bothering staff about.
+    FirebaseFunctions.instance.httpsCallable('trackVisit').call().ignore();
     // Android does not show a notification while the app is open, so say it here.
     _messages = FirebaseMessaging.onMessage.listen((m) {
       final n = m.notification;

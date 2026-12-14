@@ -281,3 +281,14 @@ test("audience: non-member deals refuse members; credit follows the amount paid"
   const { redemptionId } = await staff.call("confirmRedeem", { redeemId: preview.redeemId, locationId: "l1" });
   assert.equal((await aDb.doc(`redemptions/${redemptionId}`).get()).data().amountCredited, 480); // 600 less 20%
 });
+
+test("visits: counted once a day, by kind; admin only reads them", async () => {
+  await aDb.doc("users/shopper1").set({ blocked: false }, { merge: true });
+  assert.equal((await shopper.call("trackVisit", {})).counted, true);
+  assert.equal((await shopper.call("trackVisit", {})).counted, false);
+  assert.equal((await staff.call("trackVisit", {})).counted, true);
+  assert.equal((await admin.call("trackVisit", {})).counted, false);
+  await failsWith(guest.call("trackVisit", {}), /sign in/i);
+  assert.equal((await getDoc(doc(admin.db, "visits/shopper1"))).data().kind, "customer");
+  await denied(getDoc(doc(shopper.db, "visits/shopper1")));
+});

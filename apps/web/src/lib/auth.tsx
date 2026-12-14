@@ -3,7 +3,7 @@
 import { onIdTokenChanged, signOut, type User } from "firebase/auth";
 import { useRouter } from "next/navigation";
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
-import { fb } from "./firebase";
+import { call, fb } from "./firebase";
 import type { Role } from "./collections";
 
 type AuthState = { user: User | null; role: Role | null; storeId: string | null; loading: boolean; actingAsAdmin?: boolean };
@@ -16,6 +16,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       onIdTokenChanged(fb().auth, async (user) => {
         if (!user) return setState({ user: null, role: null, storeId: null, loading: false });
         const { claims } = await user.getIdTokenResult();
+        // Counted once a day on the server, for the activity figures.
+        if (claims.role !== "admin") call("trackVisit").catch(() => undefined);
         setState({
           user,
           role: (claims.role as Role) ?? "user",
