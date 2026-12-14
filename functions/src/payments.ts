@@ -110,6 +110,11 @@ export const stripeWebhook = onRequest({ secrets: [STRIPE_SECRET_KEY, STRIPE_WEB
   if (event.type === "payment_intent.succeeded") {
     const pi = event.data.object;
     const { uid, couponId, storeId, orderId } = pi.metadata;
+    // Membership invoices also raise this event, without an order; those are handled by invoice.paid.
+    if (!orderId) {
+      res.json({ received: true });
+      return;
+    }
     const orderRef = db.collection(Col.orders).doc(orderId);
     // Idempotent: Stripe may deliver the same event more than once.
     const granted = await db.runTransaction(async (tx) => {
