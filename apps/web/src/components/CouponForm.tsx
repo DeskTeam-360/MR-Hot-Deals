@@ -20,7 +20,7 @@ export type CouponDoc = {
   discountType?: "percent" | "fixed" | "freeItem" | "bogo"; discountValue?: number;
   cooldownDays?: number | null; oneTimeOnly?: boolean; combinable?: boolean;
   allowedWeekdays?: number[]; locationIds?: string[]; categoryIds?: string[];
-  newUserOnly?: boolean; memberPlanIds?: string[]; startAt?: Timestamp | null; endAt?: Timestamp | null;
+  newUserOnly?: boolean; memberPlanIds?: string[]; memberPrice?: number | null; nonMembersOnly?: boolean; startAt?: Timestamp | null; endAt?: Timestamp | null;
   quota?: number | null; usedCount?: number; status?: CouponStatus; rejectReason?: string | null;
   faceValue?: number | null; minSpend?: number | null; usage?: "any" | "both" | "dineIn" | "takeout";
   pendingChanges?: Record<string, unknown> | null; hasPendingChanges?: boolean;
@@ -50,6 +50,8 @@ export function CouponForm({ coupon, storeId, mode, onSaved }: {
     cooldownDays: src.cooldownDays != null ? String(src.cooldownDays) : "",
     oneTimeOnly: src.oneTimeOnly ?? false, combinable: src.combinable ?? false, newUserOnly: src.newUserOnly ?? false,
     allowedWeekdays: src.allowedWeekdays ?? [], locationIds: src.locationIds ?? [], categoryIds: src.categoryIds ?? [], memberPlanIds: src.memberPlanIds ?? [],
+    audience: src.nonMembersOnly ? "nonMembers" : src.memberPlanIds?.length ? "members" : "everyone",
+    memberPrice: src.memberPrice ? fromCents(src.memberPrice) : "",
     startAt: toLocal(src.startAt), endAt: toLocal(src.endAt),
     quota: src.quota != null ? String(src.quota) : "",
     faceValue: src.faceValue ? fromCents(src.faceValue) : "", minSpend: src.minSpend ? fromCents(src.minSpend) : "",
@@ -71,6 +73,11 @@ export function CouponForm({ coupon, storeId, mode, onSaved }: {
     if (!f.storeId) throw new Error("Pick a store.");
     if (!(toCents(f.faceValue) > 0)) throw new Error("Enter the original value, so the app can show customers how much they save.");
     if (toCents(f.faceValue) < toCents(f.price)) throw new Error("Original value must be at least the price.");
+    if (f.audience === "members" && !f.memberPlanIds.length) throw new Error("Pick at least one membership plan.");
+    const memberPrice = f.audience === "everyone" && f.memberPrice ? toCents(f.memberPrice) : null;
+    if (memberPrice !== null && (memberPrice < 50 || memberPrice >= toCents(f.price))) {
+      throw new Error("Member price must be at least $0.50 and lower than the price.");
+    }
     return {
       title: f.title.trim(), subtitle: f.subtitle || null, images: f.images,
       conditions: lines(f.conditions), badges: splitList(f.badges),
@@ -78,7 +85,8 @@ export function CouponForm({ coupon, storeId, mode, onSaved }: {
       cooldownDays: f.cooldownDays ? Number(f.cooldownDays) : null,
       oneTimeOnly: f.oneTimeOnly, combinable: f.combinable, newUserOnly: f.newUserOnly,
       allowedWeekdays: [...f.allowedWeekdays].sort(), locationIds: f.locationIds, categoryIds: f.categoryIds,
-      memberPlanIds: f.memberPlanIds,
+      memberPlanIds: f.audience === "members" ? f.memberPlanIds : [],
+      nonMembersOnly: f.audience === "nonMembers", memberPrice,
       startAt: fromLocal(f.startAt), endAt: fromLocal(f.endAt), quota: f.quota ? Number(f.quota) : null,
       faceValue: f.faceValue ? toCents(f.faceValue) : null, minSpend: f.minSpend ? toCents(f.minSpend) : null, usage: f.usage,
     };
@@ -192,17 +200,32 @@ export function CouponForm({ coupon, storeId, mode, onSaved }: {
           ))}
         </div>
       </Field>
-      {(plans.length > 0 || f.memberPlanIds.length > 0) && (
-        <Field group label="Members only" hint="None selected = open to everyone">
-          <div className="flex flex-wrap gap-3">
-            {plans.map((p) => (
-              <label key={p.id} className="text-sm flex items-center gap-1">
-                <input type="checkbox" checked={f.memberPlanIds.includes(p.id!)} onChange={() => toggle("memberPlanIds", p.id!)} />{p.name}
-              </label>
-            ))}
-            {!plans.length && <button type="button" className="text-sm underline" onClick={() => setF({ ...f, memberPlanIds: [] })}>Open this deal to everyone</button>}
-          </div>
-        </Field>
+      {(plans.length > 0 || f.audience !== "everyone" || f.memberPrice) && (
+        <>
+          <Field label="Who can get this deal">
+            <Select value={f.audience} onChange={set("audience")}>
+              <option value="everyone">Everyone</option>
+              <option value="members">Members only</option>
+              <option value="nonMembers">Non-members only</option>
+            </Select>
+          </Field>
+          {f.audience === "everyone" && (
+            <Field label="Member price (USD)" hint="Optional. Members pay this instead of the price.">
+              <Input type="number" min="0.5" step="0.01" value={f.memberPrice} onChange={set("memberPrice")} />
+            </Field>
+          )}
+          {f.audience === "members" && (
+            <Field group label="Which plans" hint="Members of the ticked plans">
+              <div className="flex flex-wrap gap-3">
+                {plans.map((p) => (
+                  <label key={p.id} className="text-sm flex items-center gap-1">
+                    <input type="checkbox" checked={f.memberPlanIds.includes(p.id!)} onChange={() => toggle("memberPlanIds", p.id!)} />{p.name}
+                  </label>
+                ))}
+              </div>
+            </Field>
+          )}
+        </>
       )}
       <Field group label="Participating locations" hint="None selected = all locations">
         <div className="flex flex-col gap-1">

@@ -7,6 +7,8 @@ import '../../core/theme.dart';
 import '../../data/providers.dart';
 import '../../widgets/brand_header.dart';
 import '../../widgets/red_header.dart';
+import 'feedback.dart';
+import '../membership/store_plans.dart';
 
 /// My Deals: saved + ready-to-redeem, redeemed, expired.
 class CouponsScreen extends ConsumerStatefulWidget {
@@ -57,10 +59,10 @@ class _CouponsScreenState extends ConsumerState<CouponsScreen> {
 
     final rows = <Widget>[
       if (_tab == 0) ...[
-        for (final w in active) _Row(couponId: w.couponId, storeId: w.storeId, note: 'Ready to redeem', accent: true),
+        for (final w in active) _Row(couponId: w.couponId, storeId: w.storeId, note: 'Ready to redeem', accent: true, rateId: w.redeemedAt == null ? null : w.id),
         for (final id in saved) _Row(couponId: id, note: 'Saved'),
       ],
-      if (_tab == 1) for (final w in redeemed) _Row(couponId: w.couponId, storeId: w.storeId, note: w.redeemedAt == null ? 'Redeemed' : 'Redeemed ${_short(w.redeemedAt!)}', showSaving: true),
+      if (_tab == 1) for (final w in redeemed) _Row(couponId: w.couponId, storeId: w.storeId, note: w.redeemedAt == null ? 'Redeemed' : 'Redeemed ${_short(w.redeemedAt!)}', showSaving: true, rateId: w.id),
       if (_tab == 2) for (final w in expired) _Row(couponId: w.couponId, storeId: w.storeId, note: 'Expired'),
     ];
 
@@ -118,7 +120,8 @@ class _CouponsScreenState extends ConsumerState<CouponsScreen> {
 }
 
 class _Row extends ConsumerWidget {
-  const _Row({required this.couponId, this.storeId, required this.note, this.accent = false, this.showSaving = false});
+  const _Row({required this.couponId, this.storeId, required this.note, this.accent = false, this.showSaving = false, this.rateId});
+  final String? rateId;
   final String couponId;
   final String? storeId;
   final String note;
@@ -131,18 +134,21 @@ class _Row extends ConsumerWidget {
     final store = ref.watch(catalogProvider).value?.store(storeId ?? coupon?.storeId ?? '');
     return Card(
       margin: const EdgeInsets.only(bottom: 12),
-      child: ListTile(
+      child: Column(children: [ListTile(
         contentPadding: const EdgeInsets.all(12),
         leading: ClipRRect(borderRadius: BorderRadius.circular(10), child: ImageBox(url: coupon?.images.firstOrNull, width: 56, height: 56)),
         title: Text(coupon?.title ?? 'Deal', style: const TextStyle(fontWeight: FontWeight.w800)),
         subtitle: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(store?.name ?? '', style: const TextStyle(fontSize: 12)),
+          if (store != null) MemberPill(store.id),
           Text(note, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: accent ? AppColors.red : AppColors.muted)),
           if (showSaving && (coupon?.saving ?? 0) > 0)
             Text('Saved \$${(coupon!.saving / 100).toStringAsFixed(2)}', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Color(0xFF1F7A45))),
         ]),
         onTap: () => context.push('/deal/$couponId'),
       ),
+        if (rateId != null) FeedbackStrip(userCouponId: rateId!),
+      ]),
     );
   }
 }

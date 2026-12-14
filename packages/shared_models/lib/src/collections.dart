@@ -13,4 +13,5 @@ abstract final class Col {
   static const merchantApplications = 'merchantApplications';
   static const ledger = 'ledger';
   static const payouts = 'payouts';
+  static const feedback = 'feedback'; // private buyer reviews
 }

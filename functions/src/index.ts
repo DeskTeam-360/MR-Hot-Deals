@@ -16,3 +16,5 @@ export { listPaymentMethods, createSetupIntent, setDefaultPaymentMethod, removeP
 export { adminImportMerchants } from "./importMerchants";
 export { saveStorePlans, createStoreSubscription, cancelStoreSubscription, resumeStoreSubscription } from "./storePlans";
 export { setDealPaused, pushOnRedemption, pushOnDealReview } from "./merchant";
+export { submitFeedback, replyFeedback } from "./feedback";
+export { listStoreMembers } from "./members";

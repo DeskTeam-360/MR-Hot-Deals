@@ -8,6 +8,7 @@ import '../../core/theme.dart';
 import '../../data/membership.dart';
 import '../../data/payments.dart';
 import '../../data/providers.dart';
+import '../../widgets/brand_header.dart';
 
 /// A store's membership plans on its page: join, or see and cancel your own.
 class StorePlans extends ConsumerStatefulWidget {
@@ -124,5 +125,21 @@ class _StorePlansState extends ConsumerState<StorePlans> {
           ? FilledButton(onPressed: _busy ? null : () => _setCancel(false), child: const Text('Keep my membership'))
           : OutlinedButton(onPressed: _busy ? null : () => _setCancel(true), child: const Text('Cancel membership', style: TextStyle(color: AppColors.red))),
     ]);
+  }
+}
+
+/// Small "Member" mark next to a business the buyer subscribes to.
+class MemberPill extends ConsumerWidget {
+  const MemberPill(this.storeId, {super.key});
+  final String storeId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final mine = ref.watch(storeSubsProvider)[storeId];
+    if (mine == null || !mine.active) return const SizedBox.shrink();
+    return const Padding(
+      padding: EdgeInsets.only(top: 2, bottom: 2),
+      child: Pill('\u2605 MEMBER', color: Color(0xFF1F7A45), background: Color(0xFFE6F4EC)),
+    );
   }
 }

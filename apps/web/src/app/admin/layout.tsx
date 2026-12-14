@@ -14,6 +14,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
           { href: "/admin/reports", label: "Reports", icon: "chart" },
           { href: "/admin/applications", label: "Applications", icon: "inbox", group: "Merchants" },
           { href: "/admin/stores", label: "Stores", icon: "store", group: "Merchants" },
+          { href: "/admin/members", label: "Members", icon: "users", group: "Merchants" },
           { href: "/admin/coupons", label: "Coupons", icon: "ticket", group: "Merchants" },
           { href: "/admin/campaigns", label: "Campaigns", icon: "megaphone", group: "Marketing" },
           { href: "/admin/home", label: "App Home", icon: "phone", group: "Marketing" },

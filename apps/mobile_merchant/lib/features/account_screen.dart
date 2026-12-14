@@ -6,6 +6,8 @@ import 'package:shared_models/shared_models.dart';
 import '../data/push.dart';
 import '../widgets/red_header.dart';
 import 'balance_screen.dart';
+import 'members_screen.dart';
+import 'reviews_screen.dart';
 
 /// Who is signed in, which branch they are working at, and sign out.
 class AccountScreen extends StatefulWidget {
@@ -106,13 +108,29 @@ class _AccountScreenState extends State<AccountScreen> {
                 builder: (context, token) => token.data?.claims?['role'] != 'merchant_owner'
                     ? const SizedBox.shrink()
                     : Card(
-                        child: ListTile(
-                          leading: const Icon(Icons.account_balance_wallet_outlined),
-                          title: const Text('Balance & payouts'),
-                          trailing: const Icon(Icons.chevron_right),
-                          onTap: () => Navigator.of(context)
-                              .push(MaterialPageRoute(builder: (_) => BalanceScreen(storeId: widget.storeId))),
-                        ),
+                        child: Column(children: [
+                          ListTile(
+                            leading: const Icon(Icons.account_balance_wallet_outlined),
+                            title: const Text('Balance & payouts'),
+                            trailing: const Icon(Icons.chevron_right),
+                            onTap: () => Navigator.of(context)
+                                .push(MaterialPageRoute(builder: (_) => BalanceScreen(storeId: widget.storeId))),
+                          ),
+                          ListTile(
+                            leading: const Icon(Icons.workspace_premium_outlined),
+                            title: const Text('Members'),
+                            trailing: const Icon(Icons.chevron_right),
+                            onTap: () => Navigator.of(context)
+                                .push(MaterialPageRoute(builder: (_) => const MembersScreen())),
+                          ),
+                          ListTile(
+                            leading: const Icon(Icons.reviews_outlined),
+                            title: const Text('Customer reviews'),
+                            trailing: const Icon(Icons.chevron_right),
+                            onTap: () => Navigator.of(context)
+                                .push(MaterialPageRoute(builder: (_) => ReviewsScreen(storeId: widget.storeId))),
+                          ),
+                        ]),
                       ),
               ),
               Card(

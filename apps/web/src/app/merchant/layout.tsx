@@ -10,6 +10,8 @@ const NAV: NavItem[] = [
   { href: "/merchant/coupons", label: "My Deals", icon: "ticket", group: "My store" },
   { href: "/merchant/profile", label: "Store Profile", icon: "settings", group: "My store" },
   { href: "/merchant/plans", label: "Memberships", icon: "wallet", group: "My store" },
+  { href: "/merchant/members", label: "Members", icon: "users", group: "My store" },
+  { href: "/merchant/reviews", label: "Reviews", icon: "users", group: "My store" },
   { href: "/merchant/store-page", label: "Store Page", icon: "settings", group: "My store" },
   { href: "/merchant/locations", label: "Locations", icon: "pin", group: "My store" },
   { href: "/merchant/staff", label: "Staff", icon: "users", group: "My store" },

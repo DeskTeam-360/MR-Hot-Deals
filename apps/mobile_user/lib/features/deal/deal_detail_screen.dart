@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shared_models/shared_models.dart';
 
+import '../membership/store_plans.dart';
 import '../../core/theme.dart';
 import '../../data/membership.dart';
 import '../../data/payments.dart';
@@ -66,6 +67,9 @@ class _DealDetailScreenState extends ConsumerState<DealDetailScreen> {
 
         final needsStorePlan = c.memberPlanIds.isNotEmpty && !c.memberPlanIds.contains(activePlanOf(ref.watch(data.userDocProvider).value, c.storeId));
 
+        final isMember = ref.watch(storeSubsProvider)[c.storeId]?.active ?? false;
+        final memberPrice = c.memberPrice != null && c.memberPrice! >= 50 && c.memberPrice! < c.price ? c.memberPrice : null;
+
         String label;
         VoidCallback? onPressed;
         if (!signedIn) {
@@ -77,6 +81,9 @@ class _DealDetailScreenState extends ConsumerState<DealDetailScreen> {
           onPressed = waiting ? null : () => _confirmRedeem(c, owned);
         } else if (past != null) {
           label = past.status == UserCouponStatus.redeemed ? 'Already redeemed' : 'Expired';
+          onPressed = null;
+        } else if (c.nonMembersOnly && isMember) {
+          label = 'For non-members only';
           onPressed = null;
         } else if (needsStorePlan) {
           label = 'Members only \u00b7 see plans';
@@ -91,7 +98,7 @@ class _DealDetailScreenState extends ConsumerState<DealDetailScreen> {
                 if (mounted) _say('Added to your coupons.');
               });
         } else {
-          label = 'Buy for ${priceLabel(c)}';
+          label = isMember && memberPrice != null ? 'Buy for \$${(memberPrice / 100).toStringAsFixed(2)} \u00b7 member price' : 'Buy for ${priceLabel(c)}';
           onPressed = () => _run(() async {
                 if (!Payments.available) {
                   _say('Card payments work in the mobile app.');
@@ -149,6 +156,8 @@ class _DealDetailScreenState extends ConsumerState<DealDetailScreen> {
                             Row(children: [
                               Flexible(child: Text(store.name, style: const TextStyle(fontWeight: FontWeight.w800))),
                               if (store.premium) ...[const SizedBox(width: 6), const PremiumPill()],
+                              const SizedBox(width: 6),
+                              MemberPill(store.id),
                             ]),
                             if (where.isNotEmpty) Text(where, style: const TextStyle(fontSize: 12, color: AppColors.muted)),
                           ]),
@@ -166,6 +175,12 @@ class _DealDetailScreenState extends ConsumerState<DealDetailScreen> {
                       padding: const EdgeInsets.only(top: 6),
                       child: Text('Worth \$${(c.faceValue! / 100).toStringAsFixed(2)} \u00b7 you save \$${(c.saving / 100).toStringAsFixed(2)}',
                           style: const TextStyle(color: Color(0xFF1F7A45), fontWeight: FontWeight.w700)),
+                    ),
+                  if (memberPrice != null)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 6),
+                      child: Text('\u2605 Member price \$${(memberPrice / 100).toStringAsFixed(2)}${isMember ? ' (yours)' : ''}',
+                          style: const TextStyle(color: Color(0xFF1F7A45), fontWeight: FontWeight.w800)),
                     ),
                   if (c.conditions.isNotEmpty || c.cooldownDays != null || weekdayLabel(c) != null || c.usage != 'any' || !c.combinable || (c.minSpend ?? 0) > 0) ...[
                     heading('DEAL CONDITIONS'),

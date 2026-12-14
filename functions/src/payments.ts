@@ -10,7 +10,7 @@ import Stripe from "stripe";
 import { Col } from "./collections";
 import { db, requireUser } from "./common";
 import { STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET, stripe } from "./stripe";
-import { creditStoreInvoice, requireStorePlan, syncStoreSubscription } from "./storePlans";
+import { creditStoreInvoice, priceForBuyer, requireStorePlan, syncStoreSubscription } from "./storePlans";
 import { requireMembership, syncSubscription } from "./subscriptions";
 
 async function loadPublishedCoupon(couponId: string) {
@@ -39,6 +39,7 @@ export const claimCoupon = onCall(async (req) => {
   await requireMembership(uid);
   const coupon = await loadPublishedCoupon(couponId);
   await requireStorePlan(uid, coupon);
+  await priceForBuyer(uid, coupon);
   if ((coupon.price ?? 0) > 0) throw new HttpsError("failed-precondition", "This deal must be purchased.");
   const existing = await db.collection(Col.userCoupons)
     .where("userId", "==", uid).where("couponId", "==", couponId).limit(1).get();
@@ -61,6 +62,7 @@ export const createPaymentIntent = onCall({ secrets: [STRIPE_SECRET_KEY] }, asyn
   const coupon = await loadPublishedCoupon(couponId);
   if (!(coupon.price > 0)) throw new HttpsError("failed-precondition", "This deal is free.");
   await requireStorePlan(uid, coupon);
+  const amount = await priceForBuyer(uid, coupon);
 
   const s = stripe();
   const userRef = db.collection(Col.users).doc(uid);
@@ -79,7 +81,7 @@ export const createPaymentIntent = onCall({ secrets: [STRIPE_SECRET_KEY] }, asyn
 
   const orderRef = db.collection(Col.orders).doc();
   const intent = await s.paymentIntents.create({
-    amount: coupon.price,
+    amount,
     currency: coupon.currency ?? "usd",
     customer: customerId,
     description: `${coupon.title}${storeName ? ` · ${storeName}` : ""}`,
@@ -89,7 +91,7 @@ export const createPaymentIntent = onCall({ secrets: [STRIPE_SECRET_KEY] }, asyn
   }, { idempotencyKey: orderRef.id });
 
   await orderRef.set({
-    userId: uid, couponId, storeId: coupon.storeId, amount: coupon.price,
+    userId: uid, couponId, storeId: coupon.storeId, amount,
     currency: coupon.currency ?? "usd", stripePaymentIntentId: intent.id,
     status: "pending", createdAt: FieldValue.serverTimestamp(),
   });

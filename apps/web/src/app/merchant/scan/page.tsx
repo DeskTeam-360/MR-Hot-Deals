@@ -9,7 +9,7 @@ import { Col } from "@/lib/collections";
 import { call } from "@/lib/firebase";
 import { useCollection } from "@/lib/hooks";
 
-type Preview = { redeemId: string; couponTitle: string; conditions: string[]; userName: string | null };
+type Preview = { redeemId: string; couponTitle: string; conditions: string[]; userName: string | null; memberPlan?: string | null };
 type Detector = { detect: (v: HTMLVideoElement) => Promise<{ rawValue: string }[]> };
 
 /** Backup redeem screen for when the merchant app is unavailable: 6-digit code, or camera where supported. */
@@ -85,6 +85,7 @@ export default function WebScanPage() {
       {done && <Notice tone="green">Redeemed successfully.</Notice>}
       {preview && (
         <Card title={preview.couponTitle} description={`Customer: ${preview.userName ?? "—"}`}>
+          {preview.memberPlan && <p className="mb-3 inline-block rounded-full bg-green-50 px-3 py-1 text-sm font-semibold text-green-700">Member \u00b7 {preview.memberPlan}</p>}
           <p className="mb-2 text-sm font-medium">Check these conditions before confirming:</p>
           <ul className="mb-4 list-disc pl-5 text-sm text-zinc-700">{preview.conditions.map((c) => <li key={c}>{c}</li>)}</ul>
           <div className="flex gap-2">

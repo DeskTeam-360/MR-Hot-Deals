@@ -20,5 +20,6 @@ export const Col = {
   auditLogs: "auditLogs",
   statsDaily: "statsDaily", // top-level platform stats + stores/{id}/statsDaily
   reviews: "reviews", // subcollection of coupons
+  feedback: "feedback", // private buyer reviews of a redeemed deal
   mail: "mail", // outbound email queue
 } as const;

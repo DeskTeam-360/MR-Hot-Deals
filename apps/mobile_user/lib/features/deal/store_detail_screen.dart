@@ -60,6 +60,7 @@ class _StoreDetailScreenState extends State<StoreDetailScreen> {
                         Expanded(
                           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                             Text(store.name, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
+                            MemberPill(store.id),
                             if (store.premium) const Padding(padding: EdgeInsets.only(top: 4, bottom: 2), child: PremiumPill()),
                             if (store.tags.isNotEmpty) Text(store.tags.join(' • '), style: const TextStyle(color: AppColors.muted, fontSize: 12)),
                           ]),

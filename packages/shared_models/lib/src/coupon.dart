@@ -28,6 +28,8 @@ class Coupon {
     this.categoryIds = const [],
     this.newUserOnly = false,
     this.memberPlanIds = const [],
+    this.memberPrice,
+    this.nonMembersOnly = false,
     this.startAt,
     this.endAt,
     this.quota,
@@ -80,6 +82,12 @@ class Coupon {
 
   /// Store plans that unlock this deal. Empty = open to everyone.
   final List<String> memberPlanIds;
+
+  /// Lower price in cents for members of the store. null = same price for all.
+  final int? memberPrice;
+
+  /// Hidden from members: a deal to win new ones.
+  final bool nonMembersOnly;
   final DateTime? startAt;
   final DateTime? endAt;
 
@@ -126,6 +134,8 @@ class Coupon {
         categoryIds: readStrings(m['categoryIds']),
         newUserOnly: m['newUserOnly'] as bool? ?? false,
         memberPlanIds: readStrings(m['memberPlanIds']),
+        memberPrice: (m['memberPrice'] as num?)?.toInt(),
+        nonMembersOnly: m['nonMembersOnly'] as bool? ?? false,
         startAt: readDate(m['startAt']),
         endAt: readDate(m['endAt']),
         quota: (m['quota'] as num?)?.toInt(),
@@ -159,6 +169,8 @@ class Coupon {
         'categoryIds': categoryIds,
         'newUserOnly': newUserOnly,
         'memberPlanIds': memberPlanIds,
+        'memberPrice': memberPrice,
+        'nonMembersOnly': nonMembersOnly,
         'startAt': startAt,
         'endAt': endAt,
         'quota': quota,

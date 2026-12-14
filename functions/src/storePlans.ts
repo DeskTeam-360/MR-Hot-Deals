@@ -22,10 +22,34 @@ export type StorePlan = { id: string; name: string; cents: number; interval: "mo
 const storeRef = (id: string) => db.collection(Col.stores).doc(id);
 
 /** Is this the buyer's live membership of the store, on one of these plans? */
+/** Plan name of a live membership with this store, or null. Shown to staff at redemption. */
+export function liveMembership(profile: FirebaseFirestore.DocumentData | undefined, storeId: string): string | null {
+  const sub = profile?.storeSubs?.[storeId];
+  if (!sub || !["active", "trialing"].includes(sub.status)) return null;
+  if (sub.currentPeriodEnd && sub.currentPeriodEnd.toMillis() <= Date.now()) return null;
+  return sub.planName ?? "Member";
+}
+
 export async function hasStorePlan(uid: string, storeId: string, planIds: string[]) {
   const sub = (await db.collection(Col.users).doc(uid).get()).data()?.storeSubs?.[storeId];
   if (!sub || !["active", "trialing"].includes(sub.status) || !planIds.includes(sub.planId)) return false;
   return !sub.currentPeriodEnd || sub.currentPeriodEnd.toMillis() > Date.now();
+}
+
+/**
+ * What this buyer pays, after checking who the deal is for. Members of the store
+ * get `memberPrice` when the deal has a valid one (Stripe needs at least 50 cents).
+ */
+export async function priceForBuyer(uid: string, coupon: FirebaseFirestore.DocumentData): Promise<number> {
+  const price: number = coupon.price ?? 0;
+  if (!coupon.nonMembersOnly && coupon.memberPrice == null) return price;
+  const profile = (await db.collection(Col.users).doc(uid).get()).data();
+  const member = liveMembership(profile, coupon.storeId) !== null;
+  if (coupon.nonMembersOnly && member) {
+    throw new HttpsError("failed-precondition", "This deal is for customers who are not members yet.");
+  }
+  const special: number = coupon.memberPrice ?? 0;
+  return member && special >= 50 && special < price ? special : price;
 }
 
 /** Throws when a deal is for members of the store and this buyer is not one. */

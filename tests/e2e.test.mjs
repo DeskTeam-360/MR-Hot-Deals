@@ -221,3 +221,63 @@ test("admin view of a merchant: may manage staff locations, may not redeem", asy
   await denied(updateDoc(doc(admin.db, "merchantUsers/staff1"), { storeId: "s2" }));
   await denied(admin.call("verifyRedeem", { token: "x", locationId: "l1" }));
 });
+
+test("feedback: private review after redeeming, owner replies", async () => {
+  await aDb.doc("userCoupons/fb1").set({ userId: "shopper1", storeId: "s1", couponId: "c-fb", status: "redeemed", lastRedemptionId: "r-fb" });
+  await aDb.doc("userCoupons/fb2").set({ userId: "shopper1", storeId: "s1", couponId: "c-fb", status: "active" });
+  const review = { userCouponId: "fb1", rating: 4, text: "Nice" };
+
+  await failsWith(shopper.call("submitFeedback", { ...review, userCouponId: "fb2" }), /after redeeming/);
+  await failsWith(shopper.call("submitFeedback", { ...review, rating: 6 }), /1 to 5/);
+  await failsWith(other.call("submitFeedback", review), /not found/i);
+  await shopper.call("submitFeedback", review);
+  await shopper.call("submitFeedback", { ...review, rating: 5 });
+
+  const path = "feedback/fb1";
+  assert.equal((await getDoc(doc(shopper.db, path))).data().rating, 5);
+  assert.ok((await getDoc(doc(owner.db, path))).exists());
+  assert.ok((await getDoc(doc(admin.db, path))).exists());
+  await denied(getDoc(doc(guest.db, path)));
+  await denied(getDoc(doc(staff.db, path)));
+  await denied(getDoc(doc(other.db, path)));
+  await denied(updateDoc(doc(shopper.db, path), { rating: 1 }));
+  await denied(updateDoc(doc(owner.db, path), { reply: "x" }));
+
+  await failsWith(other.call("replyFeedback", { id: "fb1", reply: "hi" }), /not found/i);
+  await failsWith(staff.call("replyFeedback", { id: "fb1", reply: "hi" }), /not allowed/i);
+  await owner.call("replyFeedback", { id: "fb1", reply: "Thank you" });
+  assert.equal((await getDoc(doc(shopper.db, path))).data().reply, "Thank you");
+  await failsWith(shopper.call("submitFeedback", review), /already replied/);
+
+  const mine = await getDocs(query(collection(shopper.db, "feedback"), where("userId", "==", "shopper1")));
+  assert.equal(mine.size, 1);
+});
+
+test("members: owner sees own members, admin sees all, others none", async () => {
+  await aDb.doc("stores/s1").update({ plansAllowed: true });
+  await aDb.doc("users/shopper1").set({ displayName: "Shop Per", email: "shopper1@example.test",
+    storeSubs: { s1: { id: "sub_1", status: "active", planId: "silver", planName: "Silver" } } }, { merge: true });
+
+  const mine = (await owner.call("listStoreMembers", {})).members;
+  assert.equal(mine.length, 1);
+  assert.equal(mine[0].planName, "Silver");
+  assert.equal(mine[0].email, null);
+  assert.equal((await admin.call("listStoreMembers", {})).members[0].email, "shopper1@example.test");
+  assert.equal((await other.call("listStoreMembers", { storeId: "s1" })).members.length, 0);
+  await failsWith(staff.call("listStoreMembers", {}), /not allowed/i);
+});
+
+test("audience: non-member deals refuse members; credit follows the amount paid", async () => {
+  await aDb.doc("users/shopper1").set({ blocked: false }, { merge: true }); // an earlier test blocks this buyer
+  await aDb.doc("coupons/nm").set({ ...baseCoupon, price: 0, status: "published", nonMembersOnly: true });
+  await failsWith(shopper.call("claimCoupon", { couponId: "nm" }), /not members/);
+
+  await aDb.doc("coupons/mp").set({ ...baseCoupon, status: "published", memberPrice: 600 });
+  await aDb.doc("orders/omp").set({ userId: "shopper1", couponId: "mp", storeId: "s1", amount: 600, status: "paid" });
+  await aDb.doc("userCoupons/ump").set({ userId: "shopper1", couponId: "mp", storeId: "s1", orderId: "omp", status: "active" });
+  const { token } = await shopper.call("createRedeemToken", { userCouponId: "ump" });
+  const preview = await staff.call("verifyRedeem", { token, locationId: "l1" });
+  assert.equal(preview.memberPlan, "Silver");
+  const { redemptionId } = await staff.call("confirmRedeem", { redeemId: preview.redeemId, locationId: "l1" });
+  assert.equal((await aDb.doc(`redemptions/${redemptionId}`).get()).data().amountCredited, 480); // 600 less 20%
+});

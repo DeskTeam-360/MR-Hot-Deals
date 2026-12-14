@@ -12,7 +12,7 @@ import { FieldValue, Timestamp, Transaction } from "firebase-admin/firestore";
 import { HttpsError, onCall } from "firebase-functions/v2/https";
 import { Col } from "./collections";
 import { db, isoWeekday, requireRole, requireUser } from "./common";
-import { hasStorePlan } from "./storePlans";
+import { hasStorePlan, liveMembership } from "./storePlans";
 
 const TOKEN_TTL_MS = 60_000;
 /** Time the staff has between scanning and pressing Confirm. */
@@ -136,6 +136,7 @@ export const verifyRedeem = onCall(async (req) => {
     conditions: ctx.coupon.conditions ?? [],
     storeName: ctx.store.name,
     userName: user?.displayName ?? null,
+    memberPlan: liveMembership(user, t.storeId),
   };
 });
 
@@ -160,7 +161,9 @@ export const confirmRedeem = onCall(async (req) => {
     // Paid coupons credit the store once (first redemption), net of commission.
     let credit = 0;
     if ((coupon.price ?? 0) > 0 && !uc.creditedAt) {
-      credit = Math.round(coupon.price * (1 - (store.commissionRate ?? 0.15)));
+      // Credit what was actually paid: members may have paid a lower price.
+      const order = uc.orderId ? (await tx.get(db.collection(Col.orders).doc(uc.orderId))).data() : undefined;
+      credit = Math.round((order?.amount ?? coupon.price) * (1 - (store.commissionRate ?? 0.15)));
     }
 
     const redemptionRef = db.collection(Col.redemptions).doc();

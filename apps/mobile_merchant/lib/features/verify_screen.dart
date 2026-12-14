@@ -66,6 +66,15 @@ class _VerifyScreenState extends State<VerifyScreen> {
                     style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800),
                   ),
                   Text('Customer: ${p['userName'] ?? '-'}'),
+                  if (p['memberPlan'] case final String plan)
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: Chip(
+                        avatar: const Icon(Icons.workspace_premium, color: Color(0xFF1F7A45), size: 18),
+                        label: Text('Member \u00b7 $plan', style: const TextStyle(fontWeight: FontWeight.w800, color: Color(0xFF1F7A45))),
+                        backgroundColor: const Color(0xFFE6F4EC),
+                      ),
+                    ),
                   const SizedBox(height: 16),
                   const Text('Check these conditions:', style: TextStyle(fontWeight: FontWeight.w700)),
                   for (final c in conditions)

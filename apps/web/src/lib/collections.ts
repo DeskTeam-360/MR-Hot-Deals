@@ -13,6 +13,7 @@ export const Col = {
   merchantApplications: "merchantApplications",
   ledger: "ledger",
   payouts: "payouts",
+  feedback: "feedback",
   areas: "areas",
   appConfig: "appConfig",
   notifications: "notifications",

@@ -164,7 +164,9 @@ export function Notice({ tone = "amber", children }: { tone?: "amber" | "red" | 
 }
 
 export function Wordmark({ className = "" }: { className?: string }) {
-  return <span className={`font-black italic tracking-tight text-brand-600 ${className}`}>Mr. Hot Deals</span>;
+  // Height follows the surrounding font size, so callers size it like text.
+  // eslint-disable-next-line @next/next/no-img-element
+  return <img src="/logo_red.png" alt="Mr. Hot Deals" width={800} height={516} className={`inline-block h-[2.6em] w-auto ${className}`} />;
 }
 
 /** Wraps an async action with busy/error state. */

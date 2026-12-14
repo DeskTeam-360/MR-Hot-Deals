@@ -104,6 +104,12 @@ service cloud.firestore {
       allow write: if false;
     }
     match /redeemTokens/{id} { allow read, write: if false; }
+    // Private customer reviews: the author, that store's owner and admins. Written by Cloud Functions.
+    match /feedback/{id} {
+      allow read: if isAdmin() || (signedIn() && resource.data.userId == request.auth.uid)
+                  || (isOwner() && resource.data.storeId == myStore());
+      allow write: if false;
+    }
 
     // ---- Merchant / admin -----------------------------------------------
     match /merchantUsers/{uid} {

@@ -31,7 +31,7 @@ export const setDealPaused = onCall(async (req) => {
   return { status: paused ? "paused" : "published" };
 });
 
-async function pushToOwners(storeId: string, title: string, body: string, skipUid?: string) {
+export async function pushToOwners(storeId: string, title: string, body: string, skipUid?: string) {
   const owners = await db.collection(Col.merchantUsers).where("storeId", "==", storeId).get();
   for (const owner of owners.docs) {
     if (owner.data().role !== "owner" || owner.id === skipUid) continue;
