@@ -6,17 +6,21 @@ import { Stat } from "@/components/ui";
 import { Col } from "@/lib/collections";
 import { fb } from "@/lib/firebase";
 import { useDoc } from "@/lib/hooks";
-import { lastDays } from "@/lib/range";
+
+/** Day id as the server buckets it (platform time zone), not the viewer's clock. */
+const platformDay = (daysAgo = 0) =>
+  new Intl.DateTimeFormat("en-CA", { timeZone: "America/Los_Angeles", year: "numeric", month: "2-digit", day: "2-digit" })
+    .format(new Date(Date.now() - daysAgo * 86_400_000));
 
 /** Admin: how many people are using the apps right now. */
 export function ActivityStats() {
-  const today = lastDays(1).to;
+  const today = platformDay();
   const { data: day } = useDoc<{ activeUsers?: number; activeStaff?: number; newUsers?: number }>(`${Col.statsDaily}/${today}`);
   const [recent, setRecent] = useState<{ week?: number; month?: number }>({});
 
   useEffect(() => {
     const count = (days: number) => getCountFromServer(query(collection(fb().db, Col.visits),
-      where("kind", "==", "customer"), where("day", ">=", lastDays(days).from))).then((r) => r.data().count);
+      where("kind", "==", "customer"), where("day", ">=", platformDay(days - 1)))).then((r) => r.data().count);
     Promise.all([count(7), count(30)]).then(([week, month]) => setRecent({ week, month })).catch(() => undefined);
   }, []);
 
