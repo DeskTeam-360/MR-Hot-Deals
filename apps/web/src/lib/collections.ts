@@ -22,4 +22,4 @@ export const Col = {
 } as const;
 
 export type Role = "admin" | "merchant_owner" | "merchant_staff" | "user";
-export type CouponStatus = "draft" | "pendingReview" | "published" | "rejected" | "ended";
+export type CouponStatus = "draft" | "pendingReview" | "published" | "rejected" | "ended" | "paused";

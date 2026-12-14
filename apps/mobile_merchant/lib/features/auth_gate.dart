@@ -16,26 +16,26 @@ class AuthGate extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => StreamBuilder<User?>(
-        stream: FirebaseAuth.instance.authStateChanges(),
-        builder: (context, snapshot) {
-          if (snapshot.connectionState == ConnectionState.waiting) {
+    stream: FirebaseAuth.instance.authStateChanges(),
+    builder: (context, snapshot) {
+      if (snapshot.connectionState == ConnectionState.waiting) {
+        return const Scaffold(body: Center(child: CircularProgressIndicator()));
+      }
+      final user = snapshot.data;
+      if (user == null) return const LoginScreen();
+      return FutureBuilder<String?>(
+        key: ValueKey(user.uid),
+        future: _storeId(user),
+        builder: (context, claims) {
+          if (claims.connectionState != ConnectionState.done) {
             return const Scaffold(body: Center(child: CircularProgressIndicator()));
           }
-          final user = snapshot.data;
-          if (user == null) return const LoginScreen();
-          return FutureBuilder<String?>(
-            key: ValueKey(user.uid),
-            future: _storeId(user),
-            builder: (context, claims) {
-              if (claims.connectionState != ConnectionState.done) {
-                return const Scaffold(body: Center(child: CircularProgressIndicator()));
-              }
-              if (claims.data == null) return const _NotMerchant();
-              return LocationPickerScreen(storeId: claims.data!);
-            },
-          );
+          if (claims.data == null) return const _NotMerchant();
+          return LocationPickerScreen(storeId: claims.data!);
         },
       );
+    },
+  );
 }
 
 class _NotMerchant extends StatelessWidget {
@@ -43,15 +43,18 @@ class _NotMerchant extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        body: Center(
-          child: Padding(
-            padding: const EdgeInsets.all(32),
-            child: Column(mainAxisSize: MainAxisSize.min, children: [
-              const Text('This account is not a merchant account.', textAlign: TextAlign.center),
-              const SizedBox(height: 16),
-              FilledButton(onPressed: () => FirebaseAuth.instance.signOut(), child: const Text('Sign out')),
-            ]),
-          ),
+    body: Center(
+      child: Padding(
+        padding: const EdgeInsets.all(32),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Text('This account is not a merchant account.', textAlign: TextAlign.center),
+            const SizedBox(height: 16),
+            FilledButton(onPressed: () => FirebaseAuth.instance.signOut(), child: const Text('Sign out')),
+          ],
         ),
-      );
+      ),
+    ),
+  );
 }

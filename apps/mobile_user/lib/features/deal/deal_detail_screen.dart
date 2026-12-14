@@ -59,6 +59,7 @@ class _DealDetailScreenState extends ConsumerState<DealDetailScreen> {
         // Owned deals stay visible even after they leave the public catalog.
         final c = catalog.coupon(widget.couponId) ?? ref.watch(data.couponDocProvider(widget.couponId)).value;
         if (c == null) return goneScreen(context, 'This deal is no longer available.');
+        if (c.status == CouponStatus.paused && owned == null) return goneScreen(context, 'This deal is paused right now.');
         final store = catalog.store(c.storeId);
         final locations = catalog.locationsFor(c);
         final waiting = owned?.nextAvailableAt != null && owned!.nextAvailableAt!.isAfter(DateTime.now());

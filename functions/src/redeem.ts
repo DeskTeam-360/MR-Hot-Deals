@@ -52,7 +52,7 @@ function checkRules(opts: {
   const fail = (msg: string) => { throw new HttpsError("failed-precondition", msg); };
 
   if (uc.status !== "active") fail("Coupon already used or not active.");
-  if (coupon.status !== "published") fail("This deal is no longer available.");
+  if (coupon.status !== "published" && coupon.status !== "paused") fail("This deal is no longer available.");
   if (store.status !== "approved") fail("Store is not active.");
   if (coupon.startAt && coupon.startAt.toDate() > now) fail("Deal has not started yet.");
   if (coupon.endAt && coupon.endAt.toDate() < now) fail("Deal has expired.");

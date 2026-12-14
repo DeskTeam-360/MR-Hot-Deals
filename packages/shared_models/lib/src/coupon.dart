@@ -1,6 +1,6 @@
 import 'converters.dart';
 
-enum CouponStatus { draft, pendingReview, published, rejected, ended }
+enum CouponStatus { draft, pendingReview, published, rejected, ended, paused }
 
 enum DiscountType { percent, fixed, freeItem, bogo }
 

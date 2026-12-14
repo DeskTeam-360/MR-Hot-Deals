@@ -14,3 +14,4 @@ export { sendReminders } from "./reminders";
 export { createSubscription, cancelSubscription, resumeSubscription } from "./subscriptions";
 export { listPaymentMethods, createSetupIntent, setDefaultPaymentMethod, removePaymentMethod, listInvoices } from "./paymentMethods";
 export { adminImportMerchants } from "./importMerchants";
+export { setDealPaused, pushOnRedemption, pushOnDealReview } from "./merchant";

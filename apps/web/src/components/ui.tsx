@@ -115,7 +115,7 @@ export function Badge({ children, tone = "neutral" }: { children: ReactNode; ton
 export const statusTone = (s?: string): Tone =>
   s === "published" || s === "approved" || s === "paid" ? "green"
   : s === "rejected" || s === "suspended" || s === "failed" ? "red"
-  : s === "pendingReview" || s === "submitted" || s === "pending" ? "amber" : "neutral";
+  : s === "paused" || s === "pendingReview" || s === "submitted" || s === "pending" ? "amber" : "neutral";
 
 /** Long tables page themselves; pass pageSize={0} to always show every row (e.g. for printing). */
 export function Table({ head, children, empty, pageSize = 20 }: { head: string[]; children: ReactNode; empty?: boolean; pageSize?: number }) {

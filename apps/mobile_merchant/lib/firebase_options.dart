@@ -55,8 +55,8 @@ class DefaultFirebaseOptions {
   );
 
   static const emulator = FirebaseOptions(
-    apiKey: 'demo-key',
-    appId: '1:1:web:1',
+    apiKey: 'AIzaSyEMULATORONLYxxxxxxxxxxxxxxxxxxxxx', // dummy, emulator only
+    appId: '1:1:android:1',
     messagingSenderId: '1',
     projectId: 'demo-mrhotdeals',
   );

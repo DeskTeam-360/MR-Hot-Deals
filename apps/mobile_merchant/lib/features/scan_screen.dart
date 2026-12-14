@@ -2,7 +2,8 @@ import 'package:cloud_functions/cloud_functions.dart';
 import 'package:flutter/material.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 
-import 'history_screen.dart';
+import '../data/feedback.dart';
+import '../widgets/red_header.dart';
 import 'verify_screen.dart';
 
 /// Scans the user's rotating QR (or accepts the 6-digit fallback code) and
@@ -25,22 +26,28 @@ class _ScanScreenState extends State<ScanScreen> {
     setState(() => _busy = true);
     await _controller.stop();
     try {
-      final res = await FirebaseFunctions.instance
-          .httpsCallable('verifyRedeem')
-          .call({'token': token, 'code': code, 'locationId': widget.locationId});
+      final res = await FirebaseFunctions.instance.httpsCallable('verifyRedeem').call({
+        'token': token,
+        'code': code,
+        'locationId': widget.locationId,
+      });
       if (!mounted) return;
-      await Navigator.of(context).push(MaterialPageRoute(
-          builder: (_) => VerifyScreen(
-              preview: Map<String, dynamic>.from(res.data as Map),
-              locationId: widget.locationId)));
+      await Navigator.of(context).push(
+        MaterialPageRoute(
+          builder: (_) =>
+              VerifyScreen(preview: Map<String, dynamic>.from(res.data as Map), locationId: widget.locationId),
+        ),
+      );
     } on FirebaseFunctionsException catch (e) {
+      redeemFeedback(false);
       if (mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(e.message ?? e.code)));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.message ?? e.code)));
       }
     } finally {
-      if (mounted) setState(() => _busy = false);
-      await _controller.start();
+      if (mounted) {
+        setState(() => _busy = false);
+        await _controller.start();
+      }
     }
   }
 
@@ -50,16 +57,8 @@ class _ScanScreenState extends State<ScanScreen> {
       context: context,
       builder: (ctx) => AlertDialog(
         title: const Text('Enter 6-digit code'),
-        content: TextField(
-            controller: ctrl,
-            keyboardType: TextInputType.number,
-            maxLength: 6,
-            autofocus: true),
-        actions: [
-          TextButton(
-              onPressed: () => Navigator.pop(ctx, ctrl.text),
-              child: const Text('Verify')),
-        ],
+        content: TextField(controller: ctrl, keyboardType: TextInputType.number, maxLength: 6, autofocus: true),
+        actions: [TextButton(onPressed: () => Navigator.pop(ctx, ctrl.text), child: const Text('Verify'))],
       ),
     );
     if (code != null && code.length == 6) await _verify(code: code);
@@ -73,24 +72,46 @@ class _ScanScreenState extends State<ScanScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: const Text('Scan Coupon'), actions: [
-          IconButton(tooltip: 'Enter code', onPressed: _enterCode, icon: const Icon(Icons.dialpad)),
-          IconButton(
-            tooltip: 'History',
-            icon: const Icon(Icons.history),
-            onPressed: () => Navigator.of(context).push(MaterialPageRoute(
-                builder: (_) => HistoryScreen(storeId: widget.storeId, locationId: widget.locationId))),
+    body: Column(
+      children: [
+        RedHeader(
+          title: 'Redeem',
+          trailing: IconButton(
+            tooltip: 'Enter code',
+            onPressed: _enterCode,
+            icon: const Icon(Icons.dialpad, color: Colors.white),
+            style: IconButton.styleFrom(backgroundColor: Colors.white24),
           ),
-        ]),
-        body: Stack(children: [
-          MobileScanner(
-            controller: _controller,
-            onDetect: (capture) {
-              final raw = capture.barcodes.firstOrNull?.rawValue;
-              if (raw != null) _verify(token: raw);
-            },
+        ),
+        Expanded(
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(16),
+              child: Stack(
+                children: [
+                  MobileScanner(
+                    controller: _controller,
+                    onDetect: (capture) {
+                      final raw = capture.barcodes.firstOrNull?.rawValue;
+                      if (raw != null) _verify(token: raw);
+                    },
+                  ),
+                  if (_busy) const Center(child: CircularProgressIndicator()),
+                ],
+              ),
+            ),
           ),
-          if (_busy) const Center(child: CircularProgressIndicator()),
-        ]),
-      );
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+          child: OutlinedButton.icon(
+            onPressed: _enterCode,
+            icon: const Icon(Icons.dialpad),
+            label: const Text('Enter 6-digit code'),
+          ),
+        ),
+      ],
+    ),
+  );
 }

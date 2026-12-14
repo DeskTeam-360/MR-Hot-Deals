@@ -129,7 +129,7 @@ export function CouponForm({ coupon, storeId, mode, onSaved }: {
           </Field>
           <Field label="Status">
             <Select value={f.status} onChange={set("status")}>
-              {["draft", "pendingReview", "published", "rejected", "ended"].map((s) => <option key={s}>{s}</option>)}
+              {["draft", "pendingReview", "published", "paused", "rejected", "ended"].map((s) => <option key={s}>{s}</option>)}
             </Select>
           </Field>
         </>

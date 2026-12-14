@@ -45,7 +45,8 @@ service cloud.firestore {
         allow write: if false;
       }
 
-      allow read: if resource.data.status == 'published' || isAdmin()
+      // 'paused' stays readable so people who saved or claimed the deal can still see it.
+      allow read: if resource.data.status in ['published', 'paused'] || isAdmin()
                   || (isMerchant() && resource.data.storeId == myStore());
       allow write: if isAdmin();
       // Owners create/edit drafts and submit for review; never publish themselves.
