@@ -13,7 +13,20 @@ export const adminListUsers = onCall(async (req) => {
     ? { users: [await auth.getUser(String(req.data.uid))], pageToken: undefined }
     : await auth.listUsers(Math.min(Number(req.data?.pageSize ?? 100), 1000), req.data?.pageToken || undefined);
   const profiles = await Promise.all(page.users.map((u) => db.collection(Col.users).doc(u.uid).get()));
+  // Only for a single user: what they are a member of, past ones included.
+  const memberships = req.data?.uid
+    ? Object.entries((profiles[0]?.data()?.storeSubs ?? {}) as Record<string, any>).map(([storeId, s]) => ({
+      storeId, planName: s.planName ?? null, status: String(s.status), cancelAtPeriodEnd: s.cancelAtPeriodEnd === true,
+      currentPeriodEnd: s.currentPeriodEnd?.toMillis() ?? null,
+    }))
+    : undefined;
+  const platform = req.data?.uid ? profiles[0]?.data()?.subscription : undefined;
   return {
+    memberships,
+    platformMembership: platform ? {
+      plan: platform.plan ?? null, status: String(platform.status), cancelAtPeriodEnd: platform.cancelAtPeriodEnd === true,
+      currentPeriodEnd: platform.currentPeriodEnd?.toMillis() ?? null,
+    } : null,
     nextPageToken: page.pageToken ?? null,
     users: page.users.map((u, i) => {
       const p = profiles[i].data() ?? {};

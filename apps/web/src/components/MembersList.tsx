@@ -1,11 +1,13 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Card, PageTitle, Table } from "@/components/ui";
+import { useAuth } from "@/lib/auth";
 import { call } from "@/lib/firebase";
 
 type Member = {
-  id: string; name: string; email: string | null; storeName: string; planName: string | null;
+  id: string; userId: string | null; name: string; email: string | null; storeName: string; planName: string | null;
   status: string; cancelAtPeriodEnd: boolean; currentPeriodEnd: number | null;
 };
 
@@ -13,6 +15,8 @@ type Member = {
 export function MembersList({ storeId, admin = false }: { storeId?: string | null; admin?: boolean }) {
   const [members, setMembers] = useState<Member[] | null>(null);
   const [error, setError] = useState("");
+  const { role, actingAsAdmin } = useAuth();
+  const canOpen = role === "admin" || actingAsAdmin === true;
 
   useEffect(() => {
     if (!admin && !storeId) return;
@@ -22,7 +26,7 @@ export function MembersList({ storeId, admin = false }: { storeId?: string | nul
   }, [storeId, admin]);
 
   const state = (m: Member) => (m.status === "past_due" ? "Payment failed" : m.cancelAtPeriodEnd ? "Cancelled, ends soon" : "Active");
-  const head = [...(admin ? ["Business"] : []), "Member", "Plan", "Status", "Paid until"];
+  const head = [...(admin ? ["Business"] : []), "Member", "Plan", "Status", "Paid until", ...(canOpen ? [""] : [])];
 
   return (
     <>
@@ -37,6 +41,7 @@ export function MembersList({ storeId, admin = false }: { storeId?: string | nul
               <td>{m.planName ?? "\u2014"}</td>
               <td>{state(m)}</td>
               <td>{m.currentPeriodEnd ? new Date(m.currentPeriodEnd).toLocaleDateString("en-US", { dateStyle: "medium" }) : "\u2014"}</td>
+              {canOpen && <td className="text-right">{m.userId && <Link className="text-sm font-medium text-red-600" href={`/admin/users/${m.userId}`}>Open user</Link>}</td>}
             </tr>
           ))}
         </Table>

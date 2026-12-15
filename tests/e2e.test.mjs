@@ -268,6 +268,9 @@ test("members: owner sees own members, admin sees all, others none", async () =>
   const bare = (await admin.call("listStoreMembers", {})).members[0];
   assert.equal(bare.name, "shopper1");
   assert.equal(bare.email, "shopper1@example.test");
+  assert.equal(bare.userId, "shopper1");
+  const detail = await admin.call("adminListUsers", { uid: "shopper1" });
+  assert.deepEqual(detail.memberships.map((m) => [m.storeId, m.planName, m.status]), [["s1", "Silver", "active"]]);
   assert.equal((await other.call("listStoreMembers", { storeId: "s1" })).members.length, 0);
   await failsWith(staff.call("listStoreMembers", {}), /not allowed/i);
 });

@@ -65,7 +65,7 @@ function Editor({ storeId, initial }: { storeId: string; initial: StorePlan[] })
             <Field label="Billed"><Select value={r.interval} onChange={(e) => patch(i, { interval: e.target.value as Row["interval"] })}>
               <option value="month">Every month</option><option value="year">Every year</option>
             </Select></Field>
-            <div className="md:col-span-3"><Field label="What members get"><Textarea rows={3} maxLength={300} value={r.perks} onChange={(e) => patch(i, { perks: e.target.value })} /></Field></div>
+            <div className="md:col-span-3"><Field label="What members get (one benefit per line, shown on the membership page in the app)"><Textarea rows={5} maxLength={600} placeholder={"10% off every visit\nFree drink on your birthday"} value={r.perks} onChange={(e) => patch(i, { perks: e.target.value })} /></Field></div>
           </div>
         </Card>
       ))}

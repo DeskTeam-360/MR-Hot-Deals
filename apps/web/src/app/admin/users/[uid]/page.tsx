@@ -3,6 +3,7 @@
 import { DateRange } from "@/components/DateRange";
 import { ALL_TIME, inRange, type Range } from "@/lib/range";
 import { orderBy, where, type Timestamp } from "firebase/firestore";
+import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { Badge, Button, Card, ErrorText, PageTitle, Stat, Table, statusTone, useAction } from "@/components/ui";
@@ -13,13 +14,27 @@ import { date, money } from "@/lib/format";
 import { useCollection } from "@/lib/hooks";
 import type { AdminUser } from "@/lib/users";
 
+type Sub = { storeId?: string; planName?: string | null; plan?: string | null; status: string; cancelAtPeriodEnd: boolean; currentPeriodEnd: number | null };
+const subState = (s: Sub) => {
+  if (s.status === "past_due") return "Payment failed";
+  if (s.status !== "active" && s.status !== "trialing") return "Ended";
+  return s.cancelAtPeriodEnd ? "Cancelled, ends soon" : "Active";
+};
+
 export default function UserDetailPage() {
   const { uid } = useParams<{ uid: string }>();
   const { user: me } = useAuth();
   const [u, setU] = useState<AdminUser | null>(null);
+  const [memberships, setMemberships] = useState<Sub[]>([]);
+  const [platform, setPlatform] = useState<Sub | null>(null);
   const [range, setRange] = useState<Range>(ALL_TIME);
   const { busy, error, run } = useAction();
-  const load = useCallback(async () => setU((await call<{ users: AdminUser[] }>("adminListUsers", { uid })).users[0]), [uid]);
+  const load = useCallback(async () => {
+    const r = await call<{ users: AdminUser[]; memberships?: Sub[]; platformMembership?: Sub | null }>("adminListUsers", { uid });
+    setU(r.users[0]);
+    setMemberships(r.memberships ?? []);
+    setPlatform(r.platformMembership ?? null);
+  }, [uid]);
   useEffect(() => { run(load); }, [load]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const { data: allWallet } = useCollection<{ couponId: string; status: string; acquiredAt?: Timestamp; redeemedAt?: Timestamp }>(Col.userCoupons, [where("userId", "==", uid), orderBy("acquiredAt", "desc")], [uid]);
@@ -66,6 +81,18 @@ export default function UserDetailPage() {
         <Stat label="Devices for push" value={u.deviceCount} />
       </div>
       <div className="mb-4"><DateRange value={range} onChange={setRange} /></div>
+      <Card title="Memberships">
+        <Table head={["Business", "Plan", "Status", "Paid until"]} empty={!memberships.length && !platform}>
+          {[...(platform ? [platform] : []), ...memberships].map((s) => (
+            <tr key={s.storeId ?? "platform"}>
+              <td>{s.storeId ? <Link className="font-medium text-red-600" href={`/admin/stores/${s.storeId}`}>{stores.find((x) => x.id === s.storeId)?.name ?? s.storeId}</Link> : "Mr. Hot Deals"}</td>
+              <td>{s.planName ?? s.plan ?? "\u2014"}</td>
+              <td><Badge tone={subState(s) === "Active" ? "green" : "neutral"}>{subState(s)}</Badge></td>
+              <td>{s.currentPeriodEnd ? new Date(s.currentPeriodEnd).toLocaleDateString("en-US", { dateStyle: "medium" }) : "\u2014"}</td>
+            </tr>
+          ))}
+        </Table>
+      </Card>
       <Card title="Wallet">
         <Table head={["Deal", "Status", "Acquired", "Last redeemed"]} empty={!wallet.length}>
           {wallet.map((w) => <tr key={w.id}><td>{title(w.couponId)}</td><td><Badge tone={w.status === "active" ? "green" : "neutral"}>{w.status}</Badge></td><td>{date(w.acquiredAt)}</td><td>{date(w.redeemedAt)}</td></tr>)}

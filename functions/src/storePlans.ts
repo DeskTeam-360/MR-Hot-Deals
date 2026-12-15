@@ -80,7 +80,7 @@ export const saveStorePlans = onCall({ secrets: [STRIPE_SECRET_KEY] }, async (re
       throw new HttpsError("invalid-argument", "Price must be between $1 and $1,000.");
     }
     const id = typeof p.id === "string" && old.has(p.id) ? p.id : randomBytes(6).toString("hex");
-    return { id, name, cents, interval: p.interval === "year" ? "year" : "month", perks: String(p.perks ?? "").trim().slice(0, 300) };
+    return { id, name, cents, interval: p.interval === "year" ? "year" : "month", perks: String(p.perks ?? "").trim().slice(0, 600) };
   });
   if (new Set(plans.map((p) => p.id)).size !== plans.length) throw new HttpsError("invalid-argument", "Duplicate plan.");
 

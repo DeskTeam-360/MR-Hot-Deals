@@ -79,3 +79,19 @@ final membershipRequiredProvider = Provider<bool>((ref) {
   if (cfg == null || !cfg.enabled) return false;
   return !ref.watch(membershipProvider).active;
 });
+
+/// Store memberships that still exist (paying, or waiting for a payment), raw by store id.
+Map<String, Map<String, dynamic>> liveStoreSubs(Map<String, dynamic>? user) {
+  final subs = user?['storeSubs'];
+  if (subs is! Map) return const {};
+  return {
+    for (final e in subs.entries)
+      if (e.value is Map && const ['active', 'trialing', 'past_due'].contains(e.value['status']))
+        e.key as String: Map<String, dynamic>.from(e.value as Map),
+  };
+}
+
+String membershipState(Map<String, dynamic> sub) {
+  if (sub['status'] == 'past_due') return 'Payment failed';
+  return sub['cancelAtPeriodEnd'] == true ? 'Cancelled, ends soon' : 'Active';
+}

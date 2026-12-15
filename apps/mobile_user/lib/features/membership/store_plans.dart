@@ -55,26 +55,6 @@ class _StorePlansState extends ConsumerState<StorePlans> {
     });
   }
 
-  Future<void> _setCancel(bool cancel) async {
-    if (cancel) {
-      final ok = await showDialog<bool>(
-        context: context,
-        builder: (ctx) => AlertDialog(
-          title: const Text('Cancel membership?'),
-          content: const Text('You keep your benefits until the end of the paid period and will not be charged again.'),
-          actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Keep it')),
-            FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Cancel membership')),
-          ],
-        ),
-      );
-      if (ok != true) return;
-    }
-    await _run(() async => FirebaseFunctions.instance
-        .httpsCallable(cancel ? 'cancelStoreSubscription' : 'resumeStoreSubscription')
-        .call({'storeId': widget.store.id}));
-  }
-
   @override
   Widget build(BuildContext context) {
     final store = widget.store;
@@ -121,9 +101,7 @@ class _StorePlansState extends ConsumerState<StorePlans> {
       Text(m.cancelAtPeriodEnd ? 'Cancelled. Benefits end $date.' : 'You are a member. Renews $date.',
           style: const TextStyle(color: Color(0xFF1F7A45), fontWeight: FontWeight.w700)),
       const SizedBox(height: 8),
-      m.cancelAtPeriodEnd
-          ? FilledButton(onPressed: _busy ? null : () => _setCancel(false), child: const Text('Keep my membership'))
-          : OutlinedButton(onPressed: _busy ? null : () => _setCancel(true), child: const Text('Cancel membership', style: TextStyle(color: AppColors.red))),
+      OutlinedButton(onPressed: () => context.push('/memberships/${widget.store.id}'), child: const Text('View membership')),
     ]);
   }
 }

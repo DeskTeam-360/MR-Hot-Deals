@@ -29,6 +29,7 @@ export const listStoreMembers = onCall(async (req) => {
       const handle = who.email ? `${who.email.slice(0, 3)}***` : null;
       members.push({
         id: `${store.id}_${user.id}`,
+        userId: admin ? user.id : null,
         name: who.name ?? handle ?? "Customer",
         // Contact details stay with the platform.
         email: admin ? who.email : null,

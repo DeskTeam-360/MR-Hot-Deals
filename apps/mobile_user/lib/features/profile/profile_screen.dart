@@ -196,15 +196,18 @@ class ProfileScreen extends ConsumerWidget {
                   },
                 ),
                 // Members keep the entry even when memberships are switched off, so they can cancel.
-                if (ref.watch(membershipConfigProvider).value?.enabled == true || ref.watch(membershipProvider).active)
+                if (ref.watch(membershipConfigProvider).value?.enabled == true ||
+                    ref.watch(membershipProvider).active ||
+                    liveStoreSubs(ref.watch(userDocProvider).value).isNotEmpty)
                   ListTile(
                     leading: const Icon(Icons.workspace_premium_outlined, color: AppColors.red),
-                    title: const Text('Membership', style: TextStyle(fontWeight: FontWeight.w700)),
-                    subtitle: Text(ref.watch(membershipProvider).active
-                        ? (ref.watch(membershipProvider).cancelAtPeriodEnd ? 'Cancelled \u00b7 ends soon' : 'Active')
-                        : 'Not a member yet'),
+                    title: const Text('My memberships', style: TextStyle(fontWeight: FontWeight.w700)),
+                    subtitle: Text(() {
+                      final n = liveStoreSubs(ref.watch(userDocProvider).value).length + (ref.watch(membershipProvider).active ? 1 : 0);
+                      return n == 0 ? 'Not a member yet' : '$n membership${n == 1 ? '' : 's'}';
+                    }()),
                     trailing: const Icon(Icons.chevron_right),
-                    onTap: () => context.push('/membership'),
+                    onTap: () => context.push('/memberships'),
                   ),
                 ListTile(
                   leading: const Icon(Icons.credit_card, color: AppColors.red),
