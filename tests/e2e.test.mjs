@@ -263,6 +263,11 @@ test("members: owner sees own members, admin sees all, others none", async () =>
   assert.equal(mine[0].planName, "Silver");
   assert.equal(mine[0].email, null);
   assert.equal((await admin.call("listStoreMembers", {})).members[0].email, "shopper1@example.test");
+  // A profile without name or email still resolves to the account.
+  await aDb.doc("users/shopper1").update({ displayName: null, email: null });
+  const bare = (await admin.call("listStoreMembers", {})).members[0];
+  assert.equal(bare.name, "shopper1");
+  assert.equal(bare.email, "shopper1@example.test");
   assert.equal((await other.call("listStoreMembers", { storeId: "s1" })).members.length, 0);
   await failsWith(staff.call("listStoreMembers", {}), /not allowed/i);
 });

@@ -11,7 +11,7 @@ import { randomBytes, randomInt } from "node:crypto";
 import { FieldValue, Timestamp, Transaction } from "firebase-admin/firestore";
 import { HttpsError, onCall } from "firebase-functions/v2/https";
 import { Col } from "./collections";
-import { db, isoWeekday, requireRole, requireUser } from "./common";
+import { buyerIdentity, db, isoWeekday, requireRole, requireUser } from "./common";
 import { hasStorePlan, liveMembership } from "./storePlans";
 
 const TOKEN_TTL_MS = 60_000;
@@ -135,7 +135,7 @@ export const verifyRedeem = onCall(async (req) => {
     couponTitle: ctx.coupon.title,
     conditions: ctx.coupon.conditions ?? [],
     storeName: ctx.store.name,
-    userName: user?.displayName ?? null,
+    userName: (await buyerIdentity(t.userId, user)).name,
     memberPlan: liveMembership(user, t.storeId),
   };
 });

@@ -8,7 +8,7 @@ import { getMessaging } from "firebase-admin/messaging";
 import { HttpsError, onCall } from "firebase-functions/v2/https";
 import { audit } from "./audit";
 import { Col } from "./collections";
-import { db, requireRole, requireUser } from "./common";
+import { buyerIdentity, db, requireRole, requireUser } from "./common";
 import { pushToOwners } from "./merchant";
 
 const MAX = 1000;
@@ -23,6 +23,7 @@ export const submitFeedback = onCall(async (req) => {
   if (text.length > MAX) throw new HttpsError("invalid-argument", `Keep it under ${MAX} characters.`);
 
   const ref = db.collection(Col.feedback).doc(userCouponId);
+  const who = await buyerIdentity(uid, (await db.collection(Col.users).doc(uid).get()).data());
   const storeId = await db.runTransaction(async (tx) => {
     const uc = (await tx.get(db.collection(Col.userCoupons).doc(userCouponId))).data();
     if (!uc || uc.userId !== uid) throw new HttpsError("not-found", "Deal not found.");
@@ -30,11 +31,10 @@ export const submitFeedback = onCall(async (req) => {
     const existing = (await tx.get(ref)).data();
     if (existing?.reply) throw new HttpsError("failed-precondition", "The store already replied to this review.");
     const coupon = (await tx.get(db.collection(Col.coupons).doc(uc.couponId))).data();
-    const user = (await tx.get(db.collection(Col.users).doc(uid))).data();
     tx.set(ref, {
       userId: uid,
       // First name only: the store does not need more than that.
-      userName: String(user?.displayName ?? "").trim().split(/\s+/)[0] || "Customer",
+      userName: who.name?.split(/\s+/)[0] ?? "Customer",
       storeId: uc.storeId, couponId: uc.couponId, couponTitle: coupon?.title ?? "Deal",
       rating, text, createdAt: existing?.createdAt ?? FieldValue.serverTimestamp(),
     });

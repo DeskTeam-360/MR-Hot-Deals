@@ -4,7 +4,7 @@
  */
 import { HttpsError, onCall } from "firebase-functions/v2/https";
 import { Col } from "./collections";
-import { db, requireRole } from "./common";
+import { buyerIdentity, db, requireRole } from "./common";
 
 const LIVE = ["active", "trialing", "past_due"];
 
@@ -24,11 +24,14 @@ export const listStoreMembers = onCall(async (req) => {
     const users = await db.collection(Col.users).where(`storeSubs.${store.id}.status`, "in", LIVE).get();
     for (const user of users.docs) {
       const sub = user.data().storeSubs[store.id];
+      const who = await buyerIdentity(user.id, user.data());
+      // Without a name, the start of the email still tells members apart.
+      const handle = who.email ? `${who.email.slice(0, 3)}***` : null;
       members.push({
         id: `${store.id}_${user.id}`,
-        name: String(user.data().displayName ?? "").trim() || "Customer",
+        name: who.name ?? handle ?? "Customer",
         // Contact details stay with the platform.
-        email: admin ? (user.data().email ?? null) : null,
+        email: admin ? who.email : null,
         storeId: store.id,
         storeName: String(store.data()?.name ?? store.id),
         planName: sub.planName ?? null,

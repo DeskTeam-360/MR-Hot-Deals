@@ -23,6 +23,16 @@ export function requireRole(req: CallableRequest, ...roles: Role[]) {
   return { uid, role, storeId: req.auth!.token.storeId as string | undefined };
 }
 
+/**
+ * Who a buyer is. The sign-in account is the source of truth: the profile
+ * document may have been created without a name or email, or hold an old name.
+ */
+export async function buyerIdentity(uid: string, profile: FirebaseFirestore.DocumentData | undefined) {
+  const account = await auth.getUser(uid).catch(() => null);
+  const name = String(account?.displayName || profile?.displayName || profile?.name || "").trim();
+  return { name: name || null, email: (account?.email ?? profile?.email ?? null) as string | null };
+}
+
 /** ISO weekday (1=Mon..7=Sun) in the store's timezone. */
 export function isoWeekday(date: Date, timeZone: string): number {
   const short = new Intl.DateTimeFormat("en-US", { weekday: "short", timeZone }).format(date);

@@ -266,7 +266,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
       final u = FirebaseAuth.instance.currentUser;
       await u?.updateDisplayName(_name.text.trim());
       if (u != null) {
-        await FirebaseFirestore.instance.collection('users').doc(u.uid).set({'name': _name.text.trim(), 'phone': _phone.text.trim()}, SetOptions(merge: true));
+        await FirebaseFirestore.instance.collection('users').doc(u.uid).set({'displayName': _name.text.trim(), 'phone': _phone.text.trim()}, SetOptions(merge: true));
       }
       ref.invalidate(authProvider);
       if (mounted) context.pop();
