@@ -26,6 +26,15 @@ class DealDetailScreen extends ConsumerStatefulWidget {
 class _DealDetailScreenState extends ConsumerState<DealDetailScreen> {
   bool _busy = false;
 
+  @override
+  void initState() {
+    super.initState();
+    // For the business's deal statistics; a failure is nobody's problem.
+    if (ref.read(data.authProvider).value != null) {
+      FirebaseFunctions.instance.httpsCallable('trackDealView').call({'couponId': widget.couponId}).ignore();
+    }
+  }
+
   void _say(String message) => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
 
   Future<void> _run(Future<void> Function() action) async {

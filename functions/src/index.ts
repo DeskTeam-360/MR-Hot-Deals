@@ -19,3 +19,4 @@ export { setDealPaused, pushOnRedemption, pushOnDealReview } from "./merchant";
 export { submitFeedback, replyFeedback } from "./feedback";
 export { listStoreMembers } from "./members";
 export { trackVisit } from "./visits";
+export { sendStoreMessage, trackDealView, trackStoreView, dealStats, membershipReport } from "./storeTools";

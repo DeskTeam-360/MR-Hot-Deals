@@ -2,6 +2,7 @@ import 'package:cloud_functions/cloud_functions.dart';
 import 'package:flutter/material.dart';
 
 import '../widgets/red_header.dart';
+import 'owner_tools.dart';
 
 /// Owner only: customers who currently have a membership with this business.
 class MembersScreen extends StatefulWidget {
@@ -12,7 +13,9 @@ class MembersScreen extends StatefulWidget {
 }
 
 class _MembersScreenState extends State<MembersScreen> {
-  late final _members = FirebaseFunctions.instance.httpsCallable('listStoreMembers').call();
+  late final Future<Object?> _members = sampleData.value != null
+      ? Future.value({'members': sampleData.value!['members']})
+      : FirebaseFunctions.instance.httpsCallable('listStoreMembers').call().then((r) => r.data);
 
   @override
   Widget build(BuildContext context) => Scaffold(
@@ -24,7 +27,7 @@ class _MembersScreenState extends State<MembersScreen> {
               builder: (context, snap) {
                 if (snap.hasError) return const Center(child: Text('Could not load the members.'));
                 if (!snap.hasData) return const Center(child: CircularProgressIndicator());
-                final list = (snap.data!.data as Map)['members'] as List;
+                final list = (snap.data as Map)['members'] as List;
                 if (list.isEmpty) return const Center(child: Text('No members yet.'));
                 return ListView(padding: const EdgeInsets.all(16), children: [
                   for (final m in list.cast<Map>())

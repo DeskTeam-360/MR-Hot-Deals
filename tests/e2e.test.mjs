@@ -300,3 +300,44 @@ test("visits: counted once a day, by kind; admin only reads them", async () => {
   assert.equal((await getDoc(doc(admin.db, "visits/shopper1"))).data().kind, "customer");
   await denied(getDoc(doc(shopper.db, "visits/shopper1")));
 });
+
+test("owner tools: messages, deal stats and membership report are owner-only", async () => {
+  await aDb.doc("users/shopper1").set({ blocked: false, dealAlerts: true }, { merge: true });
+  const msg = { title: "Happy hour", body: "Come by at 5", audience: "members" };
+  await denied(staff.call("sendStoreMessage", msg));
+  await denied(staff.call("dealStats", {}));
+  await denied(staff.call("membershipReport", {}));
+  await denied(staff.call("saveStorePlans", { plans: [] }));
+  await failsWith(other.call("sendStoreMessage", msg), /nobody to send/);
+
+  assert.equal((await owner.call("sendStoreMessage", msg)).recipients, 1);
+  const inbox = await getDocs(query(collection(shopper.db, "notifications"), where("userId", "==", "shopper1")));
+  assert.ok(inbox.docs.some((d) => d.data().title === "Joe Sushi: Happy hour"));
+  await failsWith(owner.call("sendStoreMessage", { ...msg, audience: "nonMembers" }), /only message your members/);
+  await owner.call("sendStoreMessage", msg);
+  await failsWith(owner.call("sendStoreMessage", msg), /messages a day/);
+
+  await aDb.doc("coupons/seen").set({ ...baseCoupon, status: "published" });
+  assert.equal((await shopper.call("trackDealView", { couponId: "seen" })).counted, true);
+  assert.equal((await shopper.call("trackDealView", { couponId: "seen" })).counted, false);
+  assert.equal((await owner.call("trackDealView", { couponId: "seen" })).counted, false);
+  assert.equal((await shopper.call("trackStoreView", { storeId: "s1" })).counted, true);
+  assert.equal((await shopper.call("trackStoreView", { storeId: "s1" })).counted, false);
+  const { deals, trend, storeViews } = await owner.call("dealStats", {});
+  assert.equal(storeViews, 1);
+  assert.equal(deals.find((d) => d.id === "seen").visitors, 1);
+  assert.equal(trend.at(-1).storeViews, 1);
+  assert.equal(trend.length, 14);
+  assert.equal(trend.at(-1).views, 1);
+  assert.ok(trend.at(-1).redeemed >= 1);
+  assert.equal(deals.find((d) => d.id === "seen").views, 1);
+  const mp = deals.find((d) => d.id === "mp");
+  assert.deepEqual([mp.claimed, mp.bought, mp.redeemed], [0, 1, 1]);
+
+  await aDb.doc("ledger/sub_test").set({ storeId: "s1", type: "subscription_credit", amount: 425, createdAt: new Date() });
+  await aDb.doc("membershipEvents/x_joined").set({ storeId: "s1", type: "joined", at: new Date() });
+  const report = await owner.call("membershipReport", {});
+  assert.equal(report.active, 1);
+  assert.equal(report.months[0].revenue, 425);
+  assert.equal(report.months[0].joined, 1);
+});

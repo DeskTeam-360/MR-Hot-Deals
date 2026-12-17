@@ -33,7 +33,7 @@ export function MembersList({ storeId, admin = false }: { storeId?: string | nul
       <PageTitle description={members ? `${members.length} current member${members.length === 1 ? "" : "s"}` : "Loading\u2026"}>Members</PageTitle>
       {error && <p className="mb-4 text-sm text-red-600">{error}</p>}
       <Card>
-        <Table head={head} empty={!members?.length}>
+        <Table head={head} empty={!!members && !members.length}>
           {(members ?? []).map((m) => (
             <tr key={m.id}>
               {admin && <td>{m.storeName}</td>}

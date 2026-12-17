@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 
 import '../data/push.dart';
 import 'account_screen.dart';
+import 'dashboard_screen.dart';
 import 'deals_screen.dart';
 import 'history_screen.dart';
 import 'scan_screen.dart';
@@ -49,15 +50,17 @@ class _MerchantHomeState extends State<MerchantHome> {
   @override
   Widget build(BuildContext context) => Scaffold(
     body: switch (_tab) {
-      0 => ScanScreen(storeId: widget.storeId, locationId: widget.locationId),
-      1 => HistoryScreen(storeId: widget.storeId, locationId: widget.locationId),
-      2 => DealsScreen(storeId: widget.storeId),
+      0 => DashboardScreen(storeId: widget.storeId, locationId: widget.locationId, onScan: () => setState(() => _tab = 1)),
+      1 => ScanScreen(storeId: widget.storeId, locationId: widget.locationId),
+      2 => HistoryScreen(storeId: widget.storeId, locationId: widget.locationId),
+      3 => DealsScreen(storeId: widget.storeId),
       _ => AccountScreen(storeId: widget.storeId, locationName: widget.locationName),
     },
     bottomNavigationBar: NavigationBar(
       selectedIndex: _tab,
       onDestinationSelected: (i) => setState(() => _tab = i),
       destinations: const [
+        NavigationDestination(icon: Icon(Icons.dashboard_outlined), label: 'Dashboard'),
         NavigationDestination(icon: Icon(Icons.qr_code_scanner), label: 'Redeem'),
         NavigationDestination(icon: Icon(Icons.history), label: 'History'),
         NavigationDestination(icon: Icon(Icons.local_offer_outlined), label: 'Deals'),

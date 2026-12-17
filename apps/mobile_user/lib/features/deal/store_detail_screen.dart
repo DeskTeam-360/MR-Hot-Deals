@@ -1,3 +1,5 @@
+import 'package:cloud_functions/cloud_functions.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shared_models/shared_models.dart';
@@ -24,6 +26,15 @@ class StoreDetailScreen extends StatefulWidget {
 
 class _StoreDetailScreenState extends State<StoreDetailScreen> {
   bool _allLocations = false;
+
+  @override
+  void initState() {
+    super.initState();
+    // For the business's statistics; a failure is nobody's problem.
+    if (FirebaseAuth.instance.currentUser != null) {
+      FirebaseFunctions.instance.httpsCallable('trackStoreView').call({'storeId': widget.storeId}).ignore();
+    }
+  }
 
   @override
   Widget build(BuildContext context) => Scaffold(

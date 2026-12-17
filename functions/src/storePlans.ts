@@ -189,6 +189,18 @@ export async function syncStoreSubscription(sub: Stripe.Subscription) {
   const live = ["active", "trialing"];
   // Late events of an older, abandoned checkout must not replace a live membership.
   if (current && current.id !== sub.id && live.includes(current.status) && !live.includes(sub.status)) return;
+  // History for the owner's membership report. One event per subscription and kind.
+  const events = db.collection("membershipEvents");
+  if (live.includes(sub.status)) {
+    await events.doc(`${sub.id}_joined`).create({ storeId, type: "joined", at: FieldValue.serverTimestamp() }).catch(() => undefined);
+  }
+  if (sub.status === "canceled" || (live.includes(sub.status) && sub.cancel_at_period_end)) {
+    if (current?.id === sub.id) {
+      await events.doc(`${sub.id}_cancelled`).create({ storeId, type: "cancelled", at: FieldValue.serverTimestamp() }).catch(() => undefined);
+    }
+  } else if (live.includes(sub.status)) {
+    await events.doc(`${sub.id}_cancelled`).delete(); // resumed
+  }
   const item = sub.items.data[0];
   await ref.set({
     storeSubs: {

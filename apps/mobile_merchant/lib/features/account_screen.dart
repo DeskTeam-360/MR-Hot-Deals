@@ -7,6 +7,7 @@ import '../data/push.dart';
 import '../widgets/red_header.dart';
 import 'balance_screen.dart';
 import 'members_screen.dart';
+import 'owner_tools.dart';
 import 'reviews_screen.dart';
 
 /// Who is signed in, which branch they are working at, and sign out.
@@ -122,6 +123,34 @@ class _AccountScreenState extends State<AccountScreen> {
                             trailing: const Icon(Icons.chevron_right),
                             onTap: () => Navigator.of(context)
                                 .push(MaterialPageRoute(builder: (_) => const MembersScreen())),
+                          ),
+                          ListTile(
+                            leading: const Icon(Icons.card_membership),
+                            title: const Text('Membership plans'),
+                            trailing: const Icon(Icons.chevron_right),
+                            onTap: () => Navigator.of(context)
+                                .push(MaterialPageRoute(builder: (_) => PlansScreen(storeId: widget.storeId))),
+                          ),
+                          ListTile(
+                            leading: const Icon(Icons.insights),
+                            title: const Text('Membership report'),
+                            trailing: const Icon(Icons.chevron_right),
+                            onTap: () => Navigator.of(context)
+                                .push(MaterialPageRoute(builder: (_) => const MembershipReportScreen())),
+                          ),
+                          ListTile(
+                            leading: const Icon(Icons.bar_chart),
+                            title: const Text('Deal statistics'),
+                            trailing: const Icon(Icons.chevron_right),
+                            onTap: () => Navigator.of(context)
+                                .push(MaterialPageRoute(builder: (_) => const DealStatsScreen())),
+                          ),
+                          ListTile(
+                            leading: const Icon(Icons.campaign_outlined),
+                            title: const Text('Send notification'),
+                            trailing: const Icon(Icons.chevron_right),
+                            onTap: () => Navigator.of(context)
+                                .push(MaterialPageRoute(builder: (_) => const SendMessageScreen())),
                           ),
                           ListTile(
                             leading: const Icon(Icons.reviews_outlined),

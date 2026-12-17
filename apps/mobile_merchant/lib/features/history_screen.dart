@@ -5,6 +5,7 @@ import 'package:shared_models/shared_models.dart';
 
 import '../core/theme.dart';
 import '../widgets/red_header.dart';
+import 'owner_tools.dart';
 
 /// Recent redemptions at this branch, grouped by day.
 class HistoryScreen extends StatefulWidget {
@@ -34,13 +35,51 @@ class _HistoryScreenState extends State<HistoryScreen> {
       .then((d) => d.data()?['title'] as String? ?? 'Deal')
       .catchError((_) => 'Deal');
 
+  Widget _sampleList(List rows) {
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final weekAgo = DateTime(now.year, now.month, now.day - 6);
+    DateTime at(Object? r) => (r as Map)['at'] as DateTime;
+    final todayCount = rows.where((r) => !at(r).isBefore(today)).length;
+    final items = <Widget>[
+      Padding(
+        padding: const EdgeInsets.all(12),
+        child: Row(children: [
+          _Stat('Today', '$todayCount'),
+          const SizedBox(width: 8),
+          _Stat('Credit today', '\$${(todayCount * 4.25).toStringAsFixed(2)}'),
+          const SizedBox(width: 8),
+          _Stat('Last 7 days', '${rows.where((r) => !at(r).isBefore(weekAgo)).length}'),
+        ]),
+      ),
+    ];
+    String? day;
+    for (final r in rows.cast<Map>()) {
+      final when = at(r);
+      final label = !when.isBefore(today) ? 'Today' : MaterialLocalizations.of(context).formatMediumDate(when);
+      if (label != day) {
+        day = label;
+        items.add(Padding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+          child: Text(label, style: const TextStyle(fontWeight: FontWeight.w700)),
+        ));
+      }
+      items.add(_RowCard(ListTile(
+        leading: const Icon(Icons.check_circle, color: Colors.green),
+        title: Text('${r['title']}'),
+        subtitle: Text(TimeOfDay.fromDateTime(when).format(context) + (r['mine'] == true ? ' · by you' : '')),
+      )));
+    }
+    return ListView(padding: const EdgeInsets.fromLTRB(4, 4, 4, 16), children: items);
+  }
+
   @override
   Widget build(BuildContext context) => Scaffold(
     body: Column(
       children: [
         const RedHeader(title: 'History'),
         Expanded(
-          child: StreamBuilder(
+          child: sampleData.value != null ? _sampleList(sampleData.value!['history'] as List) : StreamBuilder(
             stream: _rows,
             builder: (context, snapshot) {
               if (snapshot.hasError) return const Center(child: Text('Could not load the history.'));
