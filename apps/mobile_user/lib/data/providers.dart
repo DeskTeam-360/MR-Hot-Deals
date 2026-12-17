@@ -201,7 +201,7 @@ final walletProvider = StreamProvider<List<UserCoupon>>((ref) {
 final totalSavingsProvider = Provider<int>((ref) {
   final wallet = ref.watch(walletProvider).value ?? const <UserCoupon>[];
   var total = 0;
-  for (final w in wallet.where((w) => w.status == UserCouponStatus.redeemed)) {
+  for (final w in wallet.where((w) => w.status == UserCouponStatus.redeemed || w.redeemedAt != null)) {
     total += ref.watch(couponDocProvider(w.couponId)).value?.saving ?? 0;
   }
   return total;

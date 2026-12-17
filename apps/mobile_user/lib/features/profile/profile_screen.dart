@@ -176,13 +176,13 @@ class ProfileScreen extends ConsumerWidget {
               child: Column(children: [
                 ListTile(
                   title: const Text('Home area', style: TextStyle(fontWeight: FontWeight.w700)),
-                  subtitle: Text('${areaName ?? 'All areas'} · used when location is off'),
+                  subtitle: Text(areaName == null ? 'Not picked · deals follow your location' : '$areaName · deals shown here'),
                   trailing: const Icon(Icons.chevron_right),
                   onTap: () => showAreaSheet(context, ref),
                 ),
                 SwitchListTile(
                   title: const Text('Location sharing', style: TextStyle(fontWeight: FontWeight.w700)),
-                  subtitle: Text(sharing ? 'On \u00b7 showing deals near you' : 'Off \u00b7 using your home area'),
+                  subtitle: Text(!sharing ? 'Off \u00b7 using your home area' : areaName == null ? 'On \u00b7 showing deals near you' : 'On \u00b7 used when no home area is picked'),
                   value: sharing,
                   onChanged: (v) => ref.read(locationSharingProvider.notifier).set(v),
                 ),

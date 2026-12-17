@@ -111,9 +111,9 @@ class Catalog {
       area == null ||
       (l.hasCoordinates && haversineKm(area!.lat, area!.lng, l.lat, l.lng) <= area!.radiusKm);
 
-  /// Km from the user (or the area centre) to the closest branch.
+  /// Km to the closest branch: from the area picked by hand, else from the user's location.
   double? distanceTo(String storeId) {
-    final from = position ?? (area == null ? null : (lat: area!.lat, lng: area!.lng));
+    final from = area != null ? (lat: area!.lat, lng: area!.lng) : position;
     if (from == null) return null;
     double? best;
     for (final l in locationsOf(storeId).where((l) => l.hasCoordinates)) {

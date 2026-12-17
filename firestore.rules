@@ -60,6 +60,7 @@ service cloud.firestore {
                       (request.resource.data.storeId == myStore()
                         && request.resource.data.status in ['draft', 'pendingReview', 'ended']
                         && request.resource.data.usedCount == resource.data.usedCount
+                  && request.resource.data.get('soldCount', 0) == resource.data.get('soldCount', 0)
                         && request.resource.data.get('hasPendingChanges', false) == resource.data.get('hasPendingChanges', false))
                       || (resource.data.status == 'published'
                         && onlyChanges(['pendingChanges', 'hasPendingChanges'])
@@ -112,6 +113,7 @@ service cloud.firestore {
       allow write: if false;
     }
     match /redeemTokens/{id} { allow read, write: if false; }
+    match /redeemAttempts/{id} { allow read, write: if false; }
     // Private customer reviews: the author, that store's owner and admins. Written by Cloud Functions.
     match /feedback/{id} {
       allow read: if isAdmin() || (signedIn() && resource.data.userId == request.auth.uid)

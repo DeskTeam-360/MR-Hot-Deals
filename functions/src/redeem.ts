@@ -18,6 +18,8 @@ const TOKEN_TTL_MS = 60_000;
 /** Time the staff has between scanning and pressing Confirm. */
 const CONFIRM_GRACE_MS = 5 * 60_000;
 const DEFAULT_TZ = "America/Los_Angeles";
+const MAX_WRONG_CODES = 10;
+const ATTEMPT_WINDOW_MS = 10 * 60_000;
 
 type Doc = FirebaseFirestore.DocumentData;
 
@@ -28,6 +30,9 @@ export const createRedeemToken = onCall(async (req) => {
   const uc = ucSnap.data();
   if (!uc || uc.userId !== uid) throw new HttpsError("not-found", "Coupon not found.");
   if (uc.status !== "active") throw new HttpsError("failed-precondition", "Coupon is not active.");
+  if (!(await db.collection(Col.coupons).doc(uc.couponId).get()).exists) {
+    throw new HttpsError("failed-precondition", "This deal was removed. Ask Mr. Hot Deals about a refund.");
+  }
   if ((await db.collection(Col.users).doc(uid).get()).data()?.blocked) throw new HttpsError("permission-denied", "Account blocked.");
 
   const token = randomBytes(24).toString("base64url");
@@ -57,7 +62,7 @@ function checkRules(opts: {
   if (store.status !== "approved") fail("Store is not active.");
   if (coupon.startAt && coupon.startAt.toDate() > now) fail("Deal has not started yet.");
   if (coupon.endAt && coupon.endAt.toDate() < now) fail("Deal has expired.");
-  if (coupon.quota != null && (coupon.usedCount ?? 0) >= coupon.quota) fail("Deal is sold out.");
+  // The quota is spent when a coupon is sold or claimed; holders may always redeem theirs.
 
   const locs: string[] = coupon.locationIds ?? [];
   if (locs.length && !locs.includes(locationId)) fail("Not valid at this location.");
@@ -79,6 +84,9 @@ async function loadContext(tx: Transaction | null, userCouponId: string) {
   const couponRef = db.collection(Col.coupons).doc(uc.couponId);
   const storeRef = db.collection(Col.stores).doc(uc.storeId);
   const [couponSnap, storeSnap] = await Promise.all([get(couponRef), get(storeRef)]);
+  // A deal or store moved to trash: say so instead of failing with an internal error.
+  if (!couponSnap.exists) throw new HttpsError("failed-precondition", "This deal was removed. Ask Mr. Hot Deals about a refund.");
+  if (!storeSnap.exists) throw new HttpsError("failed-precondition", "Store is not active.");
   return { ucRef, uc, couponRef, coupon: couponSnap.data()!, storeRef, store: storeSnap.data()! };
 }
 
@@ -101,12 +109,22 @@ export const verifyRedeem = onCall(async (req) => {
   if (req.data?.token) {
     tokenRef = db.collection(Col.redeemTokens).doc(String(req.data.token));
   } else if (req.data?.code) {
+    // Wrong codes are limited per staff account, so codes can't be guessed.
+    const tries = db.collection("redeemAttempts").doc(uid);
+    const t = (await tries.get()).data();
+    const fresh = t && t.since.toMillis() > Date.now() - ATTEMPT_WINDOW_MS;
+    if (fresh && t.count >= MAX_WRONG_CODES) {
+      throw new HttpsError("resource-exhausted", "Too many wrong codes. Wait 10 minutes or scan the QR instead.");
+    }
     const q = await db.collection(Col.redeemTokens)
       .where("storeId", "==", storeId)
       .where("code", "==", String(req.data.code))
       .where("expiresAt", ">", Timestamp.now())
       .limit(1).get();
-    if (q.empty) throw new HttpsError("not-found", "Invalid or expired code.");
+    if (q.empty) {
+      await tries.set(fresh ? { count: FieldValue.increment(1) } : { count: 1, since: Timestamp.now() }, { merge: true });
+      throw new HttpsError("not-found", "Invalid or expired code.");
+    }
     tokenRef = q.docs[0].ref;
   } else {
     throw new HttpsError("invalid-argument", "token or code required.");

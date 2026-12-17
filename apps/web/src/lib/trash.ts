@@ -1,4 +1,4 @@
-import { deleteField, doc, runTransaction, serverTimestamp, updateDoc, writeBatch, type Timestamp } from "firebase/firestore";
+import { deleteDoc, deleteField, doc, runTransaction, serverTimestamp, updateDoc, writeBatch, type Timestamp } from "firebase/firestore";
 import { Col } from "./collections";
 import { fb } from "./firebase";
 
@@ -27,12 +27,19 @@ export async function restoreFromTrash(id: string) {
     const ref = doc(db, "trash", id);
     const item = (await tx.get(ref)).data() as Trashed | undefined;
     if (!item) throw new Error("This item is no longer in the trash.");
+    if (item.kind === "deal") {
+      const store = (await tx.get(doc(db, Col.stores, String(item.data.storeId)))).data();
+      if (!store || store.status === "deleted") throw new Error("Restore the store first: it is deleted or in the trash.");
+    }
     const target = doc(db, item.path);
     if ((await tx.get(target)).exists()) throw new Error("Something with the same ID already exists.");
     tx.set(target, item.data);
     tx.delete(ref);
   });
 }
+
+/** Erases a trashed item for good. */
+export const deleteForever = (id: string) => deleteDoc(doc(fb().db, "trash", id));
 
 /** Stores keep their document and are flagged instead; they come back unpublished. */
 export const restoreStore = (id: string) =>

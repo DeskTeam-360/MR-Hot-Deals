@@ -24,10 +24,19 @@ async function loadPublishedCoupon(couponId: string) {
   return coupon;
 }
 
-async function grantCoupon(userId: string, couponId: string, storeId: string, orderId: string | null) {
-  await db.collection(Col.userCoupons).add({
-    userId, couponId, storeId, orderId, status: "active",
+/** Coupons handed out so far (sold or claimed). Older deals only counted redemptions. */
+export const soldOf = (c: FirebaseFirestore.DocumentData) => (c.soldCount ?? c.usedCount ?? 0) as number;
+const soldOut = (c: FirebaseFirestore.DocumentData) => c.quota != null && soldOf(c) >= c.quota;
+
+/** Puts the coupon in the wallet and counts it against the quota, in the caller's transaction. */
+function grantCoupon(tx: FirebaseFirestore.Transaction, walletId: string, coupon: FirebaseFirestore.DocumentData,
+  userId: string, couponId: string, orderId: string | null) {
+  tx.create(db.collection(Col.userCoupons).doc(walletId), {
+    userId, couponId, storeId: coupon.storeId, orderId, status: "active",
     acquiredAt: FieldValue.serverTimestamp(),
+  });
+  tx.update(db.collection(Col.coupons).doc(couponId), {
+    soldCount: coupon.soldCount == null ? soldOf(coupon) + 1 : FieldValue.increment(1),
   });
 }
 
@@ -41,16 +50,20 @@ export const claimCoupon = onCall(async (req) => {
   await requireStorePlan(uid, coupon);
   await priceForBuyer(uid, coupon);
   if ((coupon.price ?? 0) > 0) throw new HttpsError("failed-precondition", "This deal must be purchased.");
-  const existing = await db.collection(Col.userCoupons)
-    .where("userId", "==", uid).where("couponId", "==", couponId).limit(1).get();
-  if (!existing.empty) throw new HttpsError("already-exists", "Already in your wallet.");
-  if (coupon.quota != null && (coupon.usedCount ?? 0) >= coupon.quota) throw new HttpsError("failed-precondition", "This deal is sold out.");
   if (coupon.endAt && coupon.endAt.toDate() < new Date()) throw new HttpsError("failed-precondition", "This deal has ended.");
   if (coupon.newUserOnly) {
     const redeemed = await db.collection(Col.redemptions).where("userId", "==", uid).limit(1).get();
     if (!redeemed.empty) throw new HttpsError("failed-precondition", "This deal is for new users only.");
   }
-  await grantCoupon(uid, couponId, coupon.storeId, null);
+  // In one transaction, so a double tap or the last slot can't hand out two coupons.
+  await db.runTransaction(async (tx) => {
+    const fresh = (await tx.get(db.collection(Col.coupons).doc(couponId))).data();
+    if (!fresh) throw new HttpsError("not-found", "Deal not available.");
+    const existing = await tx.get(db.collection(Col.userCoupons).where("userId", "==", uid).where("couponId", "==", couponId).limit(1));
+    if (!existing.empty) throw new HttpsError("already-exists", "Already in your wallet.");
+    if (soldOut(fresh)) throw new HttpsError("failed-precondition", "This deal is sold out.");
+    grantCoupon(tx, `free_${couponId}_${uid}`, fresh, uid, couponId, null);
+  });
   return { ok: true };
 });
 
@@ -61,6 +74,7 @@ export const createPaymentIntent = onCall({ secrets: [STRIPE_SECRET_KEY] }, asyn
   await requireMembership(uid);
   const coupon = await loadPublishedCoupon(couponId);
   if (!(coupon.price > 0)) throw new HttpsError("failed-precondition", "This deal is free.");
+  if (soldOut(coupon)) throw new HttpsError("failed-precondition", "This deal is sold out.");
   await requireStorePlan(uid, coupon);
   const amount = await priceForBuyer(uid, coupon);
 
@@ -111,21 +125,27 @@ export const stripeWebhook = onRequest({ secrets: [STRIPE_SECRET_KEY, STRIPE_WEB
 
   if (event.type === "payment_intent.succeeded") {
     const pi = event.data.object;
-    const { uid, couponId, storeId, orderId } = pi.metadata;
+    const { uid, couponId, orderId } = pi.metadata;
     // Membership invoices also raise this event, without an order; those are handled by invoice.paid.
     if (!orderId) {
       res.json({ received: true });
       return;
     }
     const orderRef = db.collection(Col.orders).doc(orderId);
-    // Idempotent: Stripe may deliver the same event more than once.
-    const granted = await db.runTransaction(async (tx) => {
+    // Idempotent: Stripe may deliver the same event more than once. Marking the order paid and
+    // handing out the coupon happen together, so a failure leaves both undone and Stripe retries.
+    await db.runTransaction(async (tx) => {
       const order = (await tx.get(orderRef)).data();
-      if (!order || order.status === "paid") return false;
+      if (!order || order.status === "paid") return;
+      const couponSnap = await tx.get(db.collection(Col.coupons).doc(couponId));
+      // Paid is paid: the coupon is granted even if the deal was removed or filled up meanwhile.
+      const coupon = couponSnap.data() ?? { storeId: order.storeId };
       tx.update(orderRef, { status: "paid", paidAt: FieldValue.serverTimestamp() });
-      return true;
+      if (couponSnap.exists) grantCoupon(tx, `order_${orderId}`, coupon, uid, couponId, orderId);
+      else tx.create(db.collection(Col.userCoupons).doc(`order_${orderId}`), {
+        userId: uid, couponId, storeId: order.storeId, orderId, status: "active", acquiredAt: FieldValue.serverTimestamp(),
+      });
     });
-    if (granted) await grantCoupon(uid, couponId, storeId, orderId);
   } else if (event.type === "customer.subscription.created" || event.type === "customer.subscription.updated" || event.type === "customer.subscription.deleted") {
     const sub = event.data.object;
     await (sub.metadata?.storeId ? syncStoreSubscription(sub) : syncSubscription(sub));

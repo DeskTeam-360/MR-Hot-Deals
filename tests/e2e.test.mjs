@@ -358,3 +358,15 @@ test("trash: admin soft deletes and restores; owners only trash their own locati
   await denied(getDoc(doc(owner.db, "trash/mine")));
   assert.ok((await getDoc(doc(admin.db, "trash/mine"))).exists());
 });
+
+test("quota counts coupons handed out; removed deals fail clearly", async () => {
+  await aDb.doc("coupons/one").set({ ...baseCoupon, price: 0, status: "published", quota: 1, usedCount: 0 });
+  await Promise.allSettled([shopper.call("claimCoupon", { couponId: "one" }), shopper.call("claimCoupon", { couponId: "one" })]);
+  const mine = await aDb.collection("userCoupons").where("couponId", "==", "one").get();
+  assert.equal(mine.size, 1);
+  assert.equal((await aDb.doc("coupons/one").get()).data().soldCount, 1);
+  await failsWith(other.call("claimCoupon", { couponId: "one" }), /sold out/);
+
+  await aDb.doc("coupons/one").delete();
+  await failsWith(shopper.call("createRedeemToken", { userCouponId: mine.docs[0].id }), /removed/);
+});

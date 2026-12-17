@@ -10,7 +10,7 @@ import { Col } from "./collections";
 import { auth, db } from "./common";
 
 type Json = Record<string, unknown>;
-const IGNORED = new Set(["updatedAt", "createdAt", "usedCount", "balance"]);
+const IGNORED = new Set(["updatedAt", "createdAt", "usedCount", "soldCount", "balance"]);
 
 export async function audit(entry: {
   actorUid: string | null; action: string; collection: string; docId: string;

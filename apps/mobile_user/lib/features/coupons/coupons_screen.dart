@@ -36,7 +36,8 @@ class _CouponsScreenState extends ConsumerState<CouponsScreen> {
     }
 
     final active = wallet.where((w) => w.status == UserCouponStatus.active && exists(w.couponId)).toList();
-    final redeemed = wallet.where((w) => w.status == UserCouponStatus.redeemed && exists(w.couponId)).toList();
+    // Reusable coupons stay active after use; they count as redeemed too.
+    final redeemed = wallet.where((w) => (w.status == UserCouponStatus.redeemed || w.redeemedAt != null) && exists(w.couponId)).toList();
     final expired = wallet.where((w) => w.status == UserCouponStatus.expired && exists(w.couponId)).toList();
     final ownedIds = active.map((w) => w.couponId).toSet();
     final saved = savedIds.where((id) => !ownedIds.contains(id) && exists(id)).toList();
@@ -102,11 +103,11 @@ class _CouponsScreenState extends ConsumerState<CouponsScreen> {
             margin: const EdgeInsets.fromLTRB(16, 16, 16, 4),
             padding: const EdgeInsets.all(4),
             decoration: BoxDecoration(color: Colors.black.withValues(alpha: 0.06), borderRadius: BorderRadius.circular(24)),
-            child: Row(children: [tab(0, 'Saved'), tab(1, 'Redeemed'), tab(2, 'Expired')]),
+            child: Row(children: [tab(0, 'Active'), tab(1, 'Redeemed'), tab(2, 'Expired')]),
           ),
           Expanded(
             child: rows.isEmpty
-                ? EmptyState(['No saved deals yet. Tap the heart on a deal to keep it here.', 'Nothing redeemed yet.', 'No expired deals.'][_tab])
+                ? EmptyState(['No active deals yet. Get a deal or tap the heart to keep it here.', 'Nothing redeemed yet.', 'No expired deals.'][_tab])
                 : ListView(padding: const EdgeInsets.all(16), children: rows),
           ),
         ],
@@ -132,7 +133,10 @@ class _Row extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final coupon = ref.watch(couponDocProvider(couponId)).value;
-    final store = ref.watch(catalogProvider).value?.store(storeId ?? coupon?.storeId ?? '');
+    final catalog = ref.watch(catalogProvider).value;
+    final store = catalog?.store(storeId ?? coupon?.storeId ?? '');
+    // The catalog hides trashed or closed stores, so an owned coupon without a store can't be redeemed.
+    final gone = accent && catalog != null && store == null;
     return Card(
       margin: const EdgeInsets.only(bottom: 12),
       child: Column(children: [ListTile(
@@ -142,9 +146,9 @@ class _Row extends ConsumerWidget {
         subtitle: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(store?.name ?? '', style: const TextStyle(fontSize: 12)),
           if (store != null) MemberPill(store.id),
-          Text(note, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: accent ? AppColors.red : AppColors.muted)),
+          Text(gone ? 'Store unavailable' : note, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: accent && !gone ? AppColors.red : AppColors.muted)),
           if (showSaving && (coupon?.saving ?? 0) > 0)
-            Text('Saved \$${(coupon!.saving / 100).toStringAsFixed(2)}', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Color(0xFF1F7A45))),
+            Text('You saved \$${(coupon!.saving / 100).toStringAsFixed(2)}', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Color(0xFF1F7A45))),
         ]),
         onTap: () => context.push('/deal/$couponId'),
       ),

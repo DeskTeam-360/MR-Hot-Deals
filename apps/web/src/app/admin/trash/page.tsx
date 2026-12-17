@@ -7,7 +7,7 @@ import { call } from "@/lib/firebase";
 import { date } from "@/lib/format";
 import { useCollection } from "@/lib/hooks";
 import { isDeleted } from "@/lib/stores";
-import { restoreFromTrash, restoreStore, type Trashed } from "@/lib/trash";
+import { deleteForever, restoreFromTrash, restoreStore, type Trashed } from "@/lib/trash";
 import type { AdminUser } from "@/lib/users";
 
 const TABS = ["Stores", "Users", "Deals", "Locations", "Areas", "Categories"] as const;
@@ -28,7 +28,7 @@ export default function TrashPage() {
     ? stores.filter(isDeleted).map((s) => ({ id: s.id, label: s.name, when: s.deletedAt ? date(s.deletedAt) : "", restore: () => restoreStore(s.id) }))
     : tab === "Users"
       ? users.map((u) => ({ id: u.uid, label: u.displayName ?? u.email ?? u.uid, when: "", restore: async () => { await call("adminTrashUser", { uid: u.uid, trashed: false }); await loadUsers(); } }))
-      : items.filter((t) => t.kind === KIND[tab]).map((t) => ({ id: t.id, label: t.label, when: t.deletedAt ? date(t.deletedAt) : "", restore: () => restoreFromTrash(t.id) }));
+      : items.filter((t) => t.kind === KIND[tab]).map((t) => ({ id: t.id, label: t.label, when: t.deletedAt ? date(t.deletedAt) : "", restore: () => restoreFromTrash(t.id), erase: () => deleteForever(t.id) }));
 
   return (
     <>
@@ -48,7 +48,10 @@ export default function TrashPage() {
             <tr key={r.id}>
               <td className="font-medium">{r.label}</td>
               <td>{r.when || "\u2014"}</td>
-              <td className="text-right"><Button variant="secondary" disabled={busy} onClick={() => confirm(`Restore "${r.label}"?`) && run(async () => { await r.restore(); })}>Restore</Button></td>
+              <td className="whitespace-nowrap text-right">
+                <Button variant="secondary" disabled={busy} onClick={() => confirm(`Restore "${r.label}"?`) && run(async () => { await r.restore(); })}>Restore</Button>
+                {"erase" in r && typeof r.erase === "function" && <>{" "}<Button variant="danger" disabled={busy} onClick={() => confirm(`Delete "${r.label}" forever? This cannot be undone.`) && run(async () => { await (r.erase as () => Promise<void>)(); })}>Delete forever</Button></>}
+              </td>
             </tr>
           ))}
         </Table>

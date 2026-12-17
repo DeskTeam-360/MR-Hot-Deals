@@ -18,7 +18,7 @@ import { useCollection } from "@/lib/hooks";
 export default function CouponsPage() {
   const [tab, setTab] = useState<CouponTab>("deals");
   const { busy, error, run } = useAction();
-  const [filter, setFilter] = useState("review");
+  const [filter, setFilter] = useState("all");
   const [storeId, setStoreId] = useState("all");
   const [range, setRange] = useState<Range>(ALL_TIME);
   const { data } = useCollection<CouponDoc & { createdAt?: Timestamp }>(Col.coupons, [orderBy("createdAt", "desc")]);
