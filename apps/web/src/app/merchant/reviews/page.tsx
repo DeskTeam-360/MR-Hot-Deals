@@ -7,25 +7,27 @@ import { useAuth } from "@/lib/auth";
 import { Col } from "@/lib/collections";
 import { call } from "@/lib/firebase";
 import { date } from "@/lib/format";
-import { usePaged, type WithId } from "@/lib/hooks";
+import { useCollection, type WithId } from "@/lib/hooks";
+import { DateRange } from "@/components/DateRange";
+import { lastDays, rangeWhere, type Range } from "@/lib/range";
 
 type Feedback = { userName: string; couponTitle: string; rating: number; text: string; reply?: string; createdAt?: Timestamp };
 
 export default function ReviewsPage() {
   const { storeId } = useAuth();
-  const { data, error, hasMore, loadMore } = usePaged<Feedback>(storeId ? Col.feedback : null,
-    [where("storeId", "==", storeId), orderBy("createdAt", "desc")], [storeId]);
+  const [range, setRange] = useState<Range>(() => lastDays(90));
+  const { data, error } = useCollection<Feedback>(storeId ? Col.feedback : null,
+    [where("storeId", "==", storeId), ...rangeWhere("createdAt", range), orderBy("createdAt", "desc")], [storeId, range.from, range.to]);
 
   return (
     <>
-      <PageTitle>Reviews</PageTitle>
+      <PageTitle actions={<DateRange value={range} onChange={setRange} initial="d90" />}>Reviews</PageTitle>
       <p className="mb-4 text-sm text-gray-500">Private: only you, the customer who wrote it and Mr. Hot Deals can see these.</p>
       {error && <p className="mb-4 text-sm text-red-600">Could not load the reviews. Only the store owner can see them.</p>}
-      {!error && !data.length && <Card><p className="text-sm text-gray-500">No reviews yet.</p></Card>}
+      {!error && !data.length && <Card><p className="text-sm text-gray-500">No reviews in these dates.</p></Card>}
       <div className="space-y-4">
         {data.map((f) => <Review key={f.id} f={f} />)}
       </div>
-      {hasMore && <div className="pt-3 text-center"><Button variant="secondary" onClick={loadMore}>Load more</Button></div>}
     </>
   );
 }

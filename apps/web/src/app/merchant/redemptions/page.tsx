@@ -1,22 +1,22 @@
 "use client";
 
 import { DateRange } from "@/components/DateRange";
-import { ALL_TIME, rangeWhere, type Range } from "@/lib/range";
+import { lastDays, rangeWhere, type Range } from "@/lib/range";
 import { orderBy, where, type Timestamp } from "firebase/firestore";
 import { useState } from "react";
-import { Button, Card, PageTitle, Table } from "@/components/ui";
+import { Card, PageTitle, Table } from "@/components/ui";
 import type { LocationDoc } from "@/components/LocationsManager";
 import { useAuth } from "@/lib/auth";
 import { Col } from "@/lib/collections";
 import { date, money } from "@/lib/format";
-import { useCollection, usePaged } from "@/lib/hooks";
+import { useCollection } from "@/lib/hooks";
 
 type Redemption = { couponId: string; locationId: string; staffUid: string; amountCredited: number; redeemedAt?: Timestamp };
 
 export default function RedemptionsPage() {
   const { storeId } = useAuth();
-  const [range, setRange] = useState<Range>(ALL_TIME);
-  const { data, hasMore, loadMore } = usePaged<Redemption>(storeId ? Col.redemptions : null,
+  const [range, setRange] = useState<Range>(() => lastDays(30));
+  const { data } = useCollection<Redemption>(storeId ? Col.redemptions : null,
     [where("storeId", "==", storeId), ...rangeWhere("redeemedAt", range), orderBy("redeemedAt", "desc")], [storeId, range.from, range.to]);
   const { data: coupons } = useCollection<{ title: string }>(storeId ? Col.coupons : null, [where("storeId", "==", storeId)], [storeId]);
   const { data: locations } = useCollection<LocationDoc>(storeId ? `${Col.stores}/${storeId}/${Col.locations}` : null, [], [storeId]);
@@ -25,7 +25,7 @@ export default function RedemptionsPage() {
 
   return (
     <>
-      <PageTitle actions={<DateRange value={range} onChange={setRange} />}>Redemptions</PageTitle>
+      <PageTitle actions={<DateRange value={range} onChange={setRange} initial="d30" />}>Redemptions</PageTitle>
       <Card>
         <Table head={["When", "Deal", "Location", "Staff", "Credited"]} empty={!data.length}>
           {data.map((r) => {
@@ -42,7 +42,6 @@ export default function RedemptionsPage() {
             );
           })}
         </Table>
-        {hasMore && <div className="pt-3 text-center"><Button variant="secondary" onClick={loadMore}>Load more</Button></div>}
       </Card>
     </>
   );

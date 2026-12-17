@@ -11,7 +11,7 @@ import { downloadCsv } from "@/lib/csv";
 import { call } from "@/lib/firebase";
 import { date, money, toCents } from "@/lib/format";
 import { useCollection, type WithId } from "@/lib/hooks";
-import { ALL_TIME, rangeWhere, type Range } from "@/lib/range";
+import { lastDays, rangeWhere, type Range } from "@/lib/range";
 
 type Payout = { storeId: string; amount: number; period?: string; reference?: string; createdAt?: Timestamp };
 
@@ -19,7 +19,7 @@ export default function PayoutsPage() {
   const [tab, setTab] = useState<"due" | "history">("due");
   const [search, setSearch] = useState("");
   const [paying, setPaying] = useState<string | null>(null);
-  const [range, setRange] = useState<Range>(ALL_TIME);
+  const [range, setRange] = useState<Range>(() => lastDays(90));
   const { data: stores } = useCollection<StoreDoc>(Col.stores, [orderBy("balance", "desc")]);
   const { data: payouts } = useCollection<Payout>(Col.payouts, [...rangeWhere("createdAt", range), orderBy("createdAt", "desc")], [range.from, range.to]);
 
@@ -41,7 +41,7 @@ export default function PayoutsPage() {
         <Input className="max-w-xs" placeholder="Search store…" aria-label="Search store" value={search} onChange={(e) => setSearch(e.target.value)} />
         {tab === "history" && (
           <>
-            <DateRange value={range} onChange={setRange} />
+            <DateRange value={range} onChange={setRange} initial="d90" />
             <Button variant="secondary" onClick={() => downloadCsv("payouts.csv", ["Date", "Store", "Amount (USD)", "Period", "Reference"],
               history.map((p) => [date(p.createdAt), name(p.storeId), p.amount / 100, p.period ?? "", p.reference ?? ""]))}>Export CSV</Button>
           </>

@@ -4,13 +4,19 @@ import { HttpsError, onCall } from "firebase-functions/v2/https";
 import { audit } from "./audit";
 import { Col } from "./collections";
 import { auth, db, requireRole } from "./common";
+import { FieldValue } from "firebase-admin/firestore";
 import { sendMail } from "./mail";
 
 /** Admin: page through Firebase Auth users merged with their Firestore profile. */
 export const adminListUsers = onCall(async (req) => {
   requireRole(req, "admin");
+  const trashed = req.data?.trashed === true
+    ? (await db.collection(Col.users).orderBy("trashedAt").get()).docs.map((d) => ({ uid: d.id }))
+    : null;
   const page = req.data?.uid
     ? { users: [await auth.getUser(String(req.data.uid))], pageToken: undefined }
+    : trashed
+    ? { users: (await Promise.all(trashed.map((t) => auth.getUser(t.uid).catch(() => null)))).filter((u) => u !== null), pageToken: undefined }
     : await auth.listUsers(Math.min(Number(req.data?.pageSize ?? 100), 1000), req.data?.pageToken || undefined);
   const profiles = await Promise.all(page.users.map((u) => db.collection(Col.users).doc(u.uid).get()));
   // Only for a single user: what they are a member of, past ones included.
@@ -32,7 +38,7 @@ export const adminListUsers = onCall(async (req) => {
       const p = profiles[i].data() ?? {};
       return {
         uid: u.uid, email: u.email ?? null, displayName: u.displayName ?? p.displayName ?? null, phone: u.phoneNumber ?? null,
-        photoURL: u.photoURL ?? null, disabled: u.disabled, role: (u.customClaims?.role as string) ?? "user",
+        photoURL: u.photoURL ?? null, disabled: u.disabled, trashed: !!p.trashedAt, role: (u.customClaims?.role as string) ?? "user",
         storeId: (u.customClaims?.storeId as string) ?? null, providers: u.providerData.map((x) => x.providerId),
         createdAt: u.metadata.creationTime, lastSignIn: u.metadata.lastSignInTime ?? null,
         isNewUser: p.isNewUser ?? null, areaId: p.areaId ?? null, deviceCount: (p.fcmTokens ?? []).length,
@@ -51,6 +57,33 @@ export const adminSetUserBlocked = onCall(async (req) => {
   if (blocked) await auth.revokeRefreshTokens(uid);
   await db.collection(Col.users).doc(uid).set({ blocked, blockedReason: req.data?.reason ?? null }, { merge: true });
   await audit({ actorUid: actor, action: blocked ? "block_user" : "unblock_user", collection: "users", docId: uid, summary: req.data?.reason ?? "" });
+  return { ok: true };
+});
+
+/** Admin: soft delete an account (sign-in off, hidden from the user list) or restore it. */
+export const adminTrashUser = onCall(async (req) => {
+  const { uid: actor } = requireRole(req, "admin");
+  const uid = String(req.data?.uid ?? "");
+  const trashed = req.data?.trashed === true;
+  if (uid === actor) throw new HttpsError("failed-precondition", "You cannot move yourself to trash.");
+  const u = await auth.getUser(uid);
+  if (trashed && u.customClaims?.role === "admin") throw new HttpsError("failed-precondition", "Remove their admin access first.");
+  const ref = db.collection(Col.users).doc(uid);
+  const p = (await ref.get()).data() ?? {};
+  if (trashed) {
+    // Nobody should keep being charged for an account they can no longer open.
+    const subs = [p.subscription, ...Object.values(p.storeSubs ?? {})] as ({ status?: string } | undefined)[];
+    if (subs.some((s) => ["active", "trialing", "past_due"].includes(s?.status ?? ""))) {
+      throw new HttpsError("failed-precondition", "This person still has a running membership. Cancel it first, or block the account instead.");
+    }
+    await auth.updateUser(uid, { disabled: true });
+    await auth.revokeRefreshTokens(uid);
+    await ref.set({ blocked: true, trashedAt: FieldValue.serverTimestamp() }, { merge: true });
+  } else {
+    await auth.updateUser(uid, { disabled: false });
+    await ref.set({ blocked: false, blockedReason: null, trashedAt: FieldValue.delete() }, { merge: true });
+  }
+  await audit({ actorUid: actor, action: trashed ? "trash_user" : "restore_user", collection: "users", docId: uid, summary: u.email ?? "" });
   return { ok: true };
 });
 

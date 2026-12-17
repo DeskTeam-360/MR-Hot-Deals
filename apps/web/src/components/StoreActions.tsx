@@ -24,7 +24,7 @@ export function StoreActions({ store }: { store: WithId<StoreDoc> }) {
     if (confirm(ask)) run(() => update({ status: live ? "suspended" : "approved" }));
   };
   const remove = () => {
-    if (!confirm(`Delete "${store.name}"? It disappears from the app and the portal, and customers can no longer use its coupons. This cannot be undone from the website.`)) return;
+    if (!confirm(`Move "${store.name}" to trash? It disappears from the app and the portal, and customers can no longer use its coupons. You can restore it from Trash.`)) return;
     run(async () => {
       await update({ status: "deleted", deletedAt: serverTimestamp() });
       router.push("/admin/stores");
@@ -40,7 +40,7 @@ export function StoreActions({ store }: { store: WithId<StoreDoc> }) {
         </p>
         <div className="flex gap-2">
           <Button variant="secondary" disabled={busy} onClick={toggle}>{live ? "Unpublish store" : "Publish store"}</Button>
-          <Button variant="danger" disabled={busy || owed > 0} onClick={remove}>Delete store</Button>
+          <Button variant="danger" disabled={busy || owed > 0} onClick={remove}>Move to trash</Button>
         </div>
       </div>
       <ErrorText>{error}</ErrorText>

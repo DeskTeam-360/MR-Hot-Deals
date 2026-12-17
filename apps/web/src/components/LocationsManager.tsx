@@ -1,6 +1,7 @@
 "use client";
 
-import { addDoc, collection, deleteDoc, doc, GeoPoint, updateDoc } from "firebase/firestore";
+import { addDoc, collection, doc, GeoPoint, updateDoc } from "firebase/firestore";
+import { moveToTrash } from "@/lib/trash";
 import dynamic from "next/dynamic";
 import { useState } from "react";
 import { HoursEditor } from "./HoursEditor";
@@ -123,7 +124,7 @@ export function LocationsManager({ storeId, readOnly, store }: { storeId: string
             <td className="text-right whitespace-nowrap">
               {!readOnly && <>
                 <Button variant="ghost" onClick={() => edit(l)}>Edit</Button>{" "}
-                <Button variant="danger" onClick={() => confirm("Delete this location?") && run(() => deleteDoc(doc(fb().db, path, l.id)))}>Delete</Button>
+                <Button variant="danger" onClick={() => confirm("Move this location to trash? Mr. Hot Deals can restore it.") && run(() => moveToTrash("location", [l.label, l.address].filter(Boolean).join(" \u00b7 ") || l.id, `${path}/${l.id}`, l, path.split("/")[1]))}>Trash</Button>
               </>}
             </td>
           </tr>

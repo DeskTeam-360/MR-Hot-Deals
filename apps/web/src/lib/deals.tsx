@@ -1,6 +1,6 @@
 "use client";
 
-import { limit, where } from "firebase/firestore";
+import { where } from "firebase/firestore";
 import { Col } from "./collections";
 import { money } from "./format";
 import { useCollection } from "./hooks";
@@ -15,7 +15,7 @@ export const saving = (c: { price?: number; faceValue?: number | null }) => Math
 /** Per-deal sales for one store, counted from the coupons customers hold (refunded ones excluded). */
 export function useSales(storeId: string | null | undefined) {
   const { data } = useCollection<{ couponId: string; status: string; redeemedAt?: unknown }>(
-    storeId ? Col.userCoupons : null, [where("storeId", "==", storeId), limit(5000)], [storeId]);
+    storeId ? Col.userCoupons : null, [where("storeId", "==", storeId)], [storeId]);
   const sold: Record<string, number> = {};
   const redeemed: Record<string, number> = {};
   for (const u of data) {

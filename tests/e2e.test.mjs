@@ -341,3 +341,20 @@ test("owner tools: messages, deal stats and membership report are owner-only", a
   assert.equal(report.months[0].revenue, 425);
   assert.equal(report.months[0].joined, 1);
 });
+
+test("trash: admin soft deletes and restores; owners only trash their own locations", async () => {
+  await denied(owner.call("adminTrashUser", { uid: "shopper1", trashed: true }));
+  await failsWith(admin.call("adminTrashUser", { uid: "shopper1", trashed: true }), /running membership/);
+  await aDb.doc("users/shopper1").update({ subscription: null, storeSubs: {} });
+  await admin.call("adminTrashUser", { uid: "shopper1", trashed: true });
+  assert.deepEqual((await admin.call("adminListUsers", { trashed: true })).users.map((u) => u.uid), ["shopper1"]);
+  await admin.call("adminTrashUser", { uid: "shopper1", trashed: false });
+  assert.deepEqual((await admin.call("adminListUsers", { trashed: true })).users, []);
+
+  const loc = (store) => ({ kind: "location", storeId: store, path: `stores/${store}/locations/x`, data: {} });
+  await setDoc(doc(owner.db, "trash/mine"), loc("s1"));
+  await denied(setDoc(doc(owner.db, "trash/theirs"), loc("s2")));
+  await denied(setDoc(doc(owner.db, "trash/deal"), { ...loc("s1"), kind: "deal", path: "coupons/seen" }));
+  await denied(getDoc(doc(owner.db, "trash/mine")));
+  assert.ok((await getDoc(doc(admin.db, "trash/mine"))).exists());
+});

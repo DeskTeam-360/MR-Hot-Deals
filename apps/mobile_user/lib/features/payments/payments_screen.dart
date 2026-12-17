@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../widgets/date_filter.dart';
 import '../../core/links.dart';
 import '../../core/theme.dart';
 import '../../data/payments.dart';
@@ -63,15 +64,26 @@ final _invoicesProvider = FutureProvider.autoDispose<List<_Entry>>((ref) async {
   ];
 });
 
+class _HistoryFilter extends Notifier<DateFilter> {
+  @override
+  DateFilter build() => DateFilter.last(90);
+  void set(DateFilter f) => state = f;
+}
+
+final _historyFilterProvider = NotifierProvider<_HistoryFilter, DateFilter>(_HistoryFilter.new);
+
 /// Deal purchases from the orders collection (paid, refunded, failed), newest first.
 final _ordersProvider = StreamProvider.autoDispose<List<Map<String, dynamic>>>((ref) {
   final uid = ref.watch(authProvider).value?.uid;
   if (uid == null) return Stream.value(const []);
-  return FirebaseFirestore.instance
+  final f = ref.watch(_historyFilterProvider);
+  var q = FirebaseFirestore.instance
       .collection('orders')
       .where('userId', isEqualTo: uid)
+      .where('createdAt', isGreaterThanOrEqualTo: f.from);
+  if (f.to != null) q = q.where('createdAt', isLessThan: f.to);
+  return q
       .orderBy('createdAt', descending: true)
-      .limit(50)
       .snapshots()
       .map((q) => [for (final d in q.docs) {...d.data(), 'id': d.id}]);
 });
@@ -210,13 +222,14 @@ class _PaymentsScreenState extends ConsumerState<PaymentsScreen> {
             currency: o['currency'] as String? ?? 'usd',
             status: o['status'] as String? ?? 'paid',
           ),
-      ...?invoices.value,
+      for (final i in invoices.value ?? const <_Entry>[])
+        if (ref.watch(_historyFilterProvider).contains(i.when)) i,
     ]..sort((a, b) => b.when.compareTo(a.when));
     if (orders.isLoading && entries.isEmpty) {
       return const Padding(padding: EdgeInsets.all(24), child: Center(child: CircularProgressIndicator()));
     }
     if (entries.isEmpty) {
-      return const Card(margin: EdgeInsets.zero, child: Padding(padding: EdgeInsets.all(16), child: Text('No purchases yet.', style: TextStyle(color: AppColors.muted))));
+      return const Card(margin: EdgeInsets.zero, child: Padding(padding: EdgeInsets.all(16), child: Text('No purchases in these dates.', style: TextStyle(color: AppColors.muted))));
     }
     return Column(children: [
       for (final e in entries)
@@ -246,6 +259,8 @@ class _PaymentsScreenState extends ConsumerState<PaymentsScreen> {
                   _heading('SAVED CARDS'),
                   _cards(),
                   _heading('PURCHASE HISTORY'),
+                  DateFilterBar(value: ref.watch(_historyFilterProvider), onChanged: ref.read(_historyFilterProvider.notifier).set),
+                  const SizedBox(height: 8),
                   _history(),
                 ]),
         ),

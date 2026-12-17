@@ -8,6 +8,7 @@ import { ImageUpload } from "@/components/ImageUpload";
 import { Button, Card, ErrorText, Field, Input, PageTitle, Table, useAction } from "@/components/ui";
 import { Col } from "@/lib/collections";
 import { fb } from "@/lib/firebase";
+import { moveToTrash } from "@/lib/trash";
 import { useCollection, type WithId } from "@/lib/hooks";
 
 type Cat = { name: string; imageUrl?: string | null; order: number; isActive: boolean; featuredCouponIds?: string[] };
@@ -51,7 +52,7 @@ export default function CategoriesPage() {
     setRows((r) => [...r, { id: `new-${Date.now()}`, name: name.trim(), imageUrl: image[0] ?? null, order: r.length, isActive: true }]);
     setName(""); setImage([]);
   });
-  const remove = (c: Row) => confirm(`Delete ${c.name}? It is removed when you publish.`) && edit(() => {
+  const remove = (c: Row) => confirm(`Delete ${c.name}? It goes to Trash when you publish.`) && edit(() => {
     setRows((r) => r.filter((x) => x.id !== c.id));
     if (!isNew(c.id)) setRemoved((x) => [...x, c.id]);
   });
@@ -60,7 +61,10 @@ export default function CategoriesPage() {
   const publish = () => run(async () => {
     const db = fb().db;
     const batch = writeBatch(db);
-    for (const id of removed) batch.delete(doc(db, Col.categories, id));
+    for (const id of removed) {
+      const was = data.find((d) => d.id === id);
+      if (was) await moveToTrash("category", was.name, `${Col.categories}/${id}`, was);
+    }
     for (const c of rows) {
       const fields = { name: c.name.trim(), imageUrl: c.imageUrl ?? null, order: c.order, isActive: c.isActive, featuredCouponIds: c.featuredCouponIds ?? [] };
       if (isNew(c.id)) batch.set(doc(collection(db, Col.categories)), fields);

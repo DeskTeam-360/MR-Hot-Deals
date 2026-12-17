@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../core/theme.dart';
 import '../../data/app_notifications.dart';
 import '../../widgets/brand_header.dart';
+import '../../widgets/date_filter.dart';
 import '../../widgets/red_header.dart';
 
 String _ago(DateTime? t) {
@@ -41,12 +42,13 @@ class NotificationsScreen extends ConsumerWidget {
                 )
               : null,
         ),
+        DateFilterBar(value: ref.watch(notificationsFilterProvider), onChanged: ref.read(notificationsFilterProvider.notifier).set),
         Expanded(
           child: list.when(
             loading: () => const Center(child: CircularProgressIndicator()),
             error: (_, _) => const EmptyState('Could not load notifications.', icon: Icons.notifications_off_outlined),
             data: (items) => items.isEmpty
-                ? const EmptyState("You're all caught up. New deals and reminders will show up here.", icon: Icons.notifications_none)
+                ? const EmptyState('No notifications in these dates.', icon: Icons.notifications_none)
                 : ListView.separated(
                     padding: const EdgeInsets.symmetric(vertical: 8),
                     itemCount: items.length,

@@ -3,7 +3,22 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_models/shared_models.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../widgets/date_filter.dart';
 import 'providers.dart';
+
+class NotificationsFilter extends Notifier<DateFilter> {
+  @override
+  DateFilter build() => DateFilter.last(30);
+  void set(DateFilter f) => state = f;
+}
+
+final notificationsFilterProvider = NotifierProvider<NotificationsFilter, DateFilter>(NotificationsFilter.new);
+
+Query<Map<String, dynamic>> _within(Query<Map<String, dynamic>> q, DateFilter f) {
+  var out = q.where('sentAt', isGreaterThanOrEqualTo: f.from);
+  if (f.to != null) out = out.where('sentAt', isLessThan: f.to);
+  return out.orderBy('sentAt', descending: true);
+}
 
 /// One push notification the buyer can see in the in-app list.
 class AppNotification {
@@ -32,22 +47,15 @@ class AppNotification {
 List<AppNotification> _parse(QuerySnapshot<Map<String, dynamic>> q) =>
     [for (final d in q.docs) AppNotification.fromDoc(d.id, d.data())];
 
-final _broadcastProvider = StreamProvider<List<AppNotification>>((_) => FirebaseFirestore.instance
-    .collection('notifications')
-    .where('target', whereIn: ['all', 'area'])
-    .orderBy('sentAt', descending: true)
-    .limit(40)
-    .snapshots()
-    .map(_parse));
+final _broadcastProvider = StreamProvider<List<AppNotification>>((ref) => _within(
+      FirebaseFirestore.instance.collection('notifications').where('target', whereIn: ['all', 'area']),
+      ref.watch(notificationsFilterProvider),
+    ).snapshots().map(_parse));
 
 final _personalProvider = StreamProvider<List<AppNotification>>((ref) {
   final uid = ref.watch(authProvider).value?.uid;
   if (uid == null) return Stream.value(const []);
-  return FirebaseFirestore.instance
-      .collection('notifications')
-      .where('userId', isEqualTo: uid)
-      .orderBy('sentAt', descending: true)
-      .limit(40)
+  return _within(FirebaseFirestore.instance.collection('notifications').where('userId', isEqualTo: uid), ref.watch(notificationsFilterProvider))
       .snapshots()
       .map(_parse);
 });

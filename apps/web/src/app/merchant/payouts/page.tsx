@@ -12,7 +12,7 @@ import { Col } from "@/lib/collections";
 import { downloadCsv } from "@/lib/csv";
 import { date, money } from "@/lib/format";
 import { useCollection, useDoc } from "@/lib/hooks";
-import { ALL_TIME, rangeWhere, type Range } from "@/lib/range";
+import { lastDays, rangeWhere, type Range } from "@/lib/range";
 
 type Ledger = { type: string; amount: number; createdAt?: Timestamp };
 type Payout = { amount: number; period?: string; reference?: string; createdAt?: Timestamp };
@@ -37,7 +37,7 @@ function monthsBetween(keys: string[]) {
 
 export default function MerchantPayoutsPage() {
   const { storeId, role } = useAuth();
-  const [range, setRange] = useState<Range>(ALL_TIME);
+  const [range, setRange] = useState<Range>(() => lastDays(90));
   const [tab, setTab] = useState<"payouts" | "ledger">("payouts");
   const ok = role === "merchant_owner" && storeId;
   const query = [where("storeId", "==", storeId), ...rangeWhere("createdAt", range), orderBy("createdAt", "desc")];
@@ -65,7 +65,7 @@ export default function MerchantPayoutsPage() {
       <PageTitle
         description={`Credited when a paid deal is redeemed, after ${((store?.commissionRate ?? 0.15) * 100).toFixed(1)}% commission.`}
         actions={<div className="flex flex-wrap gap-2 print:hidden">
-          <DateRange value={range} onChange={setRange} />
+          <DateRange value={range} onChange={setRange} initial="d90" />
           <Button variant="secondary" onClick={exportCsv}>Export CSV</Button>
         </div>}
       >Balance &amp; Payouts</PageTitle>

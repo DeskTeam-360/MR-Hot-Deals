@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:shared_models/shared_models.dart';
 
 import '../core/theme.dart';
+import '../widgets/date_filter.dart';
 import '../widgets/red_header.dart';
 import 'owner_tools.dart';
 
@@ -20,12 +21,17 @@ class HistoryScreen extends StatefulWidget {
 class _HistoryScreenState extends State<HistoryScreen> {
   final _db = FirebaseFirestore.instance;
   final _titles = <String, Future<String>>{};
-  late final _rows = _db
-      .collection(Col.redemptions)
-      .where('storeId', isEqualTo: widget.storeId)
-      .orderBy('redeemedAt', descending: true)
-      .limit(200)
-      .snapshots();
+  DateFilter _filter = DateFilter.last(30);
+  late var _rows = _query();
+
+  Stream<QuerySnapshot<Map<String, dynamic>>> _query() {
+    var q = _db
+        .collection(Col.redemptions)
+        .where('storeId', isEqualTo: widget.storeId)
+        .where('redeemedAt', isGreaterThanOrEqualTo: _filter.from);
+    if (_filter.to != null) q = q.where('redeemedAt', isLessThan: _filter.to);
+    return q.orderBy('redeemedAt', descending: true).snapshots();
+  }
 
   // A draft or removed deal may not be readable; the redemption is still listed.
   Future<String> _title(String id) => _titles[id] ??= _db
@@ -78,6 +84,11 @@ class _HistoryScreenState extends State<HistoryScreen> {
     body: Column(
       children: [
         const RedHeader(title: 'History'),
+        if (sampleData.value == null)
+          DateFilterBar(value: _filter, onChanged: (f) => setState(() {
+            _filter = f;
+            _rows = _query();
+          })),
         Expanded(
           child: sampleData.value != null ? _sampleList(sampleData.value!['history'] as List) : StreamBuilder(
             stream: _rows,
@@ -85,7 +96,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
               if (snapshot.hasError) return const Center(child: Text('Could not load the history.'));
               if (!snapshot.hasData) return const Center(child: CircularProgressIndicator());
               final rows = snapshot.data!.docs.where((d) => d.data()['locationId'] == widget.locationId).toList();
-              if (rows.isEmpty) return const Center(child: Text('No redemptions at this location yet.'));
+              if (rows.isEmpty) return const Center(child: Text('No redemptions at this location in these dates.'));
 
               final now = DateTime.now();
               final today = DateTime(now.year, now.month, now.day);
@@ -111,7 +122,8 @@ class _HistoryScreenState extends State<HistoryScreen> {
               final uid = FirebaseAuth.instance.currentUser?.uid;
 
               final items = <Widget>[
-                Padding(
+                // Today's figures mean nothing for dates picked from the past.
+                if (_filter.days != null) Padding(
                   padding: const EdgeInsets.all(12),
                   child: Row(
                     children: [

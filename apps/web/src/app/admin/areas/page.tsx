@@ -1,6 +1,6 @@
 "use client";
 
-import { addDoc, collection, deleteDoc, doc, orderBy, updateDoc } from "firebase/firestore";
+import { addDoc, collection, doc, orderBy, updateDoc } from "firebase/firestore";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useState } from "react";
@@ -11,6 +11,7 @@ import { Col } from "@/lib/collections";
 import { fb } from "@/lib/firebase";
 import { haversineKm, parseLatLng } from "@/lib/geo";
 import { notDeleted } from "@/lib/stores";
+import { moveToTrash } from "@/lib/trash";
 import { useCollection, useCollectionGroup, type WithId } from "@/lib/hooks";
 
 const AreaMap = dynamic(() => import("@/components/AreaMap"), { ssr: false, loading: () => <div className="h-[360px] rounded-lg bg-zinc-100" /> });
@@ -125,7 +126,7 @@ export default function AreasPage() {
               <td className="text-right whitespace-nowrap">
                 <Button variant="secondary" onClick={() => { setEditing(null); setViewing(a.id); }}>View</Button>{" "}
                 <Button variant="secondary" onClick={() => edit(a)}>Edit</Button>{" "}
-                <Button variant="danger" onClick={() => confirm(`Delete ${a.name}?`) && run(() => deleteDoc(doc(fb().db, Col.areas, a.id)))}>Delete</Button>
+                <Button variant="danger" onClick={() => confirm(`Move ${a.name} to trash? You can restore it from Trash.`) && run(() => moveToTrash("area", a.name, `${Col.areas}/${a.id}`, a))}>Trash</Button>
               </td>
             </tr>
           ))}

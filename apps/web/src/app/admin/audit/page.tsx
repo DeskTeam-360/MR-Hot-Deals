@@ -1,14 +1,14 @@
 "use client";
 
 import { DateRange } from "@/components/DateRange";
-import { ALL_TIME, rangeWhere, type Range } from "@/lib/range";
+import { lastDays, rangeWhere, type Range } from "@/lib/range";
 import { orderBy, where, type Timestamp } from "firebase/firestore";
 import { useState } from "react";
 import { ChangeList } from "@/components/ReviewHistory";
-import { Badge, Button, Card, ErrorText, PageTitle, Select } from "@/components/ui";
+import { Badge, Card, ErrorText, PageTitle, Select } from "@/components/ui";
 import { Col } from "@/lib/collections";
 import { date } from "@/lib/format";
-import { nameOf, useCollection, usePaged } from "@/lib/hooks";
+import { nameOf, useCollection } from "@/lib/hooks";
 import { useAuth } from "@/lib/auth";
 
 type Log = { actorUid?: string | null; actorEmail?: string | null; action: string; collection: string; docId: string; storeId?: string | null; summary?: string; changes?: Record<string, { from: unknown; to: unknown }>; at?: Timestamp };
@@ -17,9 +17,9 @@ const AREAS = ["stores", "locations", "coupons", "campaigns", "categories", "are
 
 export default function AuditPage() {
   const [area, setArea] = useState("all");
-  const [range, setRange] = useState<Range>(ALL_TIME);
+  const [range, setRange] = useState<Range>(() => lastDays(30));
   const { user } = useAuth();
-  const { data, hasMore, loadMore, error } = usePaged<Log>(Col.auditLogs, [...(area === "all" ? [] : [where("collection", "==", area)]), ...rangeWhere("at", range), orderBy("at", "desc")], [area, range.from, range.to]);
+  const { data, error } = useCollection<Log>(Col.auditLogs, [...(area === "all" ? [] : [where("collection", "==", area)]), ...rangeWhere("at", range), orderBy("at", "desc")], [area, range.from, range.to]);
   const { data: team } = useCollection<{ displayName?: string; email?: string }>(Col.merchantUsers);
   const { data: stores } = useCollection<{ name: string }>(Col.stores);
   const actor = (id?: string | null) => (!id ? "Public / system" : id === user?.uid ? "You" : nameOf(team, id));
@@ -34,10 +34,10 @@ export default function AuditPage() {
           </Select>
         }
       >Audit log</PageTitle>
-      <div className="mb-4"><DateRange value={range} onChange={setRange} /></div>
+      <div className="mb-4"><DateRange value={range} onChange={setRange} initial="d30" /></div>
       <Card flush>
         <ErrorText>{error}</ErrorText>
-        {!data.length && <p className="px-5 py-10 text-center text-sm text-zinc-500">No activity yet.</p>}
+        {!data.length && <p className="px-5 py-10 text-center text-sm text-zinc-500">No activity in these dates.</p>}
         <ul className="divide-y divide-zinc-100">
           {data.map((l) => (
             <li key={l.id} className="px-5 py-3 text-sm">
@@ -57,7 +57,6 @@ export default function AuditPage() {
             </li>
           ))}
         </ul>
-        {hasMore && <div className="py-3 text-center"><Button variant="secondary" onClick={loadMore}>Load more</Button></div>}
       </Card>
     </>
   );

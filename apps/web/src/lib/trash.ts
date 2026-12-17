@@ -1,0 +1,39 @@
+import { deleteField, doc, runTransaction, serverTimestamp, updateDoc, writeBatch, type Timestamp } from "firebase/firestore";
+import { Col } from "./collections";
+import { fb } from "./firebase";
+
+/**
+ * Soft delete: the document moves to `trash` and can be put back from Admin > Trash.
+ * Because it leaves its collection, neither the apps nor the website need to filter it out.
+ */
+export type Trashed = { kind: string; label: string; path: string; data: Record<string, unknown>; storeId?: string | null; deletedAt?: Timestamp };
+
+const entry = (kind: string, label: string, path: string, data: object, storeId: string | null) => ({
+  kind, label, path, data, storeId, deletedAt: serverTimestamp(), deletedBy: fb().auth.currentUser?.uid ?? null,
+});
+
+export async function moveToTrash(kind: string, label: string, path: string, data: { id?: string }, storeId: string | null = null) {
+  const db = fb().db;
+  const { id: _id, parentId: _parent, ...fields } = data as { id?: string; parentId?: string };
+  const batch = writeBatch(db);
+  batch.set(doc(db, "trash", path.replace(/\//g, "__")), entry(kind, label, path, fields, storeId));
+  batch.delete(doc(db, path));
+  await batch.commit();
+}
+
+export async function restoreFromTrash(id: string) {
+  const db = fb().db;
+  await runTransaction(db, async (tx) => {
+    const ref = doc(db, "trash", id);
+    const item = (await tx.get(ref)).data() as Trashed | undefined;
+    if (!item) throw new Error("This item is no longer in the trash.");
+    const target = doc(db, item.path);
+    if ((await tx.get(target)).exists()) throw new Error("Something with the same ID already exists.");
+    tx.set(target, item.data);
+    tx.delete(ref);
+  });
+}
+
+/** Stores keep their document and are flagged instead; they come back unpublished. */
+export const restoreStore = (id: string) =>
+  updateDoc(doc(fb().db, Col.stores, id), { status: "suspended", deletedAt: deleteField() });

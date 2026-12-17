@@ -84,7 +84,7 @@ export default function UsersPage() {
 
   const storeName = (id: string | null) => stores.find((s) => s.id === id)?.name ?? "Unknown store";
   const needle = q.toLowerCase();
-  const found = users.filter((u) => inRange(u.createdAt, range)).filter((u) =>
+  const found = users.filter((u) => !u.trashed && inRange(u.createdAt, range)).filter((u) =>
     [u.email, u.displayName, u.phone, u.uid, u.storeId ? storeName(u.storeId) : null].some((v) => v?.toLowerCase().includes(needle)));
   const rows = found.filter(GROUPS.find((g) => g.key === group)!.match);
 

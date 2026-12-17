@@ -69,6 +69,12 @@ export default function UserDetailPage() {
               run(async () => { await call("adminSetUserBlocked", { uid, blocked: !u.disabled, reason }); await load(); });
             }}>{u.disabled ? "Unblock" : "Block user"}</Button>
           )}
+          {!self && u.role !== "admin" && (
+            <Button variant="danger" disabled={busy} onClick={() => confirm(u.trashed ? "Restore this account? They can sign in again." : "Move this account to trash? They can no longer sign in until you restore it. Nothing is erased.") &&
+              run(async () => { await call("adminTrashUser", { uid, trashed: !u.trashed }); await load(); })}>
+              {u.trashed ? "Restore" : "Move to trash"}
+            </Button>
+          )}
         </>}
       >
         {u.displayName ?? u.email ?? "User"} <Badge tone={u.role === "admin" ? "brand" : "neutral"}>{u.role}</Badge>{u.disabled && <Badge tone="red">blocked</Badge>}

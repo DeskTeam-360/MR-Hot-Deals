@@ -79,6 +79,13 @@ service cloud.firestore {
                   || (signedIn() && resource.data.userId == request.auth.uid);
       allow write: if false;
     }
+    // Soft-deleted documents. Owners can only put their own store's locations here.
+    match /trash/{id} {
+      allow read, write: if isAdmin();
+      allow create: if isOwner() && request.resource.data.kind == 'location'
+                    && request.resource.data.storeId == myStore()
+                    && request.resource.data.path.matches('stores/' + myStore() + '/locations/[^/]+');
+    }
     match /visits/{uid}       { allow read: if isAdmin(); allow write: if false; }
     match /statsDaily/{day}   { allow read: if isAdmin(); allow write: if false; }
     match /mail/{id}          { allow read, write: if false; }
@@ -87,10 +94,10 @@ service cloud.firestore {
     match /users/{uid} {
       allow read: if isAdmin() || (signedIn() && request.auth.uid == uid);
       allow create: if signedIn() && request.auth.uid == uid
-                    && !request.resource.data.keys().hasAny(['stripeCustomerId', 'blocked', 'blockedReason', 'subscription', 'storeSubs']);
+                    && !request.resource.data.keys().hasAny(['stripeCustomerId', 'blocked', 'blockedReason', 'trashedAt', 'subscription', 'storeSubs']);
       allow update: if signedIn() && request.auth.uid == uid
                     && !request.resource.data.diff(resource.data).affectedKeys()
-                        .hasAny(['stripeCustomerId', 'isNewUser', 'blocked', 'blockedReason', 'subscription', 'storeSubs']);
+                        .hasAny(['stripeCustomerId', 'isNewUser', 'blocked', 'blockedReason', 'trashedAt', 'subscription', 'storeSubs']);
     }
     // Written only by Cloud Functions.
     match /userCoupons/{id} {

@@ -3,6 +3,7 @@ import 'package:cloud_functions/cloud_functions.dart';
 import 'package:flutter/material.dart';
 import 'package:shared_models/shared_models.dart';
 
+import '../widgets/date_filter.dart';
 import '../widgets/red_header.dart';
 
 /// Owner only: private customer reviews, and replying to them.
@@ -15,12 +16,17 @@ class ReviewsScreen extends StatefulWidget {
 }
 
 class _ReviewsScreenState extends State<ReviewsScreen> {
-  late final _reviews = FirebaseFirestore.instance
-      .collection(Col.feedback)
-      .where('storeId', isEqualTo: widget.storeId)
-      .orderBy('createdAt', descending: true)
-      .limit(100)
-      .snapshots();
+  DateFilter _filter = DateFilter.last(90);
+  late var _reviews = _query();
+
+  Stream<QuerySnapshot<Map<String, dynamic>>> _query() {
+    var q = FirebaseFirestore.instance
+        .collection(Col.feedback)
+        .where('storeId', isEqualTo: widget.storeId)
+        .where('createdAt', isGreaterThanOrEqualTo: _filter.from);
+    if (_filter.to != null) q = q.where('createdAt', isLessThan: _filter.to);
+    return q.orderBy('createdAt', descending: true).snapshots();
+  }
 
   Future<void> _reply(String id, String current) async {
     final sent = await showDialog<String>(context: context, builder: (_) => _ReplyDialog(current: current));
@@ -36,13 +42,17 @@ class _ReviewsScreenState extends State<ReviewsScreen> {
   Widget build(BuildContext context) => Scaffold(
         body: Column(children: [
           const RedHeader(title: 'Customer reviews', back: true),
+          DateFilterBar(value: _filter, onChanged: (f) => setState(() {
+            _filter = f;
+            _reviews = _query();
+          })),
           Expanded(
             child: StreamBuilder(
               stream: _reviews,
               builder: (context, snap) {
                 if (snap.hasError) return const Center(child: Text('Could not load the reviews.'));
                 if (!snap.hasData) return const Center(child: CircularProgressIndicator());
-                if (snap.data!.docs.isEmpty) return const Center(child: Text('No reviews yet.'));
+                if (snap.data!.docs.isEmpty) return const Center(child: Text('No reviews in these dates.'));
                 return ListView(padding: const EdgeInsets.all(16), children: [
                   for (final d in snap.data!.docs) _card(d.id, d.data()),
                 ]);

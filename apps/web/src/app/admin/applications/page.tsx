@@ -1,8 +1,8 @@
 "use client";
 
 import { DateRange } from "@/components/DateRange";
-import { ALL_TIME, inRange, type Range } from "@/lib/range";
-import { doc, orderBy, serverTimestamp, updateDoc, type Timestamp } from "firebase/firestore";
+import { lastDays, rangeWhere, type Range } from "@/lib/range";
+import { doc, orderBy, serverTimestamp, updateDoc, where, type Timestamp } from "firebase/firestore";
 import { useState } from "react";
 import { Badge, Button, Card, ErrorText, Input, PageTitle, Select, statusTone, useAction } from "@/components/ui";
 import { Col } from "@/lib/collections";
@@ -18,9 +18,14 @@ type Application = {
 
 export default function ApplicationsPage() {
   const [filter, setFilter] = useState("submitted");
-  const [range, setRange] = useState<Range>(ALL_TIME);
-  const { data } = useCollection<Application>(Col.merchantApplications, [orderBy("createdAt", "desc")]);
-  const rows = data.filter((a) => (filter === "all" || a.status === filter) && inRange(a.createdAt, range));
+  const [range, setRange] = useState<Range>(() => lastDays(90));
+  // Pending applications need an answer however old they are, so dates don't apply to them.
+  const pending = filter === "submitted";
+  const { data } = useCollection<Application>(Col.merchantApplications,
+    pending ? [where("status", "==", "submitted")] : [...rangeWhere("createdAt", range), orderBy("createdAt", "desc")],
+    [pending, range.from, range.to]);
+  const rows = data.filter((a) => filter === "all" || a.status === filter)
+    .sort((x, y) => (y.createdAt?.toMillis() ?? 0) - (x.createdAt?.toMillis() ?? 0));
   return (
     <>
       <PageTitle actions={
@@ -29,7 +34,7 @@ export default function ApplicationsPage() {
           <option value="rejected">Rejected</option><option value="all">All</option>
         </Select>
       }>Merchant Applications</PageTitle>
-      <div className="mb-4"><DateRange value={range} onChange={setRange} /></div>
+      {!pending && <div className="mb-4"><DateRange value={range} onChange={setRange} initial="d90" /></div>}
       {!rows.length && <p className="text-zinc-500">No applications.</p>}
       {rows.map((a) => <ApplicationCard key={a.id} a={a} />)}
     </>

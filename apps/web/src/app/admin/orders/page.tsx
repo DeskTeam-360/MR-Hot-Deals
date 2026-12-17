@@ -1,8 +1,8 @@
 "use client";
 
 import { DateRange } from "@/components/DateRange";
-import { ALL_TIME, inRange, rangeWhere, type Range } from "@/lib/range";
-import { orderBy, where, type Timestamp } from "firebase/firestore";
+import { lastDays, rangeWhere, type Range } from "@/lib/range";
+import { orderBy, type Timestamp } from "firebase/firestore";
 import Link from "next/link";
 import { useState } from "react";
 import { Badge, Button, Card, ErrorText, PageTitle, Select, Table, statusTone, useAction } from "@/components/ui";
@@ -10,7 +10,7 @@ import { Col } from "@/lib/collections";
 import { downloadCsv } from "@/lib/csv";
 import { call } from "@/lib/firebase";
 import { date, money } from "@/lib/format";
-import { useCollection, usePaged } from "@/lib/hooks";
+import { useCollection } from "@/lib/hooks";
 
 const orderNo = (id: string) => `MH-${id.slice(0, 6).toUpperCase()}`;
 
@@ -19,18 +19,10 @@ type Order = { userId: string; couponId: string; storeId: string; amount: number
 export default function OrdersPage() {
   const [status, setStatus] = useState("all");
   const [storeId, setStoreId] = useState("all");
-  const [range, setRange] = useState<Range>(ALL_TIME);
-  const all = usePaged<Order>(
-    storeId === "all" ? Col.orders : null,
-    [...(status === "all" ? [] : [where("status", "==", status)]), ...rangeWhere("createdAt", range), orderBy("createdAt", "desc")], [status, storeId, range.from, range.to]);
-  // One store: load all of its orders and filter/sort here (needs no composite index).
-  const one = useCollection<Order>(storeId === "all" ? null : Col.orders, [where("storeId", "==", storeId)], [storeId]);
-  const data = storeId === "all" ? all.data : one.data
-    .filter((o) => (status === "all" || o.status === status) && inRange(o.createdAt, range))
-    .sort((x, y) => (y.createdAt?.toMillis() ?? 0) - (x.createdAt?.toMillis() ?? 0));
-  const loadError = storeId === "all" ? all.error : one.error;
-  const hasMore = storeId === "all" && all.hasMore;
-  const loadMore = all.loadMore;
+  const [range, setRange] = useState<Range>(() => lastDays(30));
+  const { data: inDates, error: loadError } = useCollection<Order>(
+    Col.orders, [...rangeWhere("createdAt", range), orderBy("createdAt", "desc")], [range.from, range.to]);
+  const data = inDates.filter((o) => (status === "all" || o.status === status) && (storeId === "all" || o.storeId === storeId));
   const paidTotal = data.filter((o) => o.status === "paid").reduce((n, o) => n + o.amount, 0);
   const { data: coupons } = useCollection<{ title: string }>(Col.coupons);
   const { data: stores } = useCollection<{ name: string }>(Col.stores);
@@ -55,8 +47,8 @@ export default function OrdersPage() {
             data.map((o) => [orderNo(o.id), o.createdAt?.toDate().toISOString(), title(o.couponId), store(o.storeId), o.amount / 100, o.status, o.stripePaymentIntentId]))}>Export CSV</Button>
         </>}
       >Orders</PageTitle>
-      <div className="mb-4"><DateRange value={range} onChange={setRange} /></div>
-      <Card description={`${data.length}${hasMore ? "+" : ""} order(s) · paid ${money(paidTotal)}`} title={storeId === "all" ? "All stores" : store(storeId)}>
+      <div className="mb-4"><DateRange value={range} onChange={setRange} initial="d30" /></div>
+      <Card description={`${data.length} order(s) · paid ${money(paidTotal)}`} title={storeId === "all" ? "All stores" : store(storeId)}>
         <ErrorText>{error ?? loadError}</ErrorText>
         <Table head={["Order", "Date", "Deal", "Store", "Buyer", "Amount", "Status", ""]} empty={!data.length}>
           {data.map((o) => (
@@ -76,7 +68,6 @@ export default function OrdersPage() {
             </tr>
           ))}
         </Table>
-        {hasMore && <div className="pt-3 text-center"><Button variant="secondary" onClick={loadMore}>Load more</Button></div>}
       </Card>
     </>
   );

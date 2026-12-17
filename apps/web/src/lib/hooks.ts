@@ -1,7 +1,7 @@
 "use client";
 
 import {
-  collection, collectionGroup, doc, limit, onSnapshot, query, type DocumentData, type QueryConstraint,
+  collection, collectionGroup, doc, documentId, getDocs, limit, onSnapshot, query, where, type DocumentData, type QueryConstraint,
 } from "firebase/firestore";
 import { useEffect, useState } from "react";
 import { fb } from "./firebase";
@@ -69,6 +69,22 @@ export function useCollectionGroup<T = DocumentData>(groupId: string | null) {
     });
   }, [groupId]);
   return { data, loading };
+}
+
+/** Reads just the named documents of a collection, once (30 ids per query). */
+export function useDocsById<T = DocumentData>(path: string, ids: string[]) {
+  const key = [...new Set(ids)].sort().join("\n");
+  const [docs, setDocs] = useState<WithId<T>[]>([]);
+  useEffect(() => {
+    let live = true;
+    const all = key ? key.split("\n") : [];
+    const chunks = Array.from({ length: Math.ceil(all.length / 30) }, (_, i) => all.slice(i * 30, i * 30 + 30));
+    Promise.all(chunks.map((c) => getDocs(query(collection(fb().db, path), where(documentId(), "in", c)))))
+      .then((snaps) => { if (live) setDocs(snaps.flatMap((s) => s.docs.map((d) => ({ id: d.id, ...(d.data() as T) })))); })
+      .catch(console.warn);
+    return () => { live = false; };
+  }, [path, key]);
+  return docs;
 }
 
 /** Live query with "load more" paging (grows the limit by pageSize). */
