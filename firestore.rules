@@ -46,7 +46,7 @@ service cloud.firestore {
       }
 
       // 'paused' stays readable so people who saved or claimed the deal can still see it.
-      allow read: if resource.data.status in ['published', 'paused'] || isAdmin()
+      allow read: if resource.data.status in ['published', 'paused', 'retiring'] || isAdmin()
                   || (isMerchant() && resource.data.storeId == myStore());
       allow write: if isAdmin();
       // Owners create/edit drafts and submit for review; never publish themselves.
@@ -58,6 +58,7 @@ service cloud.firestore {
       // b) live deals: edits go to `pendingChanges` and wait for admin review.
       allow update: if isOwner() && resource.data.storeId == myStore() && (
                       (request.resource.data.storeId == myStore()
+                        && resource.data.status != 'retiring'
                         && request.resource.data.status in ['draft', 'pendingReview', 'ended']
                         && request.resource.data.usedCount == resource.data.usedCount
                   && request.resource.data.get('soldCount', 0) == resource.data.get('soldCount', 0)

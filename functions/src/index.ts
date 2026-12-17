@@ -20,3 +20,4 @@ export { submitFeedback, replyFeedback } from "./feedback";
 export { listStoreMembers } from "./members";
 export { trackVisit } from "./visits";
 export { sendStoreMessage, trackDealView, trackStoreView, dealStats, membershipReport } from "./storeTools";
+export { retireDeal, finishRetiringDeals } from "./retire";

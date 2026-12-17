@@ -191,10 +191,10 @@ Future<DealFilter?> showFilterSheet(BuildContext context, WidgetRef ref, DealFil
                     for (final a in areas)
                       _Chip(a.name, selected: f.areaId == a.id, onTap: () => setState(() => f = f.copyWith(areaId: a.id))),
                   ]),
-                  if (catalog != null && catalog.categories.isNotEmpty) ...[
+                  if (catalog != null && catalog.liveCategories.isNotEmpty) ...[
                     label('CATEGORY'),
                     Wrap(spacing: 8, runSpacing: 8, children: [
-                      for (final c in catalog.categories)
+                      for (final c in catalog.liveCategories)
                         _Chip(c.name, selected: f.categoryIds.contains(c.id), onTap: () => setState(() {
                               final ids = {...f.categoryIds};
                               ids.contains(c.id) ? ids.remove(c.id) : ids.add(c.id);

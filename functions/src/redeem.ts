@@ -7,6 +7,7 @@
  *  3. Merchant  -> confirmRedeem({redeemId, locationId})
  *     Re-checks inside a transaction and records the redemption.
  */
+import { finishIfRetiring } from "./retire";
 import { randomBytes, randomInt } from "node:crypto";
 import { FieldValue, Timestamp, Transaction } from "firebase-admin/firestore";
 import { HttpsError, onCall } from "firebase-functions/v2/https";
@@ -58,7 +59,7 @@ function checkRules(opts: {
   const fail = (msg: string) => { throw new HttpsError("failed-precondition", msg); };
 
   if (uc.status !== "active") fail("Coupon already used or not active.");
-  if (coupon.status !== "published" && coupon.status !== "paused") fail("This deal is no longer available.");
+  if (!["published", "paused", "retiring"].includes(coupon.status)) fail("This deal is no longer available.");
   if (store.status !== "approved") fail("Store is not active.");
   if (coupon.startAt && coupon.startAt.toDate() > now) fail("Deal has not started yet.");
   if (coupon.endAt && coupon.endAt.toDate() < now) fail("Deal has expired.");
@@ -164,7 +165,7 @@ export const confirmRedeem = onCall(async (req) => {
   const locationId = String(req.data?.locationId ?? "");
   const tokenRef = db.collection(Col.redeemTokens).doc(redeemId);
 
-  return db.runTransaction(async (tx) => {
+  const result = await db.runTransaction(async (tx) => {
     const t = (await tx.get(tokenRef)).data();
     if (!t || t.status !== "verified" || t.verifiedBy !== uid || t.locationId !== locationId || t.storeId !== storeId) {
       throw new HttpsError("failed-precondition", "Scan the QR again.");
@@ -192,8 +193,12 @@ export const confirmRedeem = onCall(async (req) => {
     });
 
     const reusable = coupon.cooldownDays != null && !coupon.oneTimeOnly;
+    // A reusable deal may cap how many times one customer can use it.
+    const uses = (uc.useCount ?? 0) + 1;
+    const usedUp = reusable && coupon.maxUses != null && uses >= coupon.maxUses;
     tx.update(ucRef, {
-      status: reusable ? "active" : "redeemed",
+      status: reusable && !usedUp ? "active" : "redeemed",
+      useCount: uses,
       redeemedAt: FieldValue.serverTimestamp(),
       lastRedemptionId: redemptionRef.id,
       ...(reusable && {
@@ -212,6 +217,8 @@ export const confirmRedeem = onCall(async (req) => {
         { balance: FieldValue.increment(credit) }, { merge: true });
     }
     tx.update(tokenRef, { status: "used", usedAt: FieldValue.serverTimestamp() });
-    return { redemptionId: redemptionRef.id };
+    return { redemptionId: redemptionRef.id, couponId: uc.couponId as string };
   });
+  await finishIfRetiring(result.couponId).catch(() => undefined);
+  return { redemptionId: result.redemptionId };
 });

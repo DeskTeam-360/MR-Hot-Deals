@@ -28,6 +28,7 @@ class _DealsScreenState extends State<DealsScreen> {
     'draft': 'Draft',
     'rejected': 'Rejected',
     'ended': 'Ended',
+    'retiring': 'Leaving (still held)',
   };
 
   Future<void> _setPaused(String id, bool paused) async {

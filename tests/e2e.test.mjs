@@ -399,3 +399,34 @@ test("trash: a deal comes back only once its store is back", async () => {
   assert.equal((await aDb.doc("coupons/gone").get()).data().title, "Gone deal");
   assert.equal((await aDb.doc("trash/coupons__gone").get()).exists, false);
 });
+
+test("retire: held deals stay usable, then move to trash once nobody holds them", async () => {
+  const redeemOnce = async (ucId) => {
+    const { token } = await shopper.call("createRedeemToken", { userCouponId: ucId });
+    const p = await staff.call("verifyRedeem", { token, locationId: "l1" });
+    await staff.call("confirmRedeem", { redeemId: p.redeemId, locationId: "l1" });
+  };
+  await aDb.doc("coupons/rt").set({ ...baseCoupon, price: 0, status: "published", cooldownDays: 1, maxUses: 2, usedCount: 0 });
+  await aDb.doc("userCoupons/ucR").set({ userId: "shopper1", couponId: "rt", storeId: "s1", status: "active" });
+
+  await denied(other.call("retireDeal", { couponId: "rt" }));
+  assert.deepEqual(await owner.call("retireDeal", { couponId: "rt" }), { trashed: false, holders: 1 });
+  assert.equal((await aDb.doc("coupons/rt").get()).data().status, "retiring");
+  await failsWith(other.call("claimCoupon", { couponId: "rt" }), /not available|no longer/i);
+  await denied(updateDoc(doc(owner.db, "coupons/rt"), { status: "draft" }));
+
+  await redeemOnce("ucR");
+  assert.equal((await aDb.doc("userCoupons/ucR").get()).data().status, "active");
+  assert.ok((await aDb.doc("coupons/rt").get()).exists);
+  await aDb.doc("userCoupons/ucR").update({ nextAvailableAt: new Date(Date.now() - 1000) });
+  await redeemOnce("ucR");
+  const uc = (await aDb.doc("userCoupons/ucR").get()).data();
+  assert.equal(uc.status, "redeemed");
+  assert.equal(uc.useCount, 2);
+  assert.equal((await aDb.doc("coupons/rt").get()).exists, false);
+  assert.equal((await aDb.doc("trash/coupons__rt").get()).data().data.status, "published");
+
+  await aDb.doc("coupons/rt2").set({ ...baseCoupon, status: "published", usedCount: 0 });
+  assert.deepEqual(await admin.call("retireDeal", { couponId: "rt2" }), { trashed: true, holders: 0 });
+  assert.ok((await aDb.doc("trash/coupons__rt2").get()).exists);
+});

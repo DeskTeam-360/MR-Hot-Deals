@@ -10,7 +10,7 @@ import { useState } from "react";
 import { Badge, Button, Card, ErrorText, LinkButton, PageTitle, Select, Table, statusTone, useAction } from "@/components/ui";
 import type { CouponDoc } from "@/components/CouponForm";
 import { Col } from "@/lib/collections";
-import { moveToTrash } from "@/lib/trash";
+import { retire } from "@/lib/trash";
 import { money } from "@/lib/format";
 import { isDeleted, notDeleted } from "@/lib/stores";
 import { useCollection } from "@/lib/hooks";
@@ -56,7 +56,7 @@ export default function CouponsPage() {
               <td>{c.usedCount ?? 0}{c.quota ? ` / ${c.quota}` : ""}</td>
               <td className="whitespace-nowrap text-right">
                 <Link className="font-medium text-brand-600 hover:text-brand-800" href={`/admin/coupons/${c.id}`}>Open</Link>{" "}
-                <Button variant="danger" disabled={busy} onClick={() => confirm(`Move "${c.title}" to trash? It disappears from the app, and customers holding it cannot use it until you restore it.`) && run(() => moveToTrash("deal", `${c.title} \u00b7 ${storeName(c.storeId)}`, `${Col.coupons}/${c.id}`, c))}>Trash</Button>
+                <Button variant="danger" disabled={busy} onClick={() => confirm(`Move "${c.title}" to trash? It leaves the app now. Customers who already have it can still use it; it goes to Trash once nobody holds it.`) && run(() => retire(c.id))}>Trash</Button>
               </td>
             </tr>
           ))}

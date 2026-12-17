@@ -18,7 +18,7 @@ export type CouponDoc = {
   storeId: string; title: string; subtitle?: string | null; images?: string[];
   conditions?: string[]; badges?: string[]; price?: number; currency?: string;
   discountType?: "percent" | "fixed" | "freeItem" | "bogo"; discountValue?: number;
-  cooldownDays?: number | null; oneTimeOnly?: boolean; combinable?: boolean;
+  cooldownDays?: number | null; maxUses?: number | null; oneTimeOnly?: boolean; combinable?: boolean;
   allowedWeekdays?: number[]; locationIds?: string[]; categoryIds?: string[];
   newUserOnly?: boolean; memberPlanIds?: string[]; memberPrice?: number | null; nonMembersOnly?: boolean; startAt?: Timestamp | null; endAt?: Timestamp | null;
   quota?: number | null; usedCount?: number; status?: CouponStatus; rejectReason?: string | null;
@@ -48,6 +48,7 @@ export function CouponForm({ coupon, storeId, mode, onSaved }: {
     price: fromCents(src.price), currency: src.currency ?? "usd",
     discountType: src.discountType ?? "freeItem", discountValue: String(src.discountValue ?? 0),
     cooldownDays: src.cooldownDays != null ? String(src.cooldownDays) : "",
+    maxUses: src.maxUses != null ? String(src.maxUses) : "",
     oneTimeOnly: src.oneTimeOnly ?? false, combinable: src.combinable ?? false, newUserOnly: src.newUserOnly ?? false,
     allowedWeekdays: src.allowedWeekdays ?? [], locationIds: src.locationIds ?? [], categoryIds: src.categoryIds ?? [], memberPlanIds: src.memberPlanIds ?? [],
     audience: src.nonMembersOnly ? "nonMembers" : src.memberPlanIds?.length ? "members" : "everyone",
@@ -73,6 +74,9 @@ export function CouponForm({ coupon, storeId, mode, onSaved }: {
     if (!f.storeId) throw new Error("Pick a store.");
     if (!(toCents(f.faceValue) > 0)) throw new Error("Enter the original value, so the app can show customers how much they save.");
     if (toCents(f.faceValue) < toCents(f.price)) throw new Error("Original value must be at least the price.");
+    if (f.cooldownDays && !f.oneTimeOnly && !f.endAt && !f.maxUses) {
+      throw new Error("A reusable deal needs an end date or a max number of uses per customer.");
+    }
     if (f.audience === "members" && !f.memberPlanIds.length) throw new Error("Pick at least one membership plan.");
     const memberPrice = f.audience === "everyone" && f.memberPrice ? toCents(f.memberPrice) : null;
     if (memberPrice !== null && (memberPrice < 50 || memberPrice >= toCents(f.price))) {
@@ -83,6 +87,7 @@ export function CouponForm({ coupon, storeId, mode, onSaved }: {
       conditions: lines(f.conditions), badges: splitList(f.badges),
       price: toCents(f.price), currency: f.currency, discountType: f.discountType, discountValue: Number(f.discountValue || 0),
       cooldownDays: f.cooldownDays ? Number(f.cooldownDays) : null,
+      maxUses: f.cooldownDays && f.maxUses ? Number(f.maxUses) : null,
       oneTimeOnly: f.oneTimeOnly, combinable: f.combinable, newUserOnly: f.newUserOnly,
       allowedWeekdays: [...f.allowedWeekdays].sort(), locationIds: f.locationIds, categoryIds: f.categoryIds,
       memberPlanIds: f.audience === "members" ? f.memberPlanIds : [],
@@ -178,6 +183,7 @@ export function CouponForm({ coupon, storeId, mode, onSaved }: {
         </Field>
       </div>
       <Field label="Cooldown (days)" hint="Empty = no repeat redemption"><Input type="number" min="1" value={f.cooldownDays} onChange={set("cooldownDays")} /></Field>
+      {f.cooldownDays && <Field label="Max uses per customer" hint="Reusable deals need this or an end date"><Input type="number" min="1" value={f.maxUses} onChange={set("maxUses")} /></Field>}
       <Field label="Total quota" hint="Empty = unlimited"><Input type="number" min="1" value={f.quota} onChange={set("quota")} /></Field>
       <Field label="Starts"><Input type="datetime-local" value={f.startAt} onChange={set("startAt")} /></Field>
       <Field label="Ends"><Input type="datetime-local" value={f.endAt} onChange={set("endAt")} /></Field>

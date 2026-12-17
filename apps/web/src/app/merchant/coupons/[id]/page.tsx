@@ -8,6 +8,7 @@ import { ReviewHistory } from "@/components/ReviewHistory";
 import { useAuth } from "@/lib/auth";
 import { Col } from "@/lib/collections";
 import { fb } from "@/lib/firebase";
+import { retire } from "@/lib/trash";
 import { useDoc } from "@/lib/hooks";
 
 export default function EditDealPage() {
@@ -21,10 +22,13 @@ export default function EditDealPage() {
   const owner = role === "merchant_owner";
   return (
     <>
-      <PageTitle actions={owner && c.status === "published" && (
+      <PageTitle actions={<>{owner && c.status === "published" && (
         <Button variant="danger" disabled={busy} onClick={() => confirm("End this deal now? It will disappear from the app.") &&
           run(() => updateDoc(doc(fb().db, Col.coupons, id), { status: "ended" }))}>End deal</Button>
-      )}>
+      )}{owner && c.status !== "retiring" && (
+        <Button variant="danger" disabled={busy} onClick={() => confirm("Move this deal to trash? Customers who already have it can still use it; it goes to Trash once nobody holds it.") &&
+          run(async () => { await retire(id); router.push("/merchant/coupons"); })}>Move to trash</Button>
+      )}</>}>
         {c.title} <Badge tone={statusTone(c.status)}>{c.status}</Badge>
       </PageTitle>
       <Card>

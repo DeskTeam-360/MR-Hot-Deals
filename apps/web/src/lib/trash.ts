@@ -1,6 +1,12 @@
 import { deleteDoc, deleteField, doc, runTransaction, serverTimestamp, updateDoc, writeBatch, type Timestamp } from "firebase/firestore";
 import { Col } from "./collections";
-import { fb } from "./firebase";
+import { call, fb } from "./firebase";
+
+/** Deals people still hold go "retiring" first and reach the trash once nobody holds them. */
+export async function retire(couponId: string) {
+  const r = await call<{ trashed: boolean; holders: number }>("retireDeal", { couponId });
+  if (!r.trashed) alert(`${r.holders} customer(s) still hold this deal. It is hidden from the app and moves to Trash once they have used it or it expires.`);
+}
 
 /**
  * Soft delete: the document moves to `trash` and can be put back from Admin > Trash.

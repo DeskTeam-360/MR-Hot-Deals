@@ -1,3 +1,4 @@
+import { finishIfRetiring } from "./retire";
 import { FieldValue } from "firebase-admin/firestore";
 import { defineSecret } from "firebase-functions/params";
 import { HttpsError, onCall } from "firebase-functions/v2/https";
@@ -37,6 +38,7 @@ export const adminRefundOrder = onCall({ secrets: [STRIPE_SECRET_KEY] }, async (
       { idempotencyKey: `refund_${orderRef.id}` },
     );
     await db.collection(Col.coupons).doc(order.couponId).update({ soldCount: FieldValue.increment(-1) }).catch(() => undefined);
+    await finishIfRetiring(order.couponId).catch(() => undefined);
     await orderRef.update({ status: "refunded", refundId: refund.id, refundReason: reason, refundedBy: uid, refundedAt: FieldValue.serverTimestamp() });
   } catch (e) {
     await Promise.all(couponRefs.map((r) => r.update({ status: "active" })));

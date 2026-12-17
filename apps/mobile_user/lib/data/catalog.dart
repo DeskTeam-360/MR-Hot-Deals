@@ -136,6 +136,9 @@ class Catalog {
   List<Coupon> couponsOfStore(String storeId) =>
       _coupons.values.where((c) => c.storeId == storeId).toList();
 
+  /// Categories with at least one deal nearby; empty ones stay hidden.
+  List<Category> get liveCategories => [for (final c in categories) if (couponsInCategory(c.id).isNotEmpty) c];
+
   List<Coupon> couponsInCategory(String categoryId) => nearby()
       .where((c) =>
           c.categoryIds.contains(categoryId) ||

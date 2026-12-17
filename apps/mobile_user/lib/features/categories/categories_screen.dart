@@ -11,9 +11,9 @@ class CategoriesScreen extends StatelessWidget {
   Widget build(BuildContext context) => Scaffold(
         appBar: const BrandBar(showBack: false),
         body: CatalogBuilder(builder: (context, catalog) {
-          if (catalog.categories.isEmpty) return const EmptyState('No categories yet.', icon: Icons.grid_view);
+          if (catalog.liveCategories.isEmpty) return const EmptyState('No deals nearby yet.', icon: Icons.grid_view);
           return ListView(padding: const EdgeInsets.symmetric(vertical: 16), children: [
-            CategoryGrid(categories: catalog.categories, countFor: (c) => catalog.couponsInCategory(c.id).length),
+            CategoryGrid(categories: catalog.liveCategories, countFor: (c) => catalog.couponsInCategory(c.id).length),
           ]);
         }),
       );
