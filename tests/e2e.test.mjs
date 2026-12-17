@@ -11,7 +11,7 @@ import { initializeApp } from "firebase/app";
 import { connectAuthEmulator, getAuth, signInWithEmailAndPassword } from "firebase/auth";
 import {
   addDoc, collection, collectionGroup, connectFirestoreEmulator, doc, getDoc, getDocs, getFirestore,
-  query, serverTimestamp, setDoc, updateDoc, where,
+  query, runTransaction, serverTimestamp, setDoc, updateDoc, where,
 } from "firebase/firestore";
 import { connectFunctionsEmulator, getFunctions, httpsCallable } from "firebase/functions";
 
@@ -369,4 +369,33 @@ test("quota counts coupons handed out; removed deals fail clearly", async () => 
 
   await aDb.doc("coupons/one").delete();
   await failsWith(shopper.call("createRedeemToken", { userCouponId: mine.docs[0].id }), /removed/);
+});
+
+/** Same steps as restoreFromTrash in apps/web/src/lib/trash.ts, run as the signed-in admin. */
+async function restoreLikeWeb(db, id) {
+  await runTransaction(db, async (tx) => {
+    const ref = doc(db, "trash", id);
+    const item = (await tx.get(ref)).data();
+    if (!item) throw new Error("This item is no longer in the trash.");
+    if (item.kind === "deal") {
+      const store = (await tx.get(doc(db, "stores", String(item.data.storeId)))).data();
+      if (!store || store.status === "deleted") throw new Error("Restore the store first: it is deleted or in the trash.");
+    }
+    const target = doc(db, item.path);
+    if ((await tx.get(target)).exists()) throw new Error("Something with the same ID already exists.");
+    tx.set(target, item.data);
+    tx.delete(ref);
+  });
+}
+
+test("trash: a deal comes back only once its store is back", async () => {
+  await aDb.doc("stores/s9").set({ name: "Trash store", status: "deleted", ownerUid: "other1" });
+  await aDb.doc("trash/coupons__gone").set({ kind: "deal", label: "Gone deal", path: "coupons/gone", storeId: "s9", data: { ...baseCoupon, storeId: "s9", title: "Gone deal" } });
+  await failsWith(restoreLikeWeb(admin.db, "coupons__gone"), /Restore the store first/);
+  assert.equal((await aDb.doc("coupons/gone").get()).exists, false);
+
+  await updateDoc(doc(admin.db, "stores/s9"), { status: "suspended" });
+  await restoreLikeWeb(admin.db, "coupons__gone");
+  assert.equal((await aDb.doc("coupons/gone").get()).data().title, "Gone deal");
+  assert.equal((await aDb.doc("trash/coupons__gone").get()).exists, false);
 });
