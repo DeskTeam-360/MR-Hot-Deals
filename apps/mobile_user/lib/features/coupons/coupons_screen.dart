@@ -141,7 +141,7 @@ class _Row extends ConsumerWidget {
       margin: const EdgeInsets.only(bottom: 12),
       child: Column(children: [ListTile(
         contentPadding: const EdgeInsets.all(12),
-        leading: ClipRRect(borderRadius: BorderRadius.circular(10), child: ImageBox(url: coupon?.images.firstOrNull, width: 56, height: 56)),
+        leading: ClipRRect(borderRadius: BorderRadius.circular(10), child: ImageBox(url: coupon?.images.firstOrNull ?? store?.logoUrl, width: 56, height: 56)),
         title: Text(coupon?.title ?? 'Deal', style: const TextStyle(fontWeight: FontWeight.w800)),
         subtitle: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(store?.name ?? '', style: const TextStyle(fontSize: 12)),

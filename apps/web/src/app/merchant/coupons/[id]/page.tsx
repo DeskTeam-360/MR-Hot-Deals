@@ -1,6 +1,6 @@
 "use client";
 
-import { doc, updateDoc } from "firebase/firestore";
+import { doc, updateDoc, where } from "firebase/firestore";
 import { useParams, useRouter } from "next/navigation";
 import { Badge, Button, Card, PageTitle, statusTone, useAction } from "@/components/ui";
 import { CouponForm, type CouponDoc } from "@/components/CouponForm";
@@ -9,7 +9,7 @@ import { useAuth } from "@/lib/auth";
 import { Col } from "@/lib/collections";
 import { fb } from "@/lib/firebase";
 import { retire } from "@/lib/trash";
-import { useDoc } from "@/lib/hooks";
+import { useCollection, useDoc } from "@/lib/hooks";
 
 export default function EditDealPage() {
   const { id } = useParams<{ id: string }>();
@@ -17,6 +17,9 @@ export default function EditDealPage() {
   const router = useRouter();
   const { data: c, loading } = useDoc<CouponDoc>(`${Col.coupons}/${id}`);
   const { busy, run } = useAction();
+  // Customers with a usable copy (merchants may only query their own store's wallet entries).
+  const { data: held } = useCollection(c ? Col.userCoupons : null,
+    [where("storeId", "==", c?.storeId ?? ""), where("couponId", "==", id), where("status", "==", "active")], [c?.storeId, id]);
   if (loading) return <p>Loading…</p>;
   if (!c) return <p>Not found.</p>;
   const owner = role === "merchant_owner";
@@ -31,6 +34,10 @@ export default function EditDealPage() {
       )}</>}>
         {c.title} <Badge tone={statusTone(c.status)}>{c.status}</Badge>
       </PageTitle>
+      <p className="text-sm text-gray-600 mb-3">
+        {held.length === 0 ? "Nobody holds this deal right now." : `${held.length} customer${held.length === 1 ? "" : "s"} still hold this deal and can use it.`}
+        {(c.status === "retiring" || c.status === "ended") && held.length > 0 && " It stays usable for them until they use it up or it expires."}
+      </p>
       <Card>
         {owner
           ? <CouponForm key={`${c.status}-${c.hasPendingChanges}`} coupon={c} mode="merchant" onSaved={() => router.replace("/merchant/coupons")} />

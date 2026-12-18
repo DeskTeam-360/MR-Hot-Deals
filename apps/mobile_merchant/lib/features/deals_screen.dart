@@ -19,6 +19,13 @@ class _DealsScreenState extends State<DealsScreen> {
   late final _deals =
       FirebaseFirestore.instance.collection(Col.coupons).where('storeId', isEqualTo: widget.storeId).snapshots();
   late final _token = FirebaseAuth.instance.currentUser?.getIdTokenResult();
+  // Wallet entries customers can still use, counted per deal.
+  late final _held = FirebaseFirestore.instance
+      .collection(Col.userCoupons)
+      .where('storeId', isEqualTo: widget.storeId)
+      .where('status', isEqualTo: 'active')
+      .snapshots();
+  Map<String, int> _heldBy = const {};
   final _busy = <String>{};
 
   static const _labels = {
@@ -84,9 +91,20 @@ class _DealsScreenState extends State<DealsScreen> {
                   final docs = snap.data!.docs;
                   if (docs.isEmpty) return const Center(child: Text('No deals yet. Create one on the web portal.'));
                   final owner = token.data?.claims?['role'] == 'merchant_owner';
-                  return ListView(padding: const EdgeInsets.all(16), children: [
+                  return StreamBuilder(
+                    stream: _held,
+                    builder: (context, held) {
+                      final counts = <String, int>{};
+                      for (final d in held.data?.docs ?? const []) {
+                        final id = d.data()['couponId'] as String?;
+                        if (id != null) counts[id] = (counts[id] ?? 0) + 1;
+                      }
+                      _heldBy = counts;
+                      return ListView(padding: const EdgeInsets.all(16), children: [
                     for (final d in docs) _card(d.id, d.data(), owner),
                   ]);
+                    },
+                  );
                 },
               ),
             ),
@@ -100,7 +118,7 @@ class _DealsScreenState extends State<DealsScreen> {
     return Card(
       child: ListTile(
         title: Text(data['title'] as String? ?? 'Deal', style: const TextStyle(fontWeight: FontWeight.w700)),
-        subtitle: Text('${_labels[status] ?? status} \u00b7 ${data['usedCount'] ?? 0} redeemed'),
+        subtitle: Text('${_labels[status] ?? status} \u00b7 ${data['usedCount'] ?? 0} redeemed \u00b7 ${_heldBy[id] ?? 0} held'),
         trailing: Row(mainAxisSize: MainAxisSize.min, children: [
           if (switchable)
             Switch(
