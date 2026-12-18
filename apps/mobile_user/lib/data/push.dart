@@ -28,6 +28,9 @@ class Push {
         if (user == null) return;
         final profile = await FirebaseFirestore.instance.collection(Col.users).doc(user.uid).get();
         await setAlerts(profile.data()?['dealAlerts'] != false);
+        // FCM's register()/onRegistered gives an installation ID, and firebase-admin cannot send to
+        // those yet (only to FCM tokens). Keep getToken until the server can; then switch both together.
+        // ignore: deprecated_member_use
         final token = await messaging.getToken();
         if (token == null) return;
         await FirebaseFirestore.instance.collection(Col.users).doc(user.uid).set(

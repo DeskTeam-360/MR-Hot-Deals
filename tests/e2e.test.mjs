@@ -430,3 +430,15 @@ test("retire: held deals stay usable, then move to trash once nobody holds them"
   assert.deepEqual(await admin.call("retireDeal", { couponId: "rt2" }), { trashed: true, holders: 0 });
   assert.ok((await aDb.doc("trash/coupons__rt2").get()).exists);
 });
+
+test("ended deals: no new sales, holders still redeem", async () => {
+  await aDb.doc("coupons/en").set({ ...baseCoupon, price: 0, status: "published", usedCount: 0 });
+  await aDb.doc("userCoupons/ucE").set({ userId: "shopper1", couponId: "en", storeId: "s1", status: "active" });
+  await updateDoc(doc(owner.db, "coupons/en"), { status: "ended" });
+  await failsWith(other.call("claimCoupon", { couponId: "en" }), /not available|no longer/i);
+  assert.ok((await getDoc(doc(shopper.db, "coupons/en"))).exists());
+  const { token } = await shopper.call("createRedeemToken", { userCouponId: "ucE" });
+  const p = await staff.call("verifyRedeem", { token, locationId: "l1" });
+  await staff.call("confirmRedeem", { redeemId: p.redeemId, locationId: "l1" });
+  assert.equal((await aDb.doc("userCoupons/ucE").get()).data().status, "redeemed");
+});

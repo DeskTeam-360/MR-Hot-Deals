@@ -42,6 +42,33 @@ class _DealsScreenState extends State<DealsScreen> {
     }
   }
 
+  Future<void> _trash(String id, String title) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text('Move "$title" to trash?'),
+        content: const Text('It leaves the app and cannot be bought any more. Customers who already have it can still use it; it goes to Trash once nobody holds it.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Move to trash')),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    setState(() => _busy.add(id));
+    try {
+      final r = (await FirebaseFunctions.instance.httpsCallable('retireDeal').call({'couponId': id})).data as Map;
+      final msg = r['trashed'] == true
+          ? 'Moved to trash.'
+          : '${r['holders']} customer(s) still hold it. It moves to trash once they are done.';
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
+    } on FirebaseFunctionsException catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.message ?? e.code)));
+    } finally {
+      if (mounted) setState(() => _busy.remove(id));
+    }
+  }
+
   @override
   Widget build(BuildContext context) => Scaffold(
         body: Column(children: [
@@ -74,12 +101,19 @@ class _DealsScreenState extends State<DealsScreen> {
       child: ListTile(
         title: Text(data['title'] as String? ?? 'Deal', style: const TextStyle(fontWeight: FontWeight.w700)),
         subtitle: Text('${_labels[status] ?? status} \u00b7 ${data['usedCount'] ?? 0} redeemed'),
-        trailing: !switchable
-            ? null
-            : Switch(
-                value: status == 'published',
-                onChanged: owner && !_busy.contains(id) ? (on) => _setPaused(id, !on) : null,
-              ),
+        trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+          if (switchable)
+            Switch(
+              value: status == 'published',
+              onChanged: owner && !_busy.contains(id) ? (on) => _setPaused(id, !on) : null,
+            ),
+          if (owner && status != 'retiring')
+            IconButton(
+              tooltip: 'Move to trash',
+              icon: const Icon(Icons.delete_outline),
+              onPressed: _busy.contains(id) ? null : () => _trash(id, data['title'] as String? ?? 'this deal'),
+            ),
+        ]),
       ),
     );
   }

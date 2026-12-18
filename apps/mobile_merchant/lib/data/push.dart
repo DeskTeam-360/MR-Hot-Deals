@@ -16,6 +16,9 @@ abstract final class Push {
       final uid = FirebaseAuth.instance.currentUser?.uid;
       if (uid == null) return;
       if (ask) await FirebaseMessaging.instance.requestPermission();
+      // FCM's register()/onRegistered gives an installation ID, and firebase-admin cannot send to
+      // those yet (only to FCM tokens). Keep getToken until the server can; then switch both together.
+      // ignore: deprecated_member_use
       final token = await FirebaseMessaging.instance.getToken().timeout(const Duration(seconds: 8));
       if (token == null) return;
       await FirebaseFirestore.instance

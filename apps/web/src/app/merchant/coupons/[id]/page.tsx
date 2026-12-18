@@ -23,7 +23,7 @@ export default function EditDealPage() {
   return (
     <>
       <PageTitle actions={<>{owner && c.status === "published" && (
-        <Button variant="danger" disabled={busy} onClick={() => confirm("End this deal now? It will disappear from the app.") &&
+        <Button variant="danger" disabled={busy} onClick={() => confirm("End this deal now? It leaves the app and cannot be bought any more. Customers who already have it can still use it.") &&
           run(() => updateDoc(doc(fb().db, Col.coupons, id), { status: "ended" }))}>End deal</Button>
       )}{owner && c.status !== "retiring" && (
         <Button variant="danger" disabled={busy} onClick={() => confirm("Move this deal to trash? Customers who already have it can still use it; it goes to Trash once nobody holds it.") &&

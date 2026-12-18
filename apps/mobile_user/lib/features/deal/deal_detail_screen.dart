@@ -70,6 +70,10 @@ class _DealDetailScreenState extends ConsumerState<DealDetailScreen> {
         final c = catalog.coupon(widget.couponId) ?? ref.watch(data.couponDocProvider(widget.couponId)).value;
         if (c == null) return goneScreen(context, 'This deal is no longer available.');
         if (c.status == CouponStatus.paused && owned == null) return goneScreen(context, 'This deal is paused right now.');
+        // Ended or leaving deals can't be bought any more; people who hold one can still use it.
+        if (c.status != CouponStatus.published && c.status != CouponStatus.paused && owned == null) {
+          return goneScreen(context, 'This deal is no longer available.');
+        }
         final store = catalog.store(c.storeId);
         final locations = catalog.locationsFor(c);
         final waiting = owned?.nextAvailableAt != null && owned!.nextAvailableAt!.isAfter(DateTime.now());
