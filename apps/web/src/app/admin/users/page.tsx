@@ -20,17 +20,18 @@ const GROUPS: { key: Group; label: string; match: (u: AdminUser) => boolean }[] 
 ];
 
 function AddUser({ stores, onCreated, onClose }: { stores: { id: string; name: string }[]; onCreated: () => void; onClose: () => void }) {
-  const [f, setF] = useState({ email: "", displayName: "", type: "user", storeId: "" });
+  const [f, setF] = useState({ email: "", displayName: "", type: "user", storeId: "", password: "", sendEmail: true });
   const [invite, setInvite] = useState<string | null>(null);
+  const [created, setCreated] = useState<string | null>(null);
   const { busy, error, run } = useAction();
   return (
     <Card title="Add user" actions={<Button variant="secondary" onClick={onClose}>Close</Button>}>
       <form className="grid md:grid-cols-2 gap-4" onSubmit={(e) => {
         e.preventDefault();
-        setInvite(null);
+        setInvite(null); setCreated(null);
         run(async () => {
-          const r = await call<{ inviteLink: string }>("adminCreateUser", f);
-          setInvite(r.inviteLink);
+          const r = await call<{ inviteLink: string | null }>("adminCreateUser", f);
+          if (r.inviteLink) setInvite(r.inviteLink); else setCreated(f.email);
           setF({ ...f, email: "", displayName: "" });
           onCreated();
         });
@@ -43,6 +44,9 @@ function AddUser({ stores, onCreated, onClose }: { stores: { id: string; name: s
             <option value="merchant_owner">Store owner</option><option value="merchant_staff">Store staff</option>
           </Select>
         </Field>
+        <Field label="Password (optional)" hint="Set it now so the account works right away, e.g. for testers. Leave empty to let them choose one through the set-password link. Min 6 characters.">
+          <Input type="text" autoComplete="new-password" minLength={6} value={f.password} onChange={(e) => setF({ ...f, password: e.target.value })} />
+        </Field>
         {f.type.startsWith("merchant") && (
           <Field label="Store">
             <Select required value={f.storeId} onChange={(e) => setF({ ...f, storeId: e.target.value })}>
@@ -50,11 +54,19 @@ function AddUser({ stores, onCreated, onClose }: { stores: { id: string; name: s
             </Select>
           </Field>
         )}
+        <label className="md:col-span-2 flex items-center gap-2 text-sm">
+          <input type="checkbox" checked={f.sendEmail} onChange={(e) => setF({ ...f, sendEmail: e.target.checked })} />
+          Send a welcome email with a set-password link
+          <span className="text-xs text-zinc-500">(untick for test accounts or fake emails)</span>
+        </label>
         <div className="md:col-span-2 flex items-center gap-3">
           <Button disabled={busy}>{busy ? "Creating…" : "Create account"}</Button>
           <ErrorText>{error}</ErrorText>
         </div>
       </form>
+      {created && (
+        <div className="mt-4"><Notice tone="green">Account {created} created with the password you set. It can sign in now.</Notice></div>
+      )}
       {invite && (
         <div className="mt-4"><Notice tone="green">
           Account created. Send this set-password link to the person:{" "}

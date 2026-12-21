@@ -102,8 +102,8 @@ export const adminSetAdmin = onCall(async (req) => {
 });
 
 /**
- * Admin creates an account. No password is chosen here: the person sets it via
- * the returned link (also emailed). Existing accounts are never overwritten.
+ * Admin creates an account. With a password the account is ready to use (handy for testers);
+ * without one the person sets it via the returned link (also emailed). Existing accounts are never overwritten.
  */
 export const adminCreateUser = onCall(async (req) => {
   const { uid: actor } = requireRole(req, "admin");
@@ -111,6 +111,10 @@ export const adminCreateUser = onCall(async (req) => {
   const displayName = String(req.data?.displayName ?? "").trim();
   const type = String(req.data?.type ?? "user");
   const storeId = String(req.data?.storeId ?? "");
+  const password = String(req.data?.password ?? "");
+  // Email the set-password link unless the admin opted out (default: send).
+  const sendEmail = req.data?.sendEmail !== false;
+  if (password && password.length < 6) throw new HttpsError("invalid-argument", "Password must be at least 6 characters.");
   if (!/^\S+@\S+\.\S+$/.test(email)) throw new HttpsError("invalid-argument", "Enter a valid email.");
   if (!["user", "admin", "merchant_owner", "merchant_staff"].includes(type)) throw new HttpsError("invalid-argument", "Unknown account type.");
 
@@ -125,7 +129,7 @@ export const adminCreateUser = onCall(async (req) => {
     throw new HttpsError("already-exists", "An account with this email already exists.");
   }
 
-  const user = await auth.createUser({ email, ...(displayName && { displayName }) });
+  const user = await auth.createUser({ email, ...(displayName && { displayName }), ...(password && { password }) });
   if (type !== "user") await auth.setCustomUserClaims(user.uid, merchant ? { role: type, storeId } : { role: type });
   if (storeRef) {
     await db.collection(Col.merchantUsers).doc(user.uid).set({
@@ -137,9 +141,9 @@ export const adminCreateUser = onCall(async (req) => {
   }
 
   const inviteLink = await auth.generatePasswordResetLink(email);
-  await sendMail(email, "Your Mr. Hot Deals account", ["An account was created for you. Set your password to start using it."], { label: "Set your password", url: inviteLink });
-  await audit({ actorUid: actor, action: "create_user", collection: "users", docId: user.uid, storeId: merchant ? storeId : null, summary: `${email} (${type})` });
-  return { uid: user.uid, inviteLink };
+  if (sendEmail) await sendMail(email, "Your Mr. Hot Deals account", [password ? "An account was created for you. Sign in with the password you were given, or use this link to choose your own." : "An account was created for you. Set your password to start using it."], { label: "Set your password", url: inviteLink });
+  await audit({ actorUid: actor, action: "create_user", collection: "users", docId: user.uid, storeId: merchant ? storeId : null, summary: `${email} (${type})${password ? " with password" : ""}` });
+  return { uid: user.uid, inviteLink: password ? null : inviteLink, emailed: sendEmail };
 });
 
 /**
