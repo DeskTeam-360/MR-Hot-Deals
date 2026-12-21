@@ -94,7 +94,7 @@ class HomeScreen extends ConsumerWidget {
         return [
           _title(s.title, sub: s.subtitle, onViewAll: () => context.push('/promo/${campaign.id}')),
           if (campaign.bannerUrl != null)
-            BannerCarousel(urls: [campaign.bannerUrl!], onTap: (_) => context.push('/promo/${campaign.id}')),
+            BannerCarousel(urls: [campaign.bannerUrl!], top: 0, onTap: (_) => context.push('/promo/${campaign.id}')),
           const SizedBox(height: 12),
           _row(catalog, deals),
         ];
@@ -121,8 +121,10 @@ class HomeScreen extends ConsumerWidget {
 
 /// Banner images in a swipeable carousel with dots.
 class BannerCarousel extends StatefulWidget {
-  const BannerCarousel({super.key, required this.urls, this.onTap});
+  const BannerCarousel({super.key, required this.urls, this.onTap, this.top = 16});
   final List<String> urls;
+  /// Space above the carousel; 0 when it sits right under a section title.
+  final double top;
 
   /// Called with the tapped banner's index; banners are not tappable when null.
   final void Function(int index)? onTap;
@@ -143,7 +145,7 @@ class _BannerCarouselState extends State<BannerCarousel> {
 
   @override
   Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.only(top: 16),
+        padding: EdgeInsets.only(top: widget.top),
         child: Column(children: [
           SizedBox(
             height: 150,

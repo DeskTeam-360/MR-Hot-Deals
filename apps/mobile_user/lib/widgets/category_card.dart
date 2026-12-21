@@ -9,9 +9,17 @@ import 'brand_header.dart';
 
 /// Photo card with the category name and deal count over a dark gradient.
 class CategoryCard extends StatelessWidget {
-  const CategoryCard({super.key, required this.category, required this.deals});
+  const CategoryCard({super.key, required this.category, required this.deals, this.grid = false});
   final Category category;
   final int deals;
+
+  /// Grid cards use the 4:3 grid photo when the admin uploaded one.
+  final bool grid;
+
+  String? get _image {
+    final g = category.gridImageUrl;
+    return grid && g != null && g.isNotEmpty ? g : category.imageUrl;
+  }
 
   @override
   Widget build(BuildContext context) => ClipRRect(
@@ -19,13 +27,13 @@ class CategoryCard extends StatelessWidget {
         child: InkWell(
           onTap: () => context.push('/category/${category.id}'),
           child: Stack(fit: StackFit.expand, children: [
-            category.imageUrl == null || category.imageUrl!.isEmpty
+            _image == null || _image!.isEmpty
                 ? Container(
                     decoration: const BoxDecoration(
                       gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [AppColors.red, AppColors.redDark]),
                     ),
                   )
-                : ImageBox(url: category.imageUrl),
+                : ImageBox(url: _image),
             const DecoratedBox(
               decoration: BoxDecoration(
                 gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Colors.transparent, Color(0xB3000000)]),
@@ -65,7 +73,9 @@ class CategoryGrid extends ConsumerWidget {
           scrollDirection: Axis.horizontal,
           itemCount: categories.length,
           separatorBuilder: (_, _) => const SizedBox(width: 8),
-          itemBuilder: (_, i) => Material(
+          itemBuilder: (_, i) {
+            final color = _hex(categories[i].chipColor) ?? AppColors.red;
+            return Material(
             color: Colors.white,
             elevation: 2,
             shadowColor: Colors.black38,
@@ -75,12 +85,13 @@ class CategoryGrid extends ConsumerWidget {
               borderRadius: BorderRadius.circular(14),
               onTap: () => context.push('/category/${categories[i].id}'),
               child: Ink(
-                decoration: BoxDecoration(borderRadius: BorderRadius.circular(14), border: Border.all(color: AppColors.red.withValues(alpha: 0.35))),
+                decoration: BoxDecoration(borderRadius: BorderRadius.circular(14), border: Border.all(color: color.withValues(alpha: 0.35))),
                 padding: const EdgeInsets.symmetric(horizontal: 16),
-                child: Center(child: Text(categories[i].name, style: const TextStyle(color: AppColors.red, fontWeight: FontWeight.w700))),
+                child: Center(child: Text(categories[i].name, style: TextStyle(color: color, fontWeight: FontWeight.w700))),
               ),
             ),
-          ),
+          );
+          },
         ),
       );
     }
@@ -92,7 +103,15 @@ class CategoryGrid extends ConsumerWidget {
       gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
           crossAxisCount: column ? 1 : 2, mainAxisSpacing: 12, crossAxisSpacing: 12, childAspectRatio: column ? 2.6 : 1.35),
       itemCount: categories.length,
-      itemBuilder: (_, i) => CategoryCard(category: categories[i], deals: countFor(categories[i])),
+      itemBuilder: (_, i) => CategoryCard(category: categories[i], deals: countFor(categories[i]), grid: !column),
     );
   }
+}
+
+/// '#RRGGBB' -> Color, or null when empty or malformed.
+Color? _hex(String? v) {
+  if (v == null) return null;
+  final h = v.replaceFirst('#', '');
+  final n = h.length == 6 ? int.tryParse(h, radix: 16) : null;
+  return n == null ? null : Color(0xFF000000 | n);
 }

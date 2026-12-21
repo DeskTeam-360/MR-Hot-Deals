@@ -10,7 +10,8 @@ export const IMAGE_SPECS = {
   logo: "Best: 512 × 512 px (1:1), PNG, keep some margin around the logo.",
   cover: "Best: 1200 × 600 px (2:1), JPG. Keep the subject centred.",
   deal: "Best: 1200 × 800 px (3:2), JPG. First photo is the main one; keep the subject centred.",
-  category: "Best: 1200 × 400 px (3:1), JPG. Keep the subject centred; the name is drawn on top.",
+  category: "Column layout. Best: 1200 × 400 px (3:1), JPG. Keep the subject centred; the name is drawn on top.",
+  categoryGrid: "Grid layout. Best: 800 × 600 px (4:3), JPG. Leave empty to use the Column image.",
   banner: "Best: 1200 × 400 px (3:1), JPG or PNG. Avoid small text.",
 } as const;
 

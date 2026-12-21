@@ -6,6 +6,8 @@ class Category {
     required this.name,
     this.icon,
     this.imageUrl,
+    this.gridImageUrl,
+    this.chipColor,
     this.order = 0,
     this.isActive = true,
     this.featuredCouponIds = const [],
@@ -14,7 +16,14 @@ class Category {
   final String id;
   final String name;
   final String? icon;
+  /// Wide photo (3:1) for the Column layout; also the fallback for Grid.
   final String? imageUrl;
+
+  /// Photo (4:3) for the two-per-row Grid layout.
+  final String? gridImageUrl;
+
+  /// Chip colour as #RRGGBB; null uses the brand red.
+  final String? chipColor;
   final int order;
   final bool isActive;
 
@@ -26,6 +35,8 @@ class Category {
         name: m['name'] as String? ?? '',
         icon: m['icon'] as String?,
         imageUrl: m['imageUrl'] as String?,
+        gridImageUrl: m['gridImageUrl'] as String?,
+        chipColor: m['chipColor'] as String?,
         order: readInt(m['order']),
         isActive: m['isActive'] as bool? ?? true,
         featuredCouponIds: readStrings(m['featuredCouponIds']),
@@ -36,6 +47,8 @@ class Category {
         'name': name,
         'icon': icon,
         'imageUrl': imageUrl,
+        'gridImageUrl': gridImageUrl,
+        'chipColor': chipColor,
         'order': order,
         'isActive': isActive,
         'featuredCouponIds': featuredCouponIds,
