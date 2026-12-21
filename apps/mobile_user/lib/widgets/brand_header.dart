@@ -60,6 +60,8 @@ class ImageBox extends StatelessWidget {
       height: height,
       width: width ?? double.infinity,
       fit: BoxFit.cover,
+      // On the web, Storage images lack CORS headers; show them as <img> elements.
+      webHtmlElementStrategy: WebHtmlElementStrategy.prefer,
       errorBuilder: (_, _, _) => placeholder,
       loadingBuilder: (_, child, progress) => progress == null ? child : placeholder,
     );

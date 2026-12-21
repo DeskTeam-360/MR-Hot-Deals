@@ -21,3 +21,4 @@ export { listStoreMembers } from "./members";
 export { trackVisit } from "./visits";
 export { sendStoreMessage, trackDealView, trackStoreView, dealStats, membershipReport } from "./storeTools";
 export { retireDeal, finishRetiringDeals } from "./retire";
+export { unsaveDeletedDeal } from "./saved";

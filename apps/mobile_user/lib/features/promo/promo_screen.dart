@@ -37,7 +37,7 @@ class PromoScreen extends StatelessWidget {
                 gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF7A1010), Color(0xFF3B0606)]),
                 image: campaign.bannerUrl == null
                     ? null
-                    : DecorationImage(image: NetworkImage(campaign.bannerUrl!), fit: BoxFit.cover, colorFilter: const ColorFilter.mode(Color(0x99000000), BlendMode.darken)),
+                    : DecorationImage(image: NetworkImage(campaign.bannerUrl!, webHtmlElementStrategy: WebHtmlElementStrategy.prefer), fit: BoxFit.cover, colorFilter: const ColorFilter.mode(Color(0x99000000), BlendMode.darken)),
               ),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Row(children: [
