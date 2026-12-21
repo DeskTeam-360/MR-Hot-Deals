@@ -76,7 +76,10 @@ class ProfileScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final user = ref.watch(authProvider).value;
-    final saved = ref.watch(savedDealsProvider).value ?? const [];
+    // Count only saved deals that still exist in the catalog (ended or removed ones are not listed on /saved).
+    final savedIds = ref.watch(savedDealsProvider).value ?? const <String>[];
+    final catalog = ref.watch(catalogProvider).value;
+    final saved = catalog == null ? const [] : catalog.byIds(savedIds);
     if (user == null) {
       return Scaffold(
         body: Container(
