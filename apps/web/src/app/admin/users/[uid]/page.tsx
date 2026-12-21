@@ -6,7 +6,7 @@ import { orderBy, where, type Timestamp } from "firebase/firestore";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
-import { Badge, Button, Card, ErrorText, PageTitle, Stat, Table, statusTone, useAction } from "@/components/ui";
+import { Badge, Button, Card, ErrorText, Field, Input, PageTitle, Stat, Table, statusTone, useAction } from "@/components/ui";
 import { useAuth } from "@/lib/auth";
 import { Col } from "@/lib/collections";
 import { call } from "@/lib/firebase";
@@ -29,6 +29,7 @@ export default function UserDetailPage() {
   const [platform, setPlatform] = useState<Sub | null>(null);
   const [range, setRange] = useState<Range>(ALL_TIME);
   const [resetLink, setResetLink] = useState<string | null>(null);
+  const [editing, setEditing] = useState<{ displayName: string; email: string; phone: string } | null>(null);
   const { busy, error, run } = useAction();
   const load = useCallback(async () => {
     const r = await call<{ users: AdminUser[]; memberships?: Sub[]; platformMembership?: Sub | null }>("adminListUsers", { uid });
@@ -63,6 +64,14 @@ export default function UserDetailPage() {
               {u.role === "admin" ? "Remove admin" : "Make admin"}
             </Button>
           )}
+          {merchant && (
+            <Button variant="secondary" disabled={busy} onClick={() => {
+              const to = u.role === "merchant_owner" ? "merchant_staff" : "merchant_owner";
+              if (!confirm(to === "merchant_staff" ? "Change this store owner to staff? The store will have no owner until you pick one." : "Make this person the store owner? If the store already has an owner, that person becomes staff.")) return;
+              run(async () => { await call("adminSetMerchantRole", { uid, role: to, replace: true }); await load(); });
+            }}>{u.role === "merchant_owner" ? "Change to staff" : "Make store owner"}</Button>
+          )}
+          <Button variant="secondary" disabled={busy} onClick={() => setEditing({ displayName: u.displayName ?? "", email: u.email ?? "", phone: u.phone ?? "" })}>Edit details</Button>
           {u.email && (
             <Button variant="secondary" disabled={busy} onClick={() => {
               const email = confirm(`Also email the link to ${u.email}?\n\nOK = email it too · Cancel = only show the link here`);
@@ -87,6 +96,19 @@ export default function UserDetailPage() {
         {u.displayName ?? u.email ?? "User"} <Badge tone={u.role === "admin" ? "brand" : "neutral"}>{u.role}</Badge>{u.disabled && <Badge tone="red">blocked</Badge>}
       </PageTitle>
       <ErrorText>{error}</ErrorText>
+      {editing && (
+        <Card title="Edit details" actions={<Button variant="secondary" onClick={() => setEditing(null)}>Cancel</Button>}>
+          <form className="grid gap-4 md:grid-cols-3" onSubmit={(e) => {
+            e.preventDefault();
+            run(async () => { await call("adminUpdateUser", { uid, ...editing }); setEditing(null); await load(); });
+          }}>
+            <Field label="Name"><Input value={editing.displayName} onChange={(e) => setEditing({ ...editing, displayName: e.target.value })} /></Field>
+            <Field label="Email" hint="They sign in with this email."><Input type="email" required value={editing.email} onChange={(e) => setEditing({ ...editing, email: e.target.value })} /></Field>
+            <Field label="Phone (optional)" hint="International format, e.g. +17605551234"><Input value={editing.phone} onChange={(e) => setEditing({ ...editing, phone: e.target.value })} /></Field>
+            <div className="md:col-span-3"><Button disabled={busy}>{busy ? "Saving…" : "Save"}</Button></div>
+          </form>
+        </Card>
+      )}
       {resetLink && (
         <p className="mb-4 rounded-lg bg-green-50 px-4 py-3 text-sm text-green-800">
           Set-password link (works once, expires in about an hour). Open it to set a new password, or send it to the person:{" "}

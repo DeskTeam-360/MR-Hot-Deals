@@ -194,3 +194,65 @@ export const adminPasswordResetLink = onCall(async (req) => {
   await audit({ actorUid: actor, action: "password_reset_link", collection: "users", docId: uid, summary: req.data?.email === true ? "emailed" : "link only" });
   return { link };
 });
+
+/**
+ * Admin: switch a merchant account between store owner and staff (same store).
+ * A store has one owner, so making someone owner needs the current owner moved to staff first.
+ */
+export const adminSetMerchantRole = onCall(async (req) => {
+  const { uid: actor } = requireRole(req, "admin");
+  const uid = String(req.data?.uid ?? "");
+  const role = String(req.data?.role ?? "");
+  if (role !== "merchant_owner" && role !== "merchant_staff") throw new HttpsError("invalid-argument", "Role must be owner or staff.");
+  const user = await auth.getUser(uid);
+  const storeId = user.customClaims?.storeId as string | undefined;
+  if (!storeId || !String(user.customClaims?.role ?? "").startsWith("merchant")) throw new HttpsError("failed-precondition", "This is not a merchant account.");
+  const storeRef = db.collection(Col.stores).doc(storeId);
+  let previousOwner: string | null = null;
+  await db.runTransaction(async (tx) => {
+    const store = (await tx.get(storeRef)).data();
+    if (!store) throw new HttpsError("not-found", "Store not found.");
+    if (role === "merchant_owner") {
+      if (store.ownerUid && store.ownerUid !== uid) {
+        if (req.data?.replace !== true) throw new HttpsError("failed-precondition", "This store already has an owner.");
+        previousOwner = String(store.ownerUid);
+        tx.set(db.collection(Col.merchantUsers).doc(previousOwner), { role: "staff" }, { merge: true });
+      }
+      tx.update(storeRef, { ownerUid: uid });
+    } else if (store.ownerUid === uid) {
+      tx.update(storeRef, { ownerUid: FieldValue.delete() });
+    }
+    tx.set(db.collection(Col.merchantUsers).doc(uid), { role: role === "merchant_owner" ? "owner" : "staff" }, { merge: true });
+  });
+  await auth.setCustomUserClaims(uid, { ...(user.customClaims ?? {}), role, storeId });
+  await auth.revokeRefreshTokens(uid); // sign in again to pick up the new role
+  if (previousOwner) {
+    const prev = await auth.getUser(previousOwner);
+    await auth.setCustomUserClaims(previousOwner, { ...(prev.customClaims ?? {}), role: "merchant_staff", storeId });
+    await auth.revokeRefreshTokens(previousOwner);
+  }
+  await audit({ actorUid: actor, action: "set_merchant_role", collection: "users", docId: uid, storeId, summary: `${user.email ?? uid} -> ${role}` });
+  return { ok: true };
+});
+
+/** Admin: edit an account's name, email and phone. Email changes also update the profile docs. */
+export const adminUpdateUser = onCall(async (req) => {
+  const { uid: actor } = requireRole(req, "admin");
+  const uid = String(req.data?.uid ?? "");
+  const before = await auth.getUser(uid);
+  const displayName = String(req.data?.displayName ?? "").trim();
+  const email = String(req.data?.email ?? "").trim().toLowerCase();
+  const phone = String(req.data?.phone ?? "").trim();
+  if (!/^\S+@\S+\.\S+$/.test(email)) throw new HttpsError("invalid-argument", "Enter a valid email.");
+  if (phone && !/^\+[1-9]\d{6,14}$/.test(phone)) throw new HttpsError("invalid-argument", "Phone must be in international format, e.g. +17605551234.");
+  if (email !== before.email && await auth.getUserByEmail(email).catch(() => null)) {
+    throw new HttpsError("already-exists", "Another account already uses this email.");
+  }
+  await auth.updateUser(uid, { displayName: displayName || null, email, phoneNumber: phone || null });
+  const profile = { displayName: displayName || null, email, phone: phone || null };
+  await db.collection(Col.users).doc(uid).set(profile, { merge: true });
+  const mu = db.collection(Col.merchantUsers).doc(uid);
+  if ((await mu.get()).exists) await mu.set({ displayName: displayName || null, email }, { merge: true });
+  await audit({ actorUid: actor, action: "update_user", collection: "users", docId: uid, summary: `${before.email ?? ""} -> ${email}` });
+  return { ok: true };
+});

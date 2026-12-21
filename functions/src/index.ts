@@ -1,7 +1,7 @@
 export { createRedeemToken, verifyRedeem, confirmRedeem } from "./redeem";
 export { claimCoupon, createPaymentIntent, stripeWebhook } from "./payments";
 export { approveApplication, createOwner, createStaff, recordPayout, reviewCoupon } from "./admin";
-export { adminListUsers, adminSetUserBlocked, adminTrashUser, adminSetAdmin, adminCreateUser, adminPasswordResetLink, deleteAccount } from "./users";
+export { adminListUsers, adminSetUserBlocked, adminTrashUser, adminSetAdmin, adminCreateUser, adminPasswordResetLink, adminSetMerchantRole, adminUpdateUser, deleteAccount } from "./users";
 export { sendNotification } from "./notifications";
 export { adminRefundOrder } from "./orders";
 export { mailOnApplication, mailOnApplicationRejected } from "./mail";
