@@ -108,10 +108,10 @@ export default function CategoriesPage() {
           {shown.map((c) => (
             <Fragment key={c.id}>
             <tr>
-              <td><Input type="number" className="w-20" value={c.order} onChange={(e) => upd(c.id, { order: Number(e.target.value) })} /></td>
+              <td><Input type="number" className="w-20 min-w-20" value={c.order} onChange={(e) => upd(c.id, { order: Number(e.target.value) })} /></td>
               <td><ImageUpload compact folder="categories" spec="category" value={c.imageUrl ? [c.imageUrl] : []} onChange={(urls) => upd(c.id, { imageUrl: urls[0] ?? null })} /></td>
               <td><ImageUpload compact folder="categories" spec="categoryGrid" value={c.gridImageUrl ? [c.gridImageUrl] : []} onChange={(urls) => upd(c.id, { gridImageUrl: urls[0] ?? null })} /></td>
-              <td><Input value={c.name} onChange={(e) => upd(c.id, { name: e.target.value })} /></td>
+              <td><Input className="min-w-48" value={c.name} onChange={(e) => upd(c.id, { name: e.target.value })} /></td>
               <td>
                 <div className="flex items-center gap-2">
                   <input type="color" aria-label="Chip colour" className="h-8 w-10 cursor-pointer rounded border border-zinc-300" value={c.chipColor ?? "#DC1F3E"} onChange={(e) => upd(c.id, { chipColor: e.target.value })} />
