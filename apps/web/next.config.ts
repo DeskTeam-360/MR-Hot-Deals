@@ -11,8 +11,8 @@ const nextConfig: NextConfig = {
         { key: "X-Content-Type-Options", value: "nosniff" },
         { key: "X-Frame-Options", value: "DENY" },
         { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
-        // Camera stays allowed for the merchant QR scanner.
-        { key: "Permissions-Policy", value: "camera=(self), geolocation=(self), microphone=()" },
+        // Camera for the merchant QR scanner; Loom's recorder (an iframe from loom.com) needs camera + mic.
+        { key: "Permissions-Policy", value: 'camera=(self "https://www.loom.com"), geolocation=(self), microphone=(self "https://www.loom.com"), display-capture=(self "https://www.loom.com")' },
       ],
     }];
   },
