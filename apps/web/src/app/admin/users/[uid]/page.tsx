@@ -28,6 +28,7 @@ export default function UserDetailPage() {
   const [memberships, setMemberships] = useState<Sub[]>([]);
   const [platform, setPlatform] = useState<Sub | null>(null);
   const [range, setRange] = useState<Range>(ALL_TIME);
+  const [resetLink, setResetLink] = useState<string | null>(null);
   const { busy, error, run } = useAction();
   const load = useCallback(async () => {
     const r = await call<{ users: AdminUser[]; memberships?: Sub[]; platformMembership?: Sub | null }>("adminListUsers", { uid });
@@ -62,6 +63,12 @@ export default function UserDetailPage() {
               {u.role === "admin" ? "Remove admin" : "Make admin"}
             </Button>
           )}
+          {u.email && (
+            <Button variant="secondary" disabled={busy} onClick={() => {
+              const email = confirm(`Also email the link to ${u.email}?\n\nOK = email it too · Cancel = only show the link here`);
+              run(async () => { const r = await call<{ link: string }>("adminPasswordResetLink", { uid, email }); setResetLink(r.link); });
+            }}>Reset password</Button>
+          )}
           {!self && (
             <Button variant="danger" disabled={busy} onClick={() => {
               const reason = u.disabled ? "" : prompt("Reason for blocking this account?");
@@ -80,6 +87,12 @@ export default function UserDetailPage() {
         {u.displayName ?? u.email ?? "User"} <Badge tone={u.role === "admin" ? "brand" : "neutral"}>{u.role}</Badge>{u.disabled && <Badge tone="red">blocked</Badge>}
       </PageTitle>
       <ErrorText>{error}</ErrorText>
+      {resetLink && (
+        <p className="mb-4 rounded-lg bg-green-50 px-4 py-3 text-sm text-green-800">
+          Set-password link (works once, expires in about an hour). Open it to set a new password, or send it to the person:{" "}
+          <a className="break-all font-medium underline" href={resetLink} target="_blank" rel="noreferrer">{resetLink}</a>
+        </p>
+      )}
       <div className="mb-6 grid grid-cols-2 lg:grid-cols-4 gap-4">
         <Stat label="Coupons in wallet" value={wallet.filter((w) => w.status === "active").length} />
         <Stat label="Redemptions" value={redemptions.length} />

@@ -173,3 +173,20 @@ export const deleteAccount = onCall({ secrets: [STRIPE_SECRET_KEY] }, async (req
   await auth.deleteUser(uid);
   return { ok: true };
 });
+
+/**
+ * Admin: a set-password link for an existing account (buyer, merchant or admin).
+ * The link is returned so the admin can open it or pass it on; with email=true it is also mailed.
+ */
+export const adminPasswordResetLink = onCall(async (req) => {
+  const { uid: actor } = requireRole(req, "admin");
+  const uid = String(req.data?.uid ?? "");
+  const user = await auth.getUser(uid).catch(() => null);
+  if (!user?.email) throw new HttpsError("failed-precondition", "This account has no email address.");
+  const link = await auth.generatePasswordResetLink(user.email);
+  if (req.data?.email === true) {
+    await sendMail(user.email, "Reset your Mr. Hot Deals password", ["An administrator sent you a link to set a new password."], { label: "Set a new password", url: link });
+  }
+  await audit({ actorUid: actor, action: "password_reset_link", collection: "users", docId: uid, summary: req.data?.email === true ? "emailed" : "link only" });
+  return { link };
+});
