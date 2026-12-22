@@ -22,6 +22,7 @@ class Coupon {
     this.discountValue = 0,
     this.cooldownDays,
     this.oneTimeOnly = false,
+    this.buyAgain = false,
     this.combinable = false,
     this.allowedWeekdays = const [],
     this.locationIds = const [],
@@ -70,6 +71,9 @@ class Coupon {
   /// Days a user must wait between redemptions. null = no cooldown.
   final int? cooldownDays;
   final bool oneTimeOnly;
+
+  /// Paid deals: once a copy is used or expired the customer may buy another.
+  final bool buyAgain;
   final bool combinable;
 
   /// ISO weekdays (1=Mon..7=Sun) the coupon may be redeemed. Empty = any day.
@@ -124,6 +128,7 @@ class Coupon {
         discountValue: m['discountValue'] as num? ?? 0,
         cooldownDays: (m['cooldownDays'] as num?)?.toInt(),
         oneTimeOnly: m['oneTimeOnly'] as bool? ?? false,
+        buyAgain: m['buyAgain'] as bool? ?? false,
         combinable: m['combinable'] as bool? ?? false,
         allowedWeekdays: (m['allowedWeekdays'] as List?)
                 ?.whereType<num>()
@@ -163,6 +168,7 @@ class Coupon {
         'discountValue': discountValue,
         'cooldownDays': cooldownDays,
         'oneTimeOnly': oneTimeOnly,
+        'buyAgain': buyAgain,
         'combinable': combinable,
         'allowedWeekdays': allowedWeekdays,
         'locationIds': locationIds,

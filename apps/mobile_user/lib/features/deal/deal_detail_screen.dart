@@ -92,7 +92,7 @@ class _DealDetailScreenState extends ConsumerState<DealDetailScreen> {
           final next = owned.nextAvailableAt;
           label = waiting ? 'Available again ${next!.month}/${next.day}' : 'Redeem Now';
           onPressed = waiting ? null : () => _confirmRedeem(c, owned);
-        } else if (past != null) {
+        } else if (past != null && !(c.buyAgain && !c.isFree)) {
           label = past.status == UserCouponStatus.redeemed ? 'Already redeemed' : 'Expired';
           onPressed = null;
         } else if (c.nonMembersOnly && isMember) {
@@ -111,7 +111,7 @@ class _DealDetailScreenState extends ConsumerState<DealDetailScreen> {
                 if (mounted) _say('Added to your coupons.');
               });
         } else {
-          label = isMember && memberPrice != null ? 'Buy for \$${(memberPrice / 100).toStringAsFixed(2)} \u00b7 member price' : 'Buy for ${priceLabel(c)}';
+          label = past != null ? 'Buy again for ${isMember && memberPrice != null ? '\$${(memberPrice / 100).toStringAsFixed(2)}' : priceLabel(c)}' : isMember && memberPrice != null ? 'Buy for \$${(memberPrice / 100).toStringAsFixed(2)} \u00b7 member price' : 'Buy for ${priceLabel(c)}';
           onPressed = () => _run(() async {
                 if (!Payments.available) {
                   _say('Card payments work in the mobile app.');

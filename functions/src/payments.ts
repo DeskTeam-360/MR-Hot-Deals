@@ -75,6 +75,10 @@ export const createPaymentIntent = onCall({ secrets: [STRIPE_SECRET_KEY] }, asyn
   const coupon = await loadPublishedCoupon(couponId);
   if (!(coupon.price > 0)) throw new HttpsError("failed-precondition", "This deal is free.");
   if (soldOut(coupon)) throw new HttpsError("failed-precondition", "This deal is sold out.");
+  // One copy per customer. With buyAgain they may buy a new copy once theirs is used or expired.
+  let mine: FirebaseFirestore.Query = db.collection(Col.userCoupons).where("userId", "==", uid).where("couponId", "==", couponId);
+  if (coupon.buyAgain) mine = mine.where("status", "==", "active");
+  if (!(await mine.limit(1).get()).empty) throw new HttpsError("already-exists", "You already have this deal.");
   await requireStorePlan(uid, coupon);
   const amount = await priceForBuyer(uid, coupon);
 

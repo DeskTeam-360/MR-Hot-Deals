@@ -18,7 +18,7 @@ export type CouponDoc = {
   storeId: string; title: string; subtitle?: string | null; images?: string[];
   conditions?: string[]; badges?: string[]; price?: number; currency?: string;
   discountType?: "percent" | "fixed" | "freeItem" | "bogo"; discountValue?: number;
-  cooldownDays?: number | null; maxUses?: number | null; oneTimeOnly?: boolean; combinable?: boolean;
+  cooldownDays?: number | null; maxUses?: number | null; oneTimeOnly?: boolean; buyAgain?: boolean; combinable?: boolean;
   allowedWeekdays?: number[]; locationIds?: string[]; categoryIds?: string[];
   newUserOnly?: boolean; memberPlanIds?: string[]; memberPrice?: number | null; nonMembersOnly?: boolean; startAt?: Timestamp | null; endAt?: Timestamp | null;
   quota?: number | null; usedCount?: number; status?: CouponStatus; rejectReason?: string | null;
@@ -49,7 +49,9 @@ export function CouponForm({ coupon, storeId, mode, onSaved }: {
     discountType: src.discountType ?? "freeItem", discountValue: String(src.discountValue ?? 0),
     cooldownDays: src.cooldownDays != null ? String(src.cooldownDays) : "",
     maxUses: src.maxUses != null ? String(src.maxUses) : "",
-    oneTimeOnly: src.oneTimeOnly ?? false, combinable: src.combinable ?? false, newUserOnly: src.newUserOnly ?? false,
+    oneTimeOnly: src.oneTimeOnly ?? false,
+    repeat: (src.cooldownDays && !src.oneTimeOnly ? "reuse" : src.buyAgain ? "rebuy" : "once") as "once" | "reuse" | "rebuy",
+    combinable: src.combinable ?? false, newUserOnly: src.newUserOnly ?? false,
     allowedWeekdays: src.allowedWeekdays ?? [], locationIds: src.locationIds ?? [], categoryIds: src.categoryIds ?? [], memberPlanIds: src.memberPlanIds ?? [],
     audience: src.nonMembersOnly ? "nonMembers" : src.memberPlanIds?.length ? "members" : "everyone",
     memberPrice: src.memberPrice ? fromCents(src.memberPrice) : "",
@@ -59,6 +61,7 @@ export function CouponForm({ coupon, storeId, mode, onSaved }: {
     usage: src.usage ?? "any",
     status: coupon?.status ?? (mode === "admin" ? "published" : "draft"),
   });
+  const isFreeDeal = !(toCents(f.price) > 0);
   const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value });
   const toggle = <T,>(k: "allowedWeekdays" | "locationIds" | "categoryIds" | "memberPlanIds", v: T) =>
     setF({ ...f, [k]: (f[k] as T[]).includes(v) ? (f[k] as T[]).filter((x) => x !== v) : [...(f[k] as T[]), v] });
@@ -74,7 +77,9 @@ export function CouponForm({ coupon, storeId, mode, onSaved }: {
     if (!f.storeId) throw new Error("Pick a store.");
     if (!(toCents(f.faceValue) > 0)) throw new Error("Enter the original value, so the app can show customers how much they save.");
     if (toCents(f.faceValue) < toCents(f.price)) throw new Error("Original value must be at least the price.");
-    if (f.cooldownDays && !f.oneTimeOnly && !f.endAt && !f.maxUses) {
+    if (f.repeat === "reuse" && !(Number(f.cooldownDays) > 0)) throw new Error("Enter the cooldown in days for a reusable deal.");
+    if (f.repeat === "rebuy" && !(toCents(f.price) > 0)) throw new Error("Buy again works only for paid deals.");
+    if (f.repeat === "reuse" && !f.endAt && !f.maxUses) {
       throw new Error("A reusable deal needs an end date or a max number of uses per customer.");
     }
     if (f.audience === "members" && !f.memberPlanIds.length) throw new Error("Pick at least one membership plan.");
@@ -86,9 +91,9 @@ export function CouponForm({ coupon, storeId, mode, onSaved }: {
       title: f.title.trim(), subtitle: f.subtitle || null, images: f.images,
       conditions: lines(f.conditions), badges: splitList(f.badges),
       price: toCents(f.price), currency: f.currency, discountType: f.discountType, discountValue: Number(f.discountValue || 0),
-      cooldownDays: f.cooldownDays ? Number(f.cooldownDays) : null,
-      maxUses: f.cooldownDays && f.maxUses ? Number(f.maxUses) : null,
-      oneTimeOnly: f.oneTimeOnly, combinable: f.combinable, newUserOnly: f.newUserOnly,
+      cooldownDays: f.repeat === "reuse" && f.cooldownDays ? Number(f.cooldownDays) : null,
+      maxUses: f.repeat === "reuse" && f.maxUses ? Number(f.maxUses) : null,
+      oneTimeOnly: false, buyAgain: f.repeat === "rebuy", combinable: f.combinable, newUserOnly: f.newUserOnly,
       allowedWeekdays: [...f.allowedWeekdays].sort(), locationIds: f.locationIds, categoryIds: f.categoryIds,
       memberPlanIds: f.audience === "members" ? f.memberPlanIds : [],
       nonMembersOnly: f.audience === "nonMembers", memberPrice,
@@ -194,16 +199,35 @@ export function CouponForm({ coupon, storeId, mode, onSaved }: {
           <Input type="number" min="0" step={f.discountType === "fixed" ? "0.01" : "1"} value={f.discountValue} onChange={set("discountValue")} />
         </Field>
       </div>
-      <div className="md:col-span-2 mt-2 border-t border-zinc-200 pt-5"><h3 className="font-semibold text-zinc-900">3. How often and how many</h3><p className="text-xs text-zinc-500">Limits per customer and in total.</p></div>
-      <Field label="Cooldown (days)" hint="Days before the same customer can use it again, e.g. 7 = once a week. Empty = each customer uses it once."><Input type="number" min="1" value={f.cooldownDays} onChange={set("cooldownDays")} /></Field>
-      {f.cooldownDays && <Field label="Max uses per customer" hint="Total times one customer can use it, e.g. 4. Repeating deals need this or an end date."><Input type="number" min="1" value={f.maxUses} onChange={set("maxUses")} /></Field>}
-      <Field label="Total quota" hint="How many customers in total can get it, e.g. 100 for the first 100. Empty = unlimited."><Input type="number" min="1" value={f.quota} onChange={set("quota")} /></Field>
-      <Field group label="Options" hint="One-time only: once per customer, ever. Combinable: can be used with other offers. New users only: just for people new to Mr. Hot Deals.">
+      <div className="md:col-span-2 mt-2 border-t border-zinc-200 pt-5"><h3 className="font-semibold text-zinc-900">3. Using the deal again</h3><p className="text-xs text-zinc-500">What happens after a customer uses it, and how many can get it.</p></div>
+      <Field group label="After a customer uses it">
+        <div className="space-y-2">
+          {([
+            ["once", "Use once", "Customer uses it one time."],
+            ["reuse", "Use again after a cooldown", "The same coupon works again, e.g. every 7 days."],
+            ["rebuy", "Buy again to use again", isFreeDeal ? "Paid deals only." : "After using it, they buy a new one."],
+          ] as const).map(([v, l, d]) => {
+            const off = v === "rebuy" && isFreeDeal;
+            return (
+              <label key={v} className={`flex items-start gap-2 rounded-md border p-2.5 text-sm ${f.repeat === v ? "border-zinc-900 bg-zinc-50" : "border-zinc-200"} ${off ? "opacity-50" : "cursor-pointer"}`}>
+                <input type="radio" name="repeat" className="mt-0.5" disabled={off} checked={f.repeat === v} onChange={() => setF({ ...f, repeat: v })} />
+                <span><span className="font-medium text-zinc-900">{l}</span><span className="block text-xs text-zinc-500">{d}</span></span>
+              </label>
+            );
+          })}
+        </div>
+      </Field>
+      <div className="space-y-4">
+        {f.repeat === "reuse" && <Field label="Cooldown (days)" hint="Days before the same customer can use it again, e.g. 7 = once a week."><Input type="number" min="1" value={f.cooldownDays} onChange={set("cooldownDays")} /></Field>}
+        {f.repeat === "reuse" && <Field label="Max uses per customer" hint="e.g. 4 = once a week for a month. Needed unless the deal has an end date."><Input type="number" min="1" value={f.maxUses} onChange={set("maxUses")} /></Field>}
+        <Field label="Total quota" hint="How many customers in total can get it, e.g. 100 for the first 100. Empty = unlimited."><Input type="number" min="1" value={f.quota} onChange={set("quota")} /></Field>
+      </div>
+      <Field group label="Options" hint="Combinable: can be used with other offers. New users only: just for people new to Mr. Hot Deals.">
         <div className="flex flex-wrap gap-4 text-sm">
-          {(["oneTimeOnly", "combinable", "newUserOnly"] as const).map((k) => (
+          {(["combinable", "newUserOnly"] as const).map((k) => (
             <label key={k} className="flex items-center gap-1">
               <input type="checkbox" checked={f[k]} onChange={(e) => setF({ ...f, [k]: e.target.checked })} />
-              {{ oneTimeOnly: "One-time only", combinable: "Combinable with other offers", newUserOnly: "New users only" }[k]}
+              {{ combinable: "Combinable with other offers", newUserOnly: "New users only" }[k]}
             </label>
           ))}
         </div>
