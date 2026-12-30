@@ -4,4 +4,6 @@
          to allow setting breakpoints, to provide hot reload, etc.
     -->
     <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- Profile builds only: lets screenshots run against local Firebase emulators (http). -->
+    <application android:usesCleartextTraffic="true"/>
 </manifest>
